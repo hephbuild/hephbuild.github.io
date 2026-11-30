@@ -8,7 +8,7 @@ description: Connect your editor to heph's language server for BUILD files, and 
 
 heph ships a language server that connects to any editor supporting the Language
 Server Protocol. It provides diagnostics, completion, hover documentation,
-go-to-definition, and document formatting for BUILD files. For `.hephconfig`,
+go-to-definition, an outline of targets, and document formatting for BUILD files. For `.hephconfig`,
 heph prints a schema your editor can validate against (see
 [Validating `.hephconfig`](#validating-hephconfig)).
 
@@ -20,6 +20,7 @@ heph prints a schema your editor can validate against (see
 | Completion | See [Completion](#completion). |
 | Hover | Signature and documentation for any builtin or provider function. Hover a `target()` call to see the addresses it produced and, once its `driver` is set, that driver's config fields with their types and descriptions. Same for `provider_state()`: once its `provider` is set, hover shows that provider's state fields instead of a generic signature. Hover a field name for its type and description, and a `heph.<plugin>.<function>` name for its signature. |
 | Go-to-definition | Jump from an address — both `//pkg:name` and relative `:name` forms — to the call in its package's BUILD file that declared the target: the `target()` call for a direct target, or the outermost helper call (e.g. `tool("go")`) for a target a helper declares, even one loaded from another file or whose name the helper computes. Unsaved edits in an open BUILD file count. If the package doesn't evaluate, it falls back to the target's `name = "…"` line, then to the BUILD file; a package address jumps to its BUILD file. Also jumps from a `load()` path to the loaded file, from a loaded symbol to its `def`, and from a name to its `def` elsewhere in the package. |
+| Outline | Your editor's outline, breadcrumbs and go-to-symbol list the targets a BUILD file declares. A call that declares one target shows as its address; a call that declares several (a macro, a loop) shows as the call, with one entry per address. A BUILD file's outline also starts with **Listed targets**: the targets in its package that no call in the file declares, such as targets another provider lists there (a Go package's targets) or another BUILD file in the package declares. See [Outline](#outline). |
 | Formatting | Format-on-save rewrites the open BUILD file to canonical style. Uses the same rules as [`heph tool build-fmt`](/docs/guides/formatting-build-files), respecting the workspace `indent` setting and the `# heph:fmt skip-file` directive. |
 
 ## Completion
@@ -34,13 +35,31 @@ heph prints a schema your editor can validate against (see
 | A keyword name in a call to another function (`my_rule(`, `glob(`) | The function's remaining parameters, inserted as `name = `, ahead of the usual suggestions |
 | After `heph.` | Plugin names and `core` |
 | After `heph.<plugin>.` | That plugin's functions |
-| A string starting with `//` or `:` | Packages and targets |
+| A string starting with `//` or `:` | Packages and targets, from every provider, as `heph query` lists them — including packages with no BUILD file |
 | The first argument of `load(` | Package paths |
 | A later string argument of `load(` | The `def`s exported by the loaded file |
 
 Completion keeps working while the file doesn't parse — typically when you are
 midway through typing a call or string. An error later in the file doesn't
 affect the suggestions at the cursor.
+
+Package and target suggestions come from the files on disk, not from unsaved
+edits. A new package or target shows up within a couple of seconds, and
+immediately after you save a BUILD file in that package. Listing a package can
+take a few seconds (a Go package, for instance); editors that show progress
+display it while heph lists.
+
+## Outline
+
+The outline comes from evaluating the open file, so it follows your unsaved
+edits. While the file doesn't evaluate, the call entries disappear until the
+next edit that does; **Listed targets** keeps working, and then holds every
+target in the package.
+
+**Listed targets** is read from disk: a target you add and haven't saved
+appears only as a call entry, and one you delete stays listed until you save.
+It appears only in BUILD files — not in `.star` files — and only when it has
+something to list. Its entries have no position in the file.
 
 ## VS Code
 
