@@ -34,6 +34,10 @@ The buildfile plugin exposes a fixed set of Starlark builtins:
 | `provider_state(provider, **kwargs)` | — | Hand package-level state to a provider. |
 | `heph.core` | namespace | Host platform info + current package. |
 
+f-strings work in BUILD files and in `load()`ed `.star` files:
+`target(name = f"tool-{version}", deps = [f"//tools:{tool}"])`. Any expression
+goes inside the braces (`f"{xs[0]}_{len(xs)}"`); `{{` / `}}` are literal braces.
+
 ## `target()`: engine fields vs driver fields
 
 `target()` returns the new target's address, so you can bind it to a variable
@@ -118,6 +122,8 @@ Available in every BUILD file; use it to vary targets by OS/arch.
 | `heph.core.pkg()` | current package path | `tools/build` |
 | `heph.core.num_cpu()` | CPUs available to the process (>=1) | `8` |
 | `heph.core.packages(matcher)` | sorted matching workspace package paths | `["tools", "tools/build"]` |
+| `heph.core.json_encode(value)` | compact JSON string | `'{"a":1}'` |
+| `heph.core.json_decode(s)` | value held by a JSON string | `{"a": 1}` |
 
 Normalized names match container-registry / distribution conventions; use the
 `*_raw()` forms when a tool or URL expects the host's exact identifiers.
@@ -139,6 +145,12 @@ target(
 ```
 
 You can branch on platform with normal Starlark `if`.
+
+`json_encode`: `None`→`null`, list/tuple→array, dict→object with keys in
+insertion order (int keys written as decimal strings); deterministic output; a
+value with no JSON form (e.g. a function) errors. `json_decode`: `null`→`None`,
+array→list, object→dict with keys **sorted** (repeated key: last wins), number
+without fraction/exponent→int (any size), else float; malformed JSON errors.
 
 ### `heph.core.matrix`: one declaration, many variants
 

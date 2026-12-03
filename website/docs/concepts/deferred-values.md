@@ -91,11 +91,27 @@ at parse time, before anything runs.
 
 :::note
 An unrecognized `${…}` is left exactly as written, so shell syntax that merely
-looks similar — `${FOO:-default}`, `${SRC:0:3}` — still works as shell syntax.
-heph only claims the form when what follows `read:` or `src:` is an
-[address](/docs/reference/addresses) starting with `//` — the relative `:name`
-and `./name` forms an address elsewhere accepts stay bash here too.
+looks similar — `${FOO:-default}`, `${SRC:0:3}`, `${FOO:-${BAR}}` — still works
+as shell syntax. heph only claims the form when what follows `read:` or `src:`
+is an [address](/docs/reference/addresses) starting with `//` — the relative
+`:name` and `./name` forms an address elsewhere accepts stay bash here too.
 :::
+
+Shell forms nest: `${FOO:-${BAR}}` is one form, passed to the shell as written.
+A heph reference **inside** one is rejected, because it would never be
+resolved:
+
+```python title="BUILD"
+run = 'echo "${FOO:-${read://tools:version}}"'   # rejected: nested reference
+```
+
+Put the reference in its own field instead, for example an `env` value the
+shell form then falls back to:
+
+```python title="BUILD"
+env = {"VERSION": "${read://tools:version}"},
+run = 'echo "${FOO:-${VERSION}}"',
+```
 
 ## Failures
 

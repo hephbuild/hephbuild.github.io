@@ -59,8 +59,25 @@ characters. An ambiguous id lists the candidates.
 | --- | --- | --- |
 | `heph session list [--all] [--json]` | One row per session. | 0 |
 | `heph session show <id> [--json]` | Prints the session's progress view once, then a "Stuck on" block: lock waits naming the session that holds the lock, resource waits, targets running over 30s, and a `Next:` line with the command to run next. | 0 |
-| `heph session attach <id>` | Follows the session in the interactive view until it ends. `q` or Ctrl-C detaches and leaves the run going. Without a terminal it follows in line form. | The session's exit code; 0 on detach |
+| `heph session attach <id>` | Follows the session live in the interactive view. `q` or Ctrl-C detaches and leaves the run going. Once the session ends, the view stays up and says how it ended until you press `q` or Ctrl-C. Without a terminal it follows in line form and exits when the session ends. | The session's exit code, on quit after the end; 0 on detach |
 | `heph session inflight <id> [--json]` | Asks a running session for its in-flight report: the work it has open right now. Waits up to 5s for the answer. | 0 |
+
+### When the session ends
+
+`attach` does not exit when the session ends. The view freezes at the final
+state and shows how and when it ended:
+
+```text
+✓ session d1v9q02kf5 succeeded · ended 5s ago
+✗ session d1v9q02kf5 failed · 3 failed · exit 1 · ended 5s ago
+✗ session d1v9q02kf5 cancelled · exit 130 · ended 5s ago
+✗ session d1v9q02kf5 lost: its process died without recording its end · last event 5s ago
+```
+
+Press `q` or Ctrl-C to quit; `attach` then exits with the session's exit code
+(125 for a lost session). Attaching to a session that is already over shows
+the same notice straight away. Without a terminal (or with `--no-tui`),
+`attach` exits as soon as the session ends.
 
 ### Exit code 125
 
