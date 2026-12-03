@@ -248,6 +248,8 @@ host platform so targets can vary by operating system or CPU architecture.
 | `heph.core.num_cpu()` | CPUs available to the process | `8` |
 | `heph.core.packages(matcher)` | matching workspace package paths | `["tools", "tools/build"]` |
 | `heph.core.matrix(axes, cell, default, exclude, include)` | one value per combination of axis values | See [Matrices](/docs/guides/matrices). |
+| `heph.core.json_encode(value)` | `value` as a compact JSON string | `'{"a":1}'` |
+| `heph.core.json_decode(s)` | the value the JSON string `s` holds | `{"a": 1}` |
 
 `heph.core.os()` and `heph.core.arch()` return normalized names that match
 the conventions used by container registries and most package distribution
@@ -309,6 +311,34 @@ for pkg in heph.core.packages("//services/..."):
         driver = "exec",
         run = ["./check.sh " + pkg],
     )
+```
+
+#### JSON
+
+`heph.core.json_encode(value)` turns a Starlark value into a compact JSON
+string. `None` becomes `null`, a list or tuple an array, and a dict an object
+whose keys keep their insertion order (an int key is written as its decimal
+string, so `{1: 2}` encodes to `{"1":2}`). The same value always encodes to the
+same string. A value with no JSON form, such as a function, is an error.
+
+`heph.core.json_decode(s)` parses a JSON string back into a value: `null` is
+`None`, an array a list, an object a dict. An object's keys come back **sorted**,
+not in the document's order, and a repeated key keeps its last value. A number
+with no fraction or exponent is an int of any size, anything else a float.
+Malformed JSON is an error.
+
+```python title="BUILD"
+CONFIG = {"name": "server", "ports": [8080, 9090], "debug": False}
+
+target(
+    name = "config",
+    driver = "exec",
+    run = ["printf '%s' '{}' > $OUT".format(heph.core.json_encode(CONFIG))],
+    out = "config.json",
+)
+
+# Parse a JSON string into a dict.
+SETTINGS = heph.core.json_decode('{"replicas": 3, "region": "eu"}')
 ```
 
 ### f-strings
