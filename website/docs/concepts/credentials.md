@@ -84,7 +84,7 @@ was skipped or chosen.
 |---|---|---|
 | Environment variables | `heph.auth.env(names)` | Every named variable is set |
 | A file | `heph.auth.file(path, fields=None, expires=None)` | The path exists |
-| A command | `heph.auth.exec(run, fields=None, expires=None, login=None, runner=None)` | `run`'s program resolves |
+| A command | `heph.auth.exec(run, fields=None, expires=None, login=None, runner=None, env=None)` | `run`'s program resolves |
 | Host paths, in place | `heph.auth.passthrough(paths, env=None, login=None)` | Every named path exists |
 | A CI provider's own token | `heph.auth.oidc(provider="github_actions", audience=None)` | That CI provider is detected |
 | Another target | a bare target address (no wrapper) | none — selected by `when` instead |
@@ -96,6 +96,24 @@ absolute timestamp or a duration in seconds. `heph.auth.file` uses the same
 stdout, or presents the whole file as `${value}` when `fields` is omitted.
 `heph.auth.passthrough` exposes existing host paths without copying them,
 each reachable in a presentation as `${file:<name>}`.
+
+`heph.auth.exec`'s `env` sets variables for its command and its `login`
+commands. `${workspace}` in a value is the workspace root, so a source can
+point a vendor CLI at a config the repository commits:
+
+```python
+env = {"AWS_CONFIG_FILE": "${workspace}/tools/aws/config"}
+```
+
+`env` is the command's environment only — it is never presented to the
+consuming target. Setting `PATH` is refused.
+
+:::note
+heph keys cached material on the declaration, not on the contents of the
+files the command reads. If a committed config like `tools/aws/config`
+changes, run `heph auth login --force <addr>` to drop the cached material, or
+wait for it to expire.
+:::
 
 Every source also accepts:
 
@@ -170,7 +188,10 @@ present = {
 At least one of the three is required. Only material and the handles needed
 to use it belong here — a region, an account id, a profile name all *select*
 which bytes a tool talks to, so they stay ordinary hashed config on the
-consumer, not the credential.
+consumer, not the credential. The exception is the `profile` an AWS preset
+takes (see [several AWS accounts](#several-aws-accounts-on-one-target)): it
+names a section in a config heph generates for the target, and the
+consumer's own command selects it.
 
 | Shape | Survives the material expiring mid-run? |
 |---|---|
@@ -202,14 +223,82 @@ in a source's or credential's `present =`:
 
 | Preset | Parameters | Produces |
 |---|---|---|
-| `heph.auth.aws_process()` | — | An AWS credential-process callback. |
-| `heph.auth.aws_web_identity(role, session_name="heph")` | `role`, `session_name` | A web-identity token file plus `AWS_WEB_IDENTITY_TOKEN_FILE`/`AWS_ROLE_ARN`/`AWS_ROLE_SESSION_NAME`. |
+| `heph.auth.aws_process(profile=None, default=False)` | `profile`, `default` | An AWS credential-process callback, in the `[default]` section or, with `profile`, in `[profile <name>]`. |
+| `heph.auth.aws_web_identity(role, session_name="heph", profile=None, default=False)` | `role`, `session_name`, `profile`, `default` | A web-identity token file plus `AWS_WEB_IDENTITY_TOKEN_FILE`/`AWS_ROLE_ARN`/`AWS_ROLE_SESSION_NAME`. With `profile`, a `[profile <name>]` web-identity section in the target's generated AWS config instead of those variables. |
 | `heph.auth.gcp(audience, impersonate=None)` | `audience`, `impersonate` | A generated `external_account` file plus `GOOGLE_APPLICATION_CREDENTIALS`. |
 | `heph.auth.azure_workload(client_id, tenant_id)` | `client_id`, `tenant_id` | A federated token file plus `AZURE_FEDERATED_TOKEN_FILE`/`AZURE_CLIENT_ID`/`AZURE_TENANT_ID`. |
 | `heph.auth.github(hosts="github.com")` | `hosts` | `GH_TOKEN` plus a git credential callback for the named host(s). |
 | `heph.auth.docker(registries)` | `registries` | A Docker credential-helper callback for the named registries. |
 | `heph.auth.git(hosts)` | `hosts` | A git credential callback for the named hosts. |
 | `heph.auth.netrc(machines, login="${username}", password="${token}")` | `machines`, `login`, `password` | A generated `netrc` file plus `NETRC`. |
+
+### Several AWS accounts on one target
+
+Give each AWS credential a `profile`. Every AWS credential on a target is
+written into **one** generated config, so the target can talk to several
+accounts and picks one per command. `default = True` also makes a profile the
+`[default]` section, which is what a tool naming no profile uses.
+
+```python title="auth/BUILD"
+ecr = target(
+    name = "ecr",
+    driver = "auth.credential",
+    sources = [
+        # CI: same profile name as the laptop half.
+        heph.auth.oidc(
+            "github_actions",
+            audience = "sts.amazonaws.com",
+            present = heph.auth.aws_web_identity(
+                role = "arn:aws:iam::111111111111:role/ecr-push",
+                profile = "ecr",
+            ),
+        ),
+        # Laptop: the repository commits tools/aws/config with an
+        # `sso-session` block and one profile per account.
+        heph.auth.exec(
+            ["aws", "configure", "export-credentials", "--profile", "ecr", "--format", "process"],
+            fields = {
+                "access_key_id": "AccessKeyId",
+                "secret_access_key": "SecretAccessKey",
+                "session_token": "SessionToken",
+            },
+            expires = "Expiration",
+            env = {"AWS_CONFIG_FILE": "${workspace}/tools/aws/config"},
+            login = [["aws", "sso", "login", "--sso-session", "corp"]],
+            present = heph.auth.aws_process(profile = "ecr"),
+        ),
+    ],
+)
+# `env` is declared the same way, with profile = "env", default = True.
+```
+
+```python title="svc/BUILD"
+target(
+    name = "push",
+    driver = "bash",
+    credentials = ["//auth:ecr", "//auth:env"],
+    run = "aws --profile ecr ecr describe-repositories && aws s3 ls",  # the second uses [default]
+    cache = False,
+)
+```
+
+A tool must name its profile — `aws --profile ecr`, or `profile` on a
+Terraform provider. `cat "$AWS_CONFIG_FILE"` inside the target shows each
+section, under a comment naming its credential.
+
+| Rule | Why |
+|---|---|
+| Every source of one credential presents the same AWS profile. | Otherwise the target would select a different section in CI than on a laptop. Refused when the credential is parsed. |
+| Two credentials on one target can't claim the same profile, `[default]` included. | Checked across every source, so a clash only the laptop source would hit also fails in CI. |
+| A credential presenting AWS variables through `env` (`aws_web_identity` without `profile`) counts as `[default]` and can't share a target with another AWS credential. | AWS tools read those variables before any profile, so `--profile ecr` would get the wrong identity. Give both credentials a `profile`. |
+| `AWS_PROFILE` is always set: `default` when some credential is `[default]`, otherwise a name no section has. | A tool naming no profile fails instead of reaching an identity nothing declared. |
+| `AWS_SHARED_CREDENTIALS_FILE` points at an empty file. | `~/.aws/credentials` can't shadow a section. |
+
+:::warning
+Instance metadata on a cloud runner is not blocked. A tool that names no
+profile and ignores `AWS_PROFILE` can still reach the runner's own role —
+name the profile.
+:::
 
 ## Using a credential
 
@@ -235,7 +324,9 @@ the identity — a plan naming an account, a presigned URL — set
 
 A target cannot reference the same credential twice, and two credentials
 can't both present the same variable name to one target — both are rejected
-at parse time rather than silently picked between.
+at parse time rather than silently picked between. Two AWS credentials
+claiming the same profile are rejected too; two with different profiles share
+one generated config.
 
 ## The CLI
 
@@ -243,7 +334,7 @@ at parse time rather than silently picked between.
 |---|---|
 | `heph auth status` | One row per declared credential, its state, source, and expiry. `--json` for machine-readable output. |
 | `heph auth explain <addr>` | Walks the whole chain: every source, why each was skipped, which won. |
-| `heph auth login [addr] [--force]` | Runs the login commands of sources that are stale: skipped because their tool is missing, or the chosen source failing to produce the credential (an expired session). `--force` signs in to the chosen source anyway and discards the credential's cached material — to switch accounts, or when a session is broken in a way heph can't see. |
+| `heph auth login [addr] [--force]` | Runs the login commands of sources that are stale: skipped because their tool is missing, or the chosen source failing to produce the credential (an expired session). `--force` signs in to the chosen source anyway and discards the credential's cached material — to switch accounts, or when a session is broken in a way heph can't see. Credentials are signed in one at a time, and a login several of them share (same command, same `runner`, same source `env`) runs once — so several accounts behind one SSO session sign in once. |
 | `heph auth logout` | Clears cached material from disk. |
 
 A build never signs you in on its own — it fails, naming the exact
