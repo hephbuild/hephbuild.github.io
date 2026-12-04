@@ -35,6 +35,7 @@ heph run <LABEL> <PACKAGE_MATCHER>
 | `--list-out` | Print the output file list to stdout. |
 | `-e`, `--exclude <ADDR>` | Exclude a target address (repeatable). |
 | `--frozen` | Fail if generated output differs from the tree (CI codegen check). |
+| `--log-lines <N>` | Trailing log lines shown in a failing target's box (default 1000, at most 256 KiB). A box starts with `… N earlier lines` when the log is longer; when the output already streamed to the terminal (interactive target, `--raw`) the box shows `(output not shown here: N lines · heph log //t)` instead of the tail. Control bytes in the tail are shown escaped. |
 | `--keep-failed-sandboxes` | Keep a failed target's sandbox on disk (until its next run) instead of removing it; the failure box prints its path. Global flag. |
 | `--json` / `--fields a,b` / `--jq EXPR` | Print one JSON entry per matched target on stdout, in completion order (see below). Exit code and stderr unchanged. Refused (exit 2) with `--shell`, `--cat-out`, `--list-out`, `--raw`, and on an entrypoint. |
 

@@ -61,6 +61,19 @@ The failure box prints where each part is:
   outputs: /ws/.heph/failures/web_e2e-…/out
 ```
 
+The `[log]` section shows the last lines of the log: 1000 by default, at most
+256 KiB, set with `heph run --log-lines N`. When the log has more lines, the
+section starts with `… N earlier lines`. Control characters in the log are
+shown escaped (`\x1b`, `\r`) rather than sent to your terminal; colours are
+kept when the box is printed to a terminal.
+
+When the target's output was already printed to your terminal (an interactive
+target, or `--raw`), the box doesn't repeat it and points at the log instead:
+
+```text
+(output not shown here: 42 lines · heph log //web:e2e)
+```
+
 ## Keeping the failed sandbox
 
 The slot outlives a failure; the sandbox the run failed in does not. Once the
