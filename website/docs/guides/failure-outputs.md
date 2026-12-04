@@ -302,7 +302,7 @@ and `run: never (it failed before running)`.
 | `file` | The workspace-relative BUILD file that did not evaluate; `null` for a target. |
 | `stage` | `eval`, `spec`, `parse`, `link`, `run`, `cache`, `config` or `cli`. Never `null`. |
 | `message` | What went wrong, on one line. Its wording is not stable. |
-| `location` | `{file, line, col}` where in a source file it was raised; `null` when it names no place. |
+| `location` | `{file, line, col, stale}` where in a source file it was raised; `null` when it names no place. See [Where a failure points](#where-a-failure-points). |
 | `hints` | `[{kind, text}]`: what can be done about it. |
 | `causes` | What `message` rests on, one line each, outermost first. |
 | `truncated` | A size cap cut something from the record. |
@@ -339,6 +339,38 @@ would not produce one. `heph log` says so instead of pointing at a rerun:
 $ heph log //d:t
 heph: //d:t failed while d/BUILD was evaluated; it never ran. See `heph inspect failure //d:t`
 ```
+
+## Where a failure points
+
+When a target fails because of how it was declared, heph points at the
+declaration. `location` is `{file, line, col, stale}`: the file relative to the
+workspace, `line` and `col` 1-based, `col` counted in characters.
+
+| The failure | `location` points at |
+|---|---|
+| An unknown option, or an option with the wrong type | that option |
+| A `deps` entry that no target defines | the `deps` option |
+| A `driver` that is not registered | the `driver` option |
+| Any other declaration failure | the `target()` call |
+| A failure while running or caching | nothing (`null`) |
+
+A missing dependency names the option in its message too:
+
+```text title="terminal"
+//c:x depends on //d:gone, which no provider defines (`deps`, declared at c/BUILD:2:5)
+```
+
+A target declared by a macro points into the macro, so `file` can be the
+`.bzl` or `.star` file rather than the BUILD file that called it.
+
+Targets from an external plugin's provider, and options rejected by an external
+plugin's driver, point at the declaring call rather than at the option.
+
+If the file changed after heph evaluated it (edited, no longer parses, or
+deleted), `location` is the call as it was evaluated, `stale` is `true`, and the
+message ends with `(file changed since evaluation)`. A missing dependency says
+it inside its parenthesis instead:
+``(`deps`, declared at c/BUILD:2:5, file changed since evaluation)``.
 
 ## Uploading from CI
 

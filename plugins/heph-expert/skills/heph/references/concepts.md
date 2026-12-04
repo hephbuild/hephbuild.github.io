@@ -262,6 +262,15 @@ clears it, `heph tool gc --failure-max-age-days N` (default 7) drops old ones.
   and points at `heph inspect failure`.
 - The failed run's **sandbox is removed** once the slot is filled (the box says
   nothing about it).
+- `location` is `{file, line, col, stale}` (workspace-relative file, 1-based,
+  `col` in chars). A declaration failure points at the option that caused it
+  (unknown/ill-typed option, missing `deps` entry, unregistered `driver`), else
+  at the `target()` call; a run/cache failure has none. A macro-declared target
+  points into the `.bzl`/`.star`. External (cdylib) plugin providers and
+  drivers point at the call. A file changed since evaluation: `stale: true`,
+  location = the call as evaluated, message ends `(file changed since
+  evaluation)`. Missing dep text: ``… which no provider defines (`deps`,
+  declared at c/BUILD:2:5)``.
   `--keep-failed-sandboxes` keeps it until the target's next run, outside the
   `sandbox` pool's cap (box line `sandbox: <path> (kept)`). A credential-material
   target's sandbox is removed even under the flag. A run abandoned after its
