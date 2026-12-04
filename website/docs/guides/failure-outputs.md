@@ -174,8 +174,14 @@ Past ten files the box shows the first ten, and the full list is in the slot's
 `fixes.txt`. When nothing was written, the box says why:
 
 ```text
-  fixes not written: exit 137 (128+, treated as a signal)
+  fixes not written: killed by signal 9; nothing was written, re-run
+  fixes not written: exit 137 (128+, treated as a signal); nothing was written, re-run
+  fixes not written: an in_place source changed while the target ran; nothing was written, re-run
+  fixes not written: --frozen checks the tree, it never writes it
+  fixes not written: the write failed: <the write's error>
 ```
+
+The last one is a write-back that failed, such as a write error.
 
 :::warning
 The restore hint puts back the index version of each file. Any edit you had
@@ -188,6 +194,40 @@ copy and can fail halfway (`cmd < "$f" > "$f.out"; mv "$f.out" "$f"`). With
 `in_place`, the empty or partial file it leaves behind is written over your
 source when it exits 1.
 :::
+
+### What failed after the process exited
+
+Some things can still go wrong once the process has exited: the
+`failure_out` matches could not be kept, or the write-back wrote nothing.
+heph reports each of these on a line of its own, naming the target. When
+the target's output streamed to the terminal as it ran, these lines come at
+the end of the run, and no box is repeated:
+
+```text
+✗ //t · failure_out not kept: <why>
+  this run's failure_out is lost; its log: heph log //t
+✗ //t · fixes not written: the write failed: <the write's error>
+✗ //t · sandbox: /ws/.heph/sandbox/p/__target_t (kept)
+✗ //t · kept: report/ (1 file) · heph inspect failure //t
+```
+
+The `sandbox:` and `kept:` lines say what the run kept: the sandbox under
+`--keep-failed-sandboxes`, and the kept `failure_out` matches.
+
+In a failure box, the same facts are rows of their own, after `outputs:`
+and before `log:`:
+
+```text
+✗ //t · exit status 1
+  go vet found 2 issues
+  failure_out not kept: <why>
+  fixes not written: the write failed: <the write's error>
+  log: heph log //t
+```
+
+They are never part of the failure's message, or of its `--json` `error`
+and `causes`. `--json` carries them in fields of their own (see
+[Finding a failure](#finding-a-failure)).
 
 An `in_place` transform must be **idempotent**: running it over its own output
 changes nothing. heph relies on it to make the next run over the fixed tree a
@@ -205,6 +245,10 @@ log: /ws/.heph/failures/web_e2e-…/log.txt
 out: /ws/.heph/failures/web_e2e-…/out
 ```
 
+What failed after the exit gets a line each, last: `failure_out not kept:
+<its error>`, and `fixes not written: <cause>`, followed by `: <detail>`
+when there is one.
+
 `--json` prints one object. Paths are absolute, and an absent part is `null`:
 
 ```json
@@ -215,9 +259,31 @@ out: /ws/.heph/failures/web_e2e-…/out
   "failed_at": 1762790400000,
   "log": "/ws/.heph/failures/web_e2e-…/log.txt",
   "out": "/ws/.heph/failures/web_e2e-…/out",
-  "fixes": null
+  "not_kept": null,
+  "fixes": null,
+  "fixes_not_written": null
 }
 ```
+
+| Field | Meaning |
+| --- | --- |
+| `not_kept` | Why the `failure_out` matches were not kept: the error as a list of strings, outermost first. `null` when they were kept, or there were none to keep. |
+| `fixes_not_written` | `{"cause", "detail"}`: why the `in_place` write-back wrote nothing. `null` when it wrote, or had nothing to write. |
+
+`cause` is one of:
+
+| `cause` | Means |
+| --- | --- |
+| `signal` | The process was killed by a signal. |
+| `high_exit` | It exited with code 128 or above, treated as a signal. |
+| `moved_source` | An `in_place` source changed while the target ran. |
+| `frozen` | `--frozen` checks the tree and never writes it. |
+| `write_failed` | The write-back itself failed. |
+| `unknown` | A cause this heph does not know, or a record that kept none. |
+
+`detail` is what the refusal or the failed write said, as a list of strings,
+outermost first; `null` when it said nothing. The wording of `not_kept` and
+`detail` is not stable; match on `cause`.
 
 `failed_at` is in milliseconds since the Unix epoch. `hashin` is the input hash
 of the run that failed, which may no longer be the target's.

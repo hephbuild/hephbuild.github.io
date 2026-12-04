@@ -79,9 +79,9 @@ selector did not match gets no entry.
 | `duration_ms` | From the start of its resolution to its end. |
 | `exit_code` | Its process's exit code: `0` for `ran`, the code for a failed run; `null` when nothing ran or a signal ended it. |
 | `timed_out` | It failed because its run outlasted its `timeout`. |
-| `error` | Why it failed, on one line; `null` on success. |
+| `error` | Why it failed, on one line; `null` on success. Never what failed after the process exited: `failure.not_kept` and `failure.fixes_not_written` carry that. |
 | `blocked_by` | For `blocked`: the failed dependency at the root of it. |
-| `failure` | `{log, out, fixes}`, as [`heph inspect failure`](/docs/guides/failure-outputs#finding-a-failure) prints it; `null` unless it failed running. |
+| `failure` | `{log, out, not_kept, fixes, fixes_not_written}`, as [`heph inspect failure`](/docs/guides/failure-outputs#finding-a-failure) prints it; `null` unless it failed running. |
 | `outputs` | Not printed by default. Its output files, as `--list-out` prints them. Selecting it downloads a remote hit's outputs. |
 | `hashin` | Not printed by default. Its input hash. |
 

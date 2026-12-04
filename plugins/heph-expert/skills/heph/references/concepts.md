@@ -250,9 +250,16 @@ clears it, `heph tool gc --failure-max-age-days N` (default 7) drops old ones.
   (`.`, `**`) are refused at parse; entrypoints refuse it entirely. No size cap,
   no filtering of secrets.
 - `heph inspect failure <addr>` prints the slot paths and builds nothing.
-  `--json` prints `{addr, slot, hashin, failed_at, log, out, fixes}` (absent
-  part = `null`), or `null` with exit 0 when nothing is recorded; the text form
-  exits 1 then.
+  `--json` prints `{addr, slot, hashin, failed_at, log, out, not_kept, fixes,
+  fixes_not_written}` (absent part = `null`), or `null` with exit 0 when
+  nothing is recorded; the text form exits 1 then. `not_kept`: why the
+  `failure_out` matches were not kept (error frames, outermost first).
+  `fixes_not_written`: `{cause, detail}`, `cause` one of `signal`,
+  `high_exit`, `moved_source`, `frozen`, `write_failed`, `unknown`; `detail`
+  error frames or null. Match on `cause`, not on wording.
+- What fails after the process's exit (`failure_out` not kept, fixes not
+  written) is never in the failure's message, `error` or `causes`: it gets its
+  own line (`✗ //t · failure_out not kept: …`) or its own box row.
 - The failed run's **sandbox is removed** once the slot is filled (box line
   `sandbox: removed (rerun with --keep-failed-sandboxes to keep it)`).
   `--keep-failed-sandboxes` keeps it until the target's next run, outside the
