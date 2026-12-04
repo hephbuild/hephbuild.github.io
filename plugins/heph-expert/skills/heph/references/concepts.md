@@ -253,11 +253,18 @@ clears it, `heph tool gc --failure-max-age-days N` (default 7) drops old ones.
   slot paths, and builds nothing. `--json` prints `{addr, file, slot, stage,
   message, location, hints, causes, truncated, message_is_end,
   message_without_end, boundary, credential_walk, hashin, failed_at, log,
-  log_lines, log_replaced, out, fixes}` (absent part = `null`; `hashin`,
-  `failed_at`, `log` null for a failure before the run), or `null` with exit 0
-  when nothing is recorded (also for a skipped target: only culprits keep a
-  record); the text form exits 1 then. A target that does not exist: `null`
-  and exit 1, with `error: no target …` on stderr.
+  log_lines, log_replaced, out, not_kept, fixes, fixes_not_written}` (absent
+  part = `null`; `hashin`, `failed_at`, `log` null for a failure before the
+  run), or `null` with exit 0 when nothing is recorded (also for a skipped
+  target: only culprits keep a record); the text form exits 1 then. A target
+  that does not exist: `null` and exit 1, with `error: no target …` on stderr.
+  `not_kept`: why the `failure_out` matches were not kept (error frames,
+  outermost first). `fixes_not_written`: `{cause, detail}`, `cause` one of
+  `signal`, `high_exit`, `moved_source`, `frozen`, `write_failed`, `unknown`;
+  `detail` error frames or null. Match on `cause`, not on wording.
+- What fails after the process's exit (`failure_out` not kept, fixes not
+  written) is never in the failure's message, `error` or `causes`: it gets its
+  own line (`✗ //t · failure_out not kept: …`) or its own box row.
 - A failure before the run (BUILD file eval, parse, missing dep) gets a slot
   too, with `diagnostic.json` and no log; `heph log` on it says it never ran
   and points at `heph inspect failure`.

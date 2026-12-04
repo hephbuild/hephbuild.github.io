@@ -108,7 +108,7 @@ dependency the selector did not match gets no entry.
 | `duration_ms` | From the start of its resolution to its end. |
 | `exit_code` | Its process's exit code: `0` for `ran`, the code for a failed run; `null` when nothing ran or a signal ended it. |
 | `timed_out` | It failed because its run outlasted its `timeout`. |
-| `error` | Why it failed, on one line; `null` on success and on `skipped`. Its wording is not stable. |
+| `error` | Why it failed, on one line; `null` on success and on `skipped`. Its wording is not stable. Never what failed after the process exited: `failure.not_kept` and `failure.fixes_not_written` carry that. |
 | `root` | The culprit, when it is a target. On a failed culprit, the entry itself; on `skipped`, the nearest culprit it depends on. |
 | `root_file` | The culprit, when it is a file that did not evaluate. Exactly one of `root` and `root_file` is set on a `failed` or `skipped` entry that has a culprit. |
 | `more` | On `skipped`: how many culprits other than its own it also reaches. |
@@ -126,7 +126,7 @@ dependency the selector did not match gets no entry.
 | `error_without_end` | On a failed culprit whose `error` says how the process ended beside other words: those other words. |
 | `boundary` | On a failed culprit: the step of the build it failed in, such as `get_spec`, `link`, `run` or `credentials`; `null` when none applies. More names may be added. |
 | `credential_walk` | On a failed culprit that needed a [credential](/docs/concepts/credentials) none of whose sources applies: `{addr, sources, more}`, the walk as `heph auth explain --json` reports it. |
-| `failure` | `{log, out, fixes}`, as [`heph inspect failure`](/docs/guides/failure-outputs#finding-a-failure) prints it; `null` unless it failed running. |
+| `failure` | `{log, out, not_kept, fixes, fixes_not_written}`, as [`heph inspect failure`](/docs/guides/failure-outputs#finding-a-failure) prints it; `null` unless it failed running. |
 | `outputs` | Not printed by default. Its output files, as `--list-out` prints them. Selecting it downloads a remote hit's outputs. |
 | `hashin` | Not printed by default. Its input hash. |
 

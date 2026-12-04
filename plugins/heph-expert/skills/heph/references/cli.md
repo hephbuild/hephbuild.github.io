@@ -47,7 +47,7 @@ otherwise — name a record with `.addr // .file`); `outcome`
 null when no cache consulted, e.g. `--force`);
 `remote` (remote cache name of a `remote` hit); `duration_ms`; `exit_code`
 (0 for `ran`, the code for a failed run, null if nothing ran or a signal ended
-it); `timed_out`; `error` (one line, null on success and on `skipped`);
+it); `timed_out`; `error` (one line, null on success and on `skipped`; never what failed after the exit);
 `root` / `root_file` (the culprit — a target / a file that did not evaluate;
 on a failed culprit itself, on `skipped` the nearest culprit; exactly one set);
 `more` (on `skipped`: other culprits it also reaches); `path` (address
@@ -58,7 +58,7 @@ culprit also `stage` (`eval`/`spec`/`parse`/`link`/`run`/`cache`/`config`/`cli`)
 `causes`, `truncated`, `log_replaced`, `streamed`, `error_is_end`,
 `error_without_end`, `boundary`, `credential_walk`;
 `selected` (false on a culprit written only because something selected
-depends on it); `failure` (`{log, out, fixes}` as `heph inspect failure`,
+depends on it); `failure` (`{log, out, not_kept, fixes, fixes_not_written}` as `heph inspect failure`,
 null unless it failed running); `outputs` (opt-in, as `--list-out`; downloads
 a remote hit's outputs); `hashin` (opt-in, built). Culprits are the `failed`
 records; every culprit gets a record even if unselected. `skipped` records are
@@ -98,7 +98,7 @@ must run a target to answer the query.
 | `heph inspect spec <ADDR>` | The raw, unresolved spec a provider returns, as pretty JSON. |
 | `heph inspect def <ADDR> [--no-transitive]` | The resolved def (inputs, outputs, sandbox) as pretty JSON; transitive deps applied unless `--no-transitive`. |
 | `heph inspect deps <ADDR> [-i/--interactive]` | The ref of each declared input, one per line; `-i` browses the tree in a TUI. |
-| `heph inspect failure <ADDR> [--json]` | The target's last recorded failure: `failure: //t (<stage> stage): <message>`, then the slot, `log`, `out`, `fixes` paths. Works for failures before the run (BUILD file eval, parse, missing dep; a target in a broken BUILD file answers with the file's record). Only culprits keep a record: a skipped target prints `null`. Builds nothing; `--json` prints `null` when nothing is recorded. |
+| `heph inspect failure <ADDR> [--json]` | The target's last recorded failure: `failure: //t (<stage> stage): <message>`, then the slot, `log`, `out`, `fixes` paths, plus `not_kept` / `fixes_not_written` when something failed after the exit. Works for failures before the run (BUILD file eval, parse, missing dep; a target in a broken BUILD file answers with the file's record). Only culprits keep a record: a skipped target prints `null`. Builds nothing; `--json` prints `null` when nothing is recorded. |
 | `heph inspect functions` | Every provider-exposed function, in `heph.<provider>.<fn>` form. |
 
 Typical debugging sequence: `hashin` (what's in the key) → `deps` (the edges) →
