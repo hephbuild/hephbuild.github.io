@@ -110,7 +110,7 @@ consuming target. Setting `PATH` is refused.
 
 `heph.auth.exec`'s `timeout` (a duration, default `5m`) bounds its command. A
 command still running then is stopped, and the source fails with
-"`<program>` timed out after <timeout>", like a command that exited non-zero.
+`` `<program>` timed out after <timeout> ``, like a command that exited non-zero.
 The default leaves time for a command that itself runs a browser or
 device-code sign-in; one that can wait on a person longer sets a longer one
 (`timeout = "30m"`), or moves that wait to `login`, which has no bound.
