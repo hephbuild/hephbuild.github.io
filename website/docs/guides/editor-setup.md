@@ -35,7 +35,7 @@ heph prints a schema your editor can validate against (see
 | A keyword name in a call to another function (`my_rule(`, `glob(`) | The function's remaining parameters, inserted as `name = `, ahead of the usual suggestions |
 | After `heph.` | Plugin names and `core` |
 | After `heph.<plugin>.` | That plugin's functions |
-| A string starting with `//` or `:` | Packages and targets, from every provider, as `heph query` lists them — including packages with no BUILD file |
+| A string starting with `//` or `:` | Packages and targets, from every provider — including packages with no BUILD file. Only targets that exist are offered (see below) |
 | The first argument of `load(` | Package paths |
 | A later string argument of `load(` | The `def`s exported by the loaded file |
 
@@ -49,12 +49,17 @@ immediately after you save a BUILD file in that package. Listing a package can
 take a few seconds (a Go package, for instance); editors that show progress
 display it while heph lists.
 
+Target suggestions include only targets that exist. A provider can list
+candidates it then declines to define — the Go provider lists a `test` target in
+every Go package, but defines only the ones that apply — and those are left out,
+so completion never offers an address the build would reject.
+
 ## Outline
 
 The outline comes from evaluating the open file, so it follows your unsaved
 edits. While the file doesn't evaluate, the call entries disappear until the
 next edit that does; **Listed targets** keeps working, and then holds every
-target in the package.
+target in the package. Like completion, it holds only targets that exist.
 
 **Listed targets** is read from disk: a target you add and haven't saved
 appears only as a call entry, and one you delete stays listed until you save.
