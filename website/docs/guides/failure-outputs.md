@@ -36,9 +36,18 @@ Every failed target gets a slot at `<home>/failures/<addr-key>/`
 
 | Part | What | Written when |
 | --- | --- | --- |
-| `log.txt` | The run's full process log | The run produced a log (never for a [credential](/docs/concepts/credentials) target) |
+| `log.txt` | The run's full process log | The run wrote output (never for a [credential](/docs/concepts/credentials) target) |
 | `out/` | The `failure_out` matches | The run exited non-zero and a declared path matched |
 | `fixes.txt` | Every path an `in_place` write-back changed, one per line | Fixes were written back on failure |
+| `diagnostic.json` | The failure itself: its message, stage, location, hints and causes | Every recorded failure (never for credential material) |
+
+A target that fails **before it runs** gets a slot too, with no log: a
+definition that does not parse, a missing dependency, a BUILD file that does
+not evaluate. A BUILD file's slot belongs to the file, not to a target, and is
+cleared once a target of a package it reached resolves again.
+
+A run that wrote nothing keeps no `log.txt`, and its box shows no `full log:`
+or `log:` row.
 
 There is one slot per target, with no history:
 
@@ -48,18 +57,37 @@ There is one slot per target, with no history:
 - `heph tool gc` drops slots older than 7 days; change the age with
   `--failure-max-age-days`. See [Failure logs](/docs/concepts/caching#failure-logs).
 
-The failure box prints where each part is:
+In CI or a pipe, heph prints a failure's box on stderr the moment it fails,
+with the tail of its log and where each part is:
 
 ```text
-× target failed: //web:e2e
-╰─▶ process exited with status: exit status: 1
-    ╭─[log]
-    …
+✗ //web:e2e · exit status 1
+    ╭─[log · 43 lines]
+    │ … 42 earlier lines
+ 43 │ 3 failed, 41 passed
     ╰────
   full log: /ws/.heph/failures/web_e2e-…/log.txt
-  sandbox: removed (rerun with --keep-failed-sandboxes to keep it)
   outputs: /ws/.heph/failures/web_e2e-…/out
+  log: heph log //web:e2e
 ```
+
+An interactive run draws the same boxes in its end-of-run report, without
+paths into heph's home: `full log: heph log //web:e2e`. The last row is the
+command that prints the log, or `log: none kept` when there is none (with the
+reason when heph knows it, such as credential material). A log whose slot
+was since removed reads `log cleared (a later run, gc or clean removed it);
+re-run to regenerate`; one a newer failed run replaced reads `log replaced by
+a newer failed run`.
+
+A box for a failure in a BUILD file frames the offending lines, with a marker
+under the spot, and adds hint rows (`did you mean …`) when heph has them. A
+culprit reached through other targets gets a `reached by:` row, and the
+targets it stopped a `took down:` row.
+
+Row labels (`full log:`, `outputs:`, `took down:`, `fixes written:`, …) and
+their order are stable; the whitespace around them is not. To read failures
+from a script, use [`heph run --json`](/docs/guides/ci#machine-readable-results)
+instead.
 
 The `[log]` section shows the last lines of the log: 1000 by default, at most
 256 KiB, set with `heph run --log-lines N`. When the log has more lines, the
@@ -67,12 +95,28 @@ section starts with `… N earlier lines`. Control characters in the log are
 shown escaped (`\x1b`, `\r`) rather than sent to your terminal; colours are
 kept when the box is printed to a terminal.
 
-When the target's output was already printed to your terminal (an interactive
-target, or `--raw`), the box doesn't repeat it and points at the log instead:
+Unicode characters that reorder or hide text (bidi controls, `U+2028`,
+`U+FEFF`) are escaped too (`\u{202e}`).
+
+When the target's process ran on your terminal (an interactive target, or
+`--raw`) and failed there, heph prints one line right after its output and no
+box, since you just saw it:
+
+```text
+✗ //web:e2e · exit status 1 · heph log //web:e2e
+```
+
+A failure after such a run (storing its outputs, say) still gets a box, with a
+pointer in place of the log:
 
 ```text
 (output not shown here: 42 lines · heph log //web:e2e)
 ```
+
+:::note Migrating a CI log scraper
+heph used to print a failure's first line as `ERROR ✗ //web:e2e`. It now
+starts with `✗`. Match `^✗ ` instead of `^ERROR`, or read `heph run --json`.
+:::
 
 ## Keeping the failed sandbox
 
@@ -91,11 +135,11 @@ against the [`sandbox` resource pool](/docs/concepts/resources). A
 [credential](/docs/concepts/credentials) target whose outputs are credential
 material has its sandbox removed even with the flag.
 
-The failure box's `sandbox:` line says what happened:
+By default the sandbox is removed and the box says nothing about it. Otherwise
+its `sandbox:` row says what happened:
 
 | Line | When |
 | --- | --- |
-| `sandbox: removed (rerun with --keep-failed-sandboxes to keep it)` | Default |
 | `sandbox: <path> (kept)` | With `--keep-failed-sandboxes` |
 | `sandbox: removed (credential material)` | Credential material, with the flag |
 | `sandbox: left (run abandoned after timeout)` | The run didn't stop after its [`timeout`](/docs/plugins/exec#timeouts) |
@@ -188,7 +232,11 @@ Past ten files the box shows the first ten, and the full list is in the slot's
 
 ```text
   fixes not written: exit 137 (128+, treated as a signal)
+  fixes not written: the write failed: the error says why
 ```
+
+The second one means the write-back itself failed; the failure's message
+carries the reason as `in_place fixes not written: <error>`.
 
 :::warning
 The restore hint puts back the index version of each file. Any edit you had
@@ -208,43 +256,89 @@ cache hit. See [Codegen](/docs/concepts/codegen#in_place--rewrite-existing-sourc
 
 ## Finding a failure
 
-`heph inspect failure` prints where a target's last failure was kept. It reads
-the slot and builds nothing:
+`heph inspect failure` prints a target's last recorded failure: what went
+wrong, at which stage, and where its slot kept each part. It reads the slot and
+builds nothing:
 
 ```bash title="terminal"
 $ heph inspect failure //web:e2e
+failure: //web:e2e (run stage): exit status 1
 slot: /ws/.heph/failures/web_e2e-…
 log: /ws/.heph/failures/web_e2e-…/log.txt
 out: /ws/.heph/failures/web_e2e-…/out
 ```
+
+A failure before the run adds `location:` and `hint:` lines when it has them,
+and `run: never (it failed before running)`.
 
 `--json` prints one object. Paths are absolute, and an absent part is `null`:
 
 ```json
 {
   "addr": "//web:e2e",
+  "file": null,
   "slot": "/ws/.heph/failures/web_e2e-…",
+  "stage": "run",
+  "message": "exit status 1",
+  "location": null,
+  "hints": [],
+  "causes": [],
+  "truncated": false,
+  "message_is_end": true,
+  "message_without_end": null,
   "hashin": "…",
   "failed_at": 1762790400000,
   "log": "/ws/.heph/failures/web_e2e-…/log.txt",
+  "log_lines": 212,
+  "log_replaced": false,
   "out": "/ws/.heph/failures/web_e2e-…/out",
   "fixes": null
 }
 ```
 
-`failed_at` is in milliseconds since the Unix epoch. `hashin` is the input hash
-of the run that failed, which may no longer be the target's. `addr`, `hashin`
-and `failed_at` are always set today, but are typed nullable: a reader must
-accept `null`.
+| Field | Meaning |
+| --- | --- |
+| `addr` | The target; `null` when the record is a BUILD file's. |
+| `file` | The workspace-relative BUILD file that did not evaluate; `null` for a target. |
+| `stage` | `eval`, `spec`, `parse`, `link`, `run`, `cache`, `config` or `cli`. Never `null`. |
+| `message` | What went wrong, on one line. Its wording is not stable. |
+| `location` | `{file, line, col}` where in a source file it was raised; `null` when it names no place. |
+| `hints` | `[{kind, text}]`: what can be done about it. |
+| `causes` | What `message` rests on, one line each, outermost first. |
+| `truncated` | A size cap cut something from the record. |
+| `message_is_end` | `message` only says how the process ended (`exit status 1`). |
+| `message_without_end` | The message's other words, when it says how the process ended beside them. |
+| `boundary` | The step of the build it failed in, such as `get_spec`, `link`, `run` or `credentials`. More may be added. |
+| `credential_walk` | When none of a needed [credential](/docs/concepts/credentials)'s sources applies: `{addr, sources, more}`, as `heph auth explain --json` reports the walk. |
+| `hashin` | The input hash of the run that failed, which may no longer be the target's. `null` for a failure before the run. |
+| `failed_at` | Milliseconds since the Unix epoch. `null` for a failure before the run. |
+| `log`, `log_lines` | The full log and its line count; `null` when there is no log. |
+| `log_replaced` | A newer failed run filled the slot while it was read, so `log` is that run's. |
+| `out`, `fixes` | The `failure_out` matches and the `fixes.txt` list. |
 
-With no recorded failure (the target never failed, or passed or hit the cache
-since):
+A target in a BUILD file that did not evaluate has no slot of its own: `heph
+inspect failure //d:t` answers with the file's record (`addr` is `null`,
+`file` is `d/BUILD`, `stage` is `eval`).
 
-- the text form prints `no recorded failure for <addr>` on stderr and exits 1;
+Only a **culprit** keeps a record. A target skipped because a dependency
+failed has none; the run's own [`--json`](/docs/guides/ci#machine-readable-results)
+carries its `root` and `path`. With no recorded failure (the target never
+failed, was skipped, or passed or hit the cache since):
+
+- the text form prints `no failure recorded for <addr> (skipped targets keep
+  no record; the run's --json carries root and path)` on stderr and exits 1;
 - `--json` prints `null` and exits 0.
 
 A script or an agent reads "no failure" as `null`; a non-zero exit means the
 command itself failed.
+
+A target that failed before its process ran has no log, and running it again
+would not produce one. `heph log` says so instead of pointing at a rerun:
+
+```bash title="terminal"
+$ heph log //d:t
+heph: //d:t failed while d/BUILD was evaluated; it never ran. See `heph inspect failure //d:t`
+```
 
 ## Uploading from CI
 
@@ -295,3 +389,7 @@ written back are ordinary edits to your tree, hashed as inputs on the next run.
   (0.21.0); heph refuses one built against 0.20.
 - **Downgrading can lose a slot.** An older heph deletes a slot that has `out/`
   or `fixes.txt` but no `log.txt`.
+- **Failures recorded by an older heph are not shown.** After upgrading,
+  `heph inspect failure` and `heph log` ignore a slot an older heph wrote. It
+  is still cleared or replaced by the target's next run, and `heph tool gc`
+  removes it. Going back to an older heph, the same holds the other way.

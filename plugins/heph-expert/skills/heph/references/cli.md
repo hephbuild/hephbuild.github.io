@@ -43,14 +43,20 @@ heph run <LABEL> <PACKAGE_MATCHER>
 (null for a BUILD file that did not evaluate); `file` (that file's path, null
 otherwise — name a record with `.addr // .file`); `outcome`
 (`cached`/`ran`/`failed`/`skipped`/`cancelled`); `cache`
-(`local`/`remote`/`miss`, null when no cache consulted, e.g. `--force`);
+(`local`/`remote`/`miss`; `none` for a `cache = False` target that ran;
+null when no cache consulted, e.g. `--force`);
 `remote` (remote cache name of a `remote` hit); `duration_ms`; `exit_code`
 (0 for `ran`, the code for a failed run, null if nothing ran or a signal ended
 it); `timed_out`; `error` (one line, null on success and on `skipped`);
 `root` / `root_file` (the culprit — a target / a file that did not evaluate;
 on a failed culprit itself, on `skipped` the nearest culprit; exactly one set);
-`more` (on `skipped`: other culprits it also reaches); `path` (full address
-chain: requested target → culprit, or skipped target → its culprit);
+`more` (on `skipped`: other culprits it also reaches); `path` (address
+chain: requested target → culprit, whole; or skipped target → its culprit,
+shortened past 5 with `path_elided` = how many left out); on a failed
+culprit also `stage` (`eval`/`spec`/`parse`/`link`/`run`/`cache`/`config`/`cli`),
+`location` (`{file, line, col}` or null), `hints` (`[{kind, text}]`),
+`causes`, `truncated`, `log_replaced`, `streamed`, `error_is_end`,
+`error_without_end`, `boundary`, `credential_walk`;
 `selected` (false on a culprit written only because something selected
 depends on it); `failure` (`{log, out, fixes}` as `heph inspect failure`,
 null unless it failed running); `outputs` (opt-in, as `--list-out`; downloads
@@ -64,7 +70,9 @@ failed target. Ctrl-C, SIGTERM and SIGHUP cancel `heph run` and it exits 130
 (even if already failed); a `--fail-fast` stop exits 1. From contract 1:
 `blocked` → `skipped`, `blocked_by` removed (use `.root // .root_file`),
 cancel exited 1. The text failure box shows one box per culprit with a
-`reached by:` path row. `heph run test //... --jq '.[] | select(.outcome ==
+`reached by:` path row; its first line starts `✗ //p:t` (no `ERROR ` prefix
+any more). A process failure whose output streamed to the terminal prints
+only `✗ //t · exit status 1 · heph log //t`, no box. `heph run test //... --jq '.[] | select(.outcome ==
 "failed") | .addr // .file'` lists what broke.
 
 Examples:
@@ -90,7 +98,7 @@ must run a target to answer the query.
 | `heph inspect spec <ADDR>` | The raw, unresolved spec a provider returns, as pretty JSON. |
 | `heph inspect def <ADDR> [--no-transitive]` | The resolved def (inputs, outputs, sandbox) as pretty JSON; transitive deps applied unless `--no-transitive`. |
 | `heph inspect deps <ADDR> [-i/--interactive]` | The ref of each declared input, one per line; `-i` browses the tree in a TUI. |
-| `heph inspect failure <ADDR> [--json]` | Where the target's last failure was kept (slot, `log`, `out`, `fixes`). Builds nothing; `--json` prints `null` when nothing is recorded. |
+| `heph inspect failure <ADDR> [--json]` | The target's last recorded failure: `failure: //t (<stage> stage): <message>`, then the slot, `log`, `out`, `fixes` paths. Works for failures before the run (BUILD file eval, parse, missing dep; a target in a broken BUILD file answers with the file's record). Only culprits keep a record: a skipped target prints `null`. Builds nothing; `--json` prints `null` when nothing is recorded. |
 | `heph inspect functions` | Every provider-exposed function, in `heph.<provider>.<fn>` form. |
 
 Typical debugging sequence: `hashin` (what's in the key) → `deps` (the edges) →
