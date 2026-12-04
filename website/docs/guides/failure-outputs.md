@@ -220,7 +220,9 @@ out: /ws/.heph/failures/web_e2e-…/out
 ```
 
 `failed_at` is in milliseconds since the Unix epoch. `hashin` is the input hash
-of the run that failed, which may no longer be the target's.
+of the run that failed, which may no longer be the target's. `addr`, `hashin`
+and `failed_at` are always set today, but are typed nullable: a reader must
+accept `null`.
 
 With no recorded failure (the target never failed, or passed or hit the cache
 since):
