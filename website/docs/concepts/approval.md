@@ -65,6 +65,25 @@ In the full TUI the prompt appears inline on the progress view. In a plain
 terminal session the notice prints to stderr and heph reads your answer from the
 controlling terminal.
 
+### Getting notified
+
+In the full TUI, each request that joins the approval queue rings the terminal
+bell twice and posts a desktop notification such as
+`heph: approval required: //infra:deploy` (with the number pending when there
+are several). A burst of requests arriving together rings and notifies once.
+
+The notification works in terminals that support desktop-notification escape
+sequences, such as kitty, Ghostty, WezTerm and iTerm2; other terminals just
+ring the bell. Inside tmux, the notification reaches the outer terminal only
+when tmux has `allow-passthrough on`:
+
+```text title="~/.tmux.conf"
+set -g allow-passthrough on
+```
+
+Only the terminal running the build alerts — a terminal watching the run with
+`heph session attach` stays quiet.
+
 ## Non-interactive runs
 
 With no terminal attached, a gated target fails unless you pass `--auto-approve`:
