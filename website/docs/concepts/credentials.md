@@ -348,3 +348,9 @@ prints `[redacted]` instead. It's best-effort: material shorter than 8 bytes
 isn't scrubbed, a secret the target transformed (base64, URL-encoded) isn't
 recognized, and only material *fields* are scrubbed — the contents of a
 presented file are not, so `cat`-ing a credential file still leaks it.
+
+A consumer's recorded failure (its failure box, `heph run --json`'s `error`,
+`heph inspect failure`) and its log are scrubbed of every credential acquired
+for it, including the credentials its credentials' sources needed. One gap:
+when a credential's source is a target, the credentials *that target* declares
+are scrubbed from its own failures and log, not from the consumer's.

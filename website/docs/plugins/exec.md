@@ -429,7 +429,7 @@ When the limit is hit:
   has exited or after a 2s grace. Processes it started are killed too.
 - If the run still hasn't returned 10s after being cancelled, heph stops waiting
   and the failure says the process may still be running.
-- The target fails with `//p:integration timed out after 10m (its `timeout`)`.
+- The target fails with `//p:integration timed out after 10m (its timeout)`.
   The log tail is shown, the log and `failure_out` matches are kept in the
   [failure slot](/docs/guides/failure-outputs), and nothing is cached, so the
   next build runs the target again.

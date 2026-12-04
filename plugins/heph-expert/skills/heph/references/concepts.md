@@ -249,12 +249,19 @@ clears it, `heph tool gc --failure-max-age-days N` (default 7) drops old ones.
   A non-matching path is skipped. `..`, absolute paths and the package root
   (`.`, `**`) are refused at parse; entrypoints refuse it entirely. No size cap,
   no filtering of secrets.
-- `heph inspect failure <addr>` prints the slot paths and builds nothing.
-  `--json` prints `{addr, slot, hashin, failed_at, log, out, fixes}` (absent
-  part = `null`), or `null` with exit 0 when nothing is recorded; the text form
-  exits 1 then.
-- The failed run's **sandbox is removed** once the slot is filled (box line
-  `sandbox: removed (rerun with --keep-failed-sandboxes to keep it)`).
+- `heph inspect failure <addr>` prints the failure (stage, message) and the
+  slot paths, and builds nothing. `--json` prints `{addr, file, slot, stage,
+  message, location, hints, causes, truncated, message_is_end,
+  message_without_end, boundary, credential_walk, hashin, failed_at, log,
+  log_lines, log_replaced, out, fixes}` (absent part = `null`; `hashin`,
+  `failed_at`, `log` null for a failure before the run), or `null` with exit 0
+  when nothing is recorded (also for a skipped target: only culprits keep a
+  record); the text form exits 1 then.
+- A failure before the run (BUILD file eval, parse, missing dep) gets a slot
+  too, with `diagnostic.json` and no log; `heph log` on it says it never ran
+  and points at `heph inspect failure`.
+- The failed run's **sandbox is removed** once the slot is filled (the box says
+  nothing about it).
   `--keep-failed-sandboxes` keeps it until the target's next run, outside the
   `sandbox` pool's cap (box line `sandbox: <path> (kept)`). A credential-material
   target's sandbox is removed even under the flag. A run abandoned after its
