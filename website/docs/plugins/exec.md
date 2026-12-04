@@ -448,7 +448,7 @@ runs nothing, so it never times out.
 
 `timeout` is not part of the cache key: adding, changing or removing it never
 rebuilds a target. `heph run` holds an entrypoint to its `timeout` like any
-build (a timed-out entrypoint exits `125`); `--shell` is never timed.
+build (a timed-out entrypoint exits `1`, like any failure); `--shell` is never timed.
 
 :::note
 `timeout` is set per target; there is no workspace-wide default. Only `exec`

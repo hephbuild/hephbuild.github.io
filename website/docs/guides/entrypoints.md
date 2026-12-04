@@ -99,19 +99,50 @@ for debugging a target by hand.
 
 | Status | When |
 |---|---|
-| the tool's code | The tool exited, with any code. |
-| the tool's signal | The tool was killed by a signal; heph dies of the same signal. |
-| `125` | heph failed after resolving the entrypoint and before the tool ran: a dependency failed, an argument was refused, or the program could not be started. |
-| `130` | Ctrl-C, SIGTERM or SIGHUP cancelled the run while dependencies were building. |
-| `1` | The target could not be resolved (a typo, a broken BUILD file, or not an entrypoint). |
+| `0` | The tool exited 0. |
+| `130` | The run was cancelled: Ctrl-C, TERM or HUP reached heph, before the tool started or while it ran, even when the same signal then killed the tool. |
+| `1` | Any other failure: the tool exited non-zero or was killed by a signal heph did not receive; a dependency failed, an argument was refused, a credential could not be obtained or the program could not be started; or the target could not be resolved at all. |
 
-A failure of heph's own also prints an error to stderr.
+heph exits `130` only when it received the signal itself:
+
+- A Ctrl-C, TERM or HUP that arrives after the tool exited only cancels what
+  heph is still finishing (such as uploads to a remote cache). The status
+  stays `0` or `1`, as the tool's end made it.
+- In the default terminal mode, Ctrl-C and Ctrl-\ go to the tool, not to heph.
+  A tool they kill makes heph exit `1`.
+- With `--raw`, the exit status is the tool's own: heph exits with the tool's
+  code, or dies of the signal that killed it. A tool that traps Ctrl-C and
+  exits 3 makes heph exit 3. A failure of heph's own before the tool ran is
+  still `1`, or `130` when cancelled.
+
+### The tool's status
+
+When the tool fails, heph prints its status on stderr in one line, with or
+without `--raw`. The line is a stable format a script can match:
+
+```text
+✗ //pkg:tool · exit status: N
+✗ //pkg:tool · killed by signal N (NAME)
+```
+
+`N` is the exit code, or the signal number; `NAME` is the signal's name
+(`SIGINT`, `SIGTERM`, `SIGKILL`, …), left out for a signal with no common
+name. A log prefix (`ERROR `) may come before `✗`. A failure of heph's own
+prints its error instead.
+
+:::warning
+Earlier releases passed the tool's exit code through and re-raised its
+signal in every mode, and exited `125` when heph failed after resolving the
+entrypoint. Only `--raw` keeps the tool's code now. A script that branched on
+the tool's code should add `--raw` or match the status line above.
+:::
 
 ## Debugging with a shell
 
 `heph run //web:dev --shell` opens a shell where the tool would run, with the
 same command ready. Inside it, `show` prints the command, `run` runs it
-(`run --port 5000` replaces the arguments), and `exit 3` leaves with status 3.
+(`run --port 5000` replaces the arguments), and `exit 3` leaves the shell: heph exits 1 and prints
+`✗ //web:dev · exit status: 3` (after `exit 0`, heph exits 0).
 `--shell` can't be combined with `--raw`.
 
 See also [Interactive debugging with `--shell`](/docs/plugins/exec#interactive-debugging-with---shell).

@@ -330,7 +330,10 @@ failed, was skipped, or passed or hit the cache since):
 - `--json` prints `null` and exits 0.
 
 A script or an agent reads "no failure" as `null`; a non-zero exit means the
-command itself failed.
+command itself failed. A target that does not exist is such a failure:
+`--json` still prints `null`, but exits 1 with `error: no target …` and
+suggestions on stderr. A failure still recorded for a target deleted since
+prints as any other.
 
 A target that failed before its process ran has no log, and running it again
 would not produce one. `heph log` says so instead of pointing at a rerun:

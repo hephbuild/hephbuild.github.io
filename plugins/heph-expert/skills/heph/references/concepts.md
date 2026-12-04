@@ -256,7 +256,8 @@ clears it, `heph tool gc --failure-max-age-days N` (default 7) drops old ones.
   log_lines, log_replaced, out, fixes}` (absent part = `null`; `hashin`,
   `failed_at`, `log` null for a failure before the run), or `null` with exit 0
   when nothing is recorded (also for a skipped target: only culprits keep a
-  record); the text form exits 1 then.
+  record); the text form exits 1 then. A target that does not exist: `null`
+  and exit 1, with `error: no target …` on stderr.
 - A failure before the run (BUILD file eval, parse, missing dep) gets a slot
   too, with `diagnostic.json` and no log; `heph log` on it says it never ran
   and points at `heph inspect failure`.
