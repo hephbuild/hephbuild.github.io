@@ -252,7 +252,8 @@ clears it, `heph tool gc --failure-max-age-days N` (default 7) drops old ones.
 - `heph inspect failure <addr>` prints the slot paths and builds nothing.
   `--json` prints `{addr, slot, hashin, failed_at, log, out, fixes}` (absent
   part = `null`), or `null` with exit 0 when nothing is recorded; the text form
-  exits 1 then.
+  exits 1 then. A target that does not exist: `null` and exit 1, with
+  `error: no target …` on stderr.
 - The failed run's **sandbox is removed** once the slot is filled (box line
   `sandbox: removed (rerun with --keep-failed-sandboxes to keep it)`).
   `--keep-failed-sandboxes` keeps it until the target's next run, outside the

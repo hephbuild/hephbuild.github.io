@@ -160,7 +160,7 @@ heph tool codegen gitignore --check
 matcher to limit the update to targets under it.
 
 :::warning
-`heph tool gen-gitignore` was removed, with no alias — it now exits 2 and names
+`heph tool gen-gitignore` was removed, with no alias — it now exits 1 and names
 the new command. Update scripts and CI steps. A block written by an older heph
 (its `BEGIN` line names `gen-gitignore`) counts as stale: run
 `heph tool codegen gitignore` once and commit.

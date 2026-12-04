@@ -117,7 +117,7 @@ clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
 |---|---|---|
 | `heph session list [--all] [--json]` | One row per session of this workspace (`--all`: every workspace), live first: ID, WORKTREE, COMMAND, STATE, EXIT, PROGRESS, NOW. | 0 |
 | `heph session show <id> [--json]` | The progress view printed once, then "Stuck on": lock waits naming the holding session, resource waits, targets running over 30s, and a `Next:` command. | 0 |
-| `heph session attach <id>` | Follow the session live; `q`/Ctrl-C detaches without cancelling it. After the session ends the view holds with an ended notice (how, and how long ago) until `q`/Ctrl-C. Line form without a terminal, which exits at the end. | the session's exit code, on quit after the end; 0 on detach |
+| `heph session attach <id>` | Follow the session live; `q`/Ctrl-C detaches without cancelling it. After the session ends the view holds with an ended notice (how, and how long ago) until `q`/Ctrl-C. Line form without a terminal, which exits at the end. | the session's end (0, 1 or 130), on quit after the end; 0 on detach |
 | `heph session inflight <id> [--json]` | Ask a running session for its in-flight report (open work); waits 5s. | 0 |
 
 - `<id>`: full id, a live session's pid, or a unique prefix/suffix. Prefer the
@@ -128,9 +128,10 @@ clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
   `quiet` (no event past `--stall-notice`, 60s when off — not a verdict),
   `ok`/`failed`, `lost` (died without recording its end), `unknown` (newer
   format).
-- Every error of `heph session` itself exits **125**. `attach` mirrors the
-  session's code, so a mirrored 125 is announced on stderr
-  (`heph: session <id> exited 125`).
+- Every error of `heph session` itself exits **1** (130 on cancel), with its
+  reason on stderr. `attach` mirrors the session's end as 0, 1 or 130; any
+  other recorded code (an older heph's) mirrors as 1 and is named on stderr
+  (`heph: session <id> exited N; exiting 1`).
 - Agents: read `list --json` / `show --json`. Use `blocked_on` and `progress`,
   not `now` (human text); `last_event_unix_ms` is the stable "gone silent"
   signal. `show --json` has `next: {kind, command, argv, cwd, reason}` — run
@@ -154,6 +155,23 @@ Maintenance subcommands operating on the workspace or local cache.
 ## `heph version`
 
 Print the heph version string and exit.
+
+## Exit codes
+
+Every command: `0` success; `1` any failure (a target, heph's own error, a
+missing target, a `--jq` filter that failed); `2` usage error before anything
+runs (unknown flag, unknown `--fields` name, refused output flag); `130`
+cancelled (Ctrl-C/TERM/HUP reached heph).
+
+- Entrypoints: `0` when the tool exits 0, `130` when heph was cancelled, else
+  `1`; the tool's status is on stderr as `✗ //t · exit status: N` or
+  `✗ //t · killed by signal N (NAME)` (stable format). Only `heph run --raw`
+  is transparent: heph exits with the tool's code or dies of its signal.
+  Older releases passed the code through in every mode and used `125`.
+- `heph query <exact addr>` and `heph inspect <cmd> <addr>` on a target that
+  does not exist print `[]`/`null`, then exit 1 with `error: no target …`.
+  `[]` + exit 0 = exists, nothing to list. `inspect deps --json` sets
+  `missing` on each dep that resolves to no target (null otherwise).
 
 ## Installation
 

@@ -229,7 +229,10 @@ since):
 - `--json` prints `null` and exits 0.
 
 A script or an agent reads "no failure" as `null`; a non-zero exit means the
-command itself failed.
+command itself failed. A target that does not exist is such a failure:
+`--json` still prints `null`, but exits 1 with `error: no target …` and
+suggestions on stderr. A failure still recorded for a target deleted since
+prints as any other.
 
 ## Uploading from CI
 

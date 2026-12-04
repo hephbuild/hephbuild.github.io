@@ -43,6 +43,31 @@ heph query -e '<expr>'
 This only applies to `heph run`. A `heph query` that matches nothing is a
 legitimate answer.
 
+## Exit status
+
+Every heph command uses the same exit codes:
+
+| Status | When |
+|---|---|
+| `0` | The command succeeded. |
+| `1` | Any failure: a target, heph's own error, a missing target, a `--jq` filter that failed. |
+| `2` | A usage error, before anything runs: an unknown flag or argument, an unknown `--fields` name, or an output flag the command refuses. |
+| `130` | The command was cancelled: Ctrl-C, TERM or HUP reached heph. |
+
+An [entrypoint](/docs/guides/entrypoints#exit-status) follows the same table,
+except under `--raw`, where heph exits as the tool did.
+
+`heph query` with an exact address, and every `heph inspect` command that takes
+one, fail on a target that does not exist. They still print `[]` (or `null`
+for `inspect spec`, `inspect def` and `inspect failure`), then exit 1 with
+`error: no target …` and suggestions on stderr. So `[]` with exit 0 means the
+target exists and has nothing to list; `[]` with exit 1 means it was not found.
+`heph run -e '//p:a || //p:typo'` likewise fails before anything builds.
+
+`heph inspect deps --json` lists every dep the target declares, with a
+`missing` field on each: `null` when the dep resolves, the reason when it names
+no target. When one is missing, the command lists them all, then exits 1.
+
 ## Validate the workspace
 
 [`heph validate`](/docs/guides/validate) checks that every target resolves, that
