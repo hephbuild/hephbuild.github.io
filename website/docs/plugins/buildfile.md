@@ -359,6 +359,25 @@ target(
 Any expression works inside the braces (`f"{xs[0]}_{len(xs)}"`). Write `{{` and
 `}}` for literal braces.
 
+### Debugging with `print()`
+
+`print()` writes its arguments, joined by spaces, to heph's debug log, tagged
+with the file and line of the call. It is silent in an ordinary run and has no
+effect on any target. Turn on debug logging to see it:
+
+```python title="c/BUILD"
+SRCS = glob("*.go")
+print("sources:", SRCS)
+```
+
+```bash
+HEPH_LOG=debug heph run //c:build
+# DEBUG sources: ["main.go"] site=c/BUILD:2
+```
+
+`print()` runs when the file is evaluated, so a run that reuses an earlier
+evaluation prints nothing again.
+
 ### Sharing symbols with `load()`
 
 `load()` imports symbols from another Starlark file so common definitions live
