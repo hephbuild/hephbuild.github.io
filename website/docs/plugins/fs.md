@@ -81,6 +81,10 @@ Path normalization: all paths are normalized (`.` and `..` segments are
 collapsed), and leading/trailing `../` escapes are rejected to prevent escaping
 the workspace root.
 
+`heph.fs.glob` cannot leave its package: `heph.fs.glob("../q/*.txt")` in `//p` is
+refused. To use another package's files, depend on a target in that package
+that exports them (e.g. `deps = ["//q:files"]`).
+
 Glob patterns support the `*`, `?`, `[..]`, `{..}`, and `**` operators. Within a
 single build request, glob results are reused to avoid walking the tree twice.
 

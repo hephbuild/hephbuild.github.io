@@ -177,7 +177,7 @@ everything else is handed verbatim to the **driver**:
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `name` | yes | The target's name within its package. |
+| `name` | yes | The target's name within its package. A string that may not contain `@`, `:`, `\|`, `/` or a space. |
 | `driver` | no* | The driver that executes it (`bash`, `go.golist`, `group`, …). Required when `defaultDriver` is not set. |
 | `labels` | no | A label or list of labels (`None` means none), used by [query](./query.md) and matchers. Each must match `[A-Za-z0-9_-]+` — a `target()` with a label outside that grammar fails to evaluate. |
 | `transitive` | no | Sandbox settings propagated to targets that depend on this one. |

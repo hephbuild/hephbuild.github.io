@@ -88,12 +88,12 @@ The following target config keys are available:
 | `hash_deps`        | Hash-only dependencies.                              |
 | `runtime_deps`     | Runtime-only dependencies.                           |
 | `tools`            | Executables placed on `PATH`. See [Tool files](#tool-files). |
-| `out`              | Output groups and paths.                             |
-| `support_files`    | Non-output artifacts.                                |
-| `env`              | Literal environment variables.                       |
+| `out`              | Output groups and paths, relative to the package. An absolute path is refused. |
+| `support_files`    | Non-output artifacts, relative to the package. An absolute path is refused. |
+| `env`              | Literal environment variables, as a map (`{"NAME": "value"}`). |
 | `pass_env`         | Host vars passed at parse time and hashed into the cache key. Accepts `["*"]` to pass all. |
 | `runtime_pass_env` | Host vars passed at run time only, not hashed. Accepts `["*"]` to pass all. |
-| `runtime_env`      | Runtime literal environment variables.               |
+| `runtime_env`      | Runtime literal environment variables, as a map.     |
 | `cache`            | `True`/`False` toggles local + remote together; dict: `{enabled, remote, history}`. |
 | `codegen`          | Write generated outputs into the source tree (`copy`, `in_place` or `in_place_on_success`). |
 | `failure_out`      | Files to keep when the run fails, same shape as `out`. Not hashed. See [Failed targets](/docs/guides/failure-outputs). |

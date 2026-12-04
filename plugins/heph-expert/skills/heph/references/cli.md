@@ -128,7 +128,14 @@ targets).
 ```bash
 heph validate                 # whole workspace
 heph validate <PACKAGE_MATCHER>
+heph validate --json          # {problems, warnings}; still exits 1 on a problem
 ```
+
+Each problem is reported once. `--json` problems are objects with `heph run
+--json`'s failure fields plus `check` (`link`, `codegen_overlap`, `gitignore`,
+`listed_facts`, `shadowed_check`); read the message from `.problems[].error`.
+A workspace with no codegen target and no heph `.gitignore` block passes the
+`.gitignore` check.
 
 ## `heph session`
 
