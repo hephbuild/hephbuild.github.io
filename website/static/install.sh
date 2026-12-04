@@ -59,13 +59,54 @@ esac
 
 # ---- downloader -------------------------------------------------------------
 
+# fetch URL OUT LOG: one download attempt. Sets STATUS to the HTTP status of
+# the final response, or 000 when no complete response arrived (DNS, connect,
+# TLS, reset, truncated body). The client's own error text goes to LOG.
 if command -v curl >/dev/null 2>&1; then
-    dl() { curl -fSL --proto '=https' --tlsv1.2 -o "$2" "$1"; }
+    fetch() {
+        STATUS="$(curl -sSL --proto '=https' --tlsv1.2 -o "$2" -w '%{http_code}' "$1" 2>"$3")" && rc=0 || rc=$?
+        [ "$rc" -eq 0 ] || STATUS=000
+    }
 elif command -v wget >/dev/null 2>&1; then
-    dl() { wget -qO "$2" "$1"; }
+    fetch() {
+        if wget -O "$2" "$1" 2>"$3"; then
+            STATUS=200
+            return
+        fi
+        # GNU wget: "ERROR 404: Not Found."; BusyBox: "server returned error: HTTP/1.1 404 Not Found".
+        STATUS="$(sed -n \
+            -e 's/.*ERROR \([0-9][0-9][0-9]\).*/\1/p' \
+            -e 's/.*HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' "$3" | tail -n 1)"
+        STATUS="${STATUS:-000}"
+    }
 else
     err "need curl or wget to download heph"
 fi
+
+# download URL OUT: fetch with retries. 5xx, 429 and network errors are retried
+# with backoff; any other non-2xx fails at once. Errors name the URL and status.
+download() {
+    attempt=1
+    max=5
+    delay=1
+    while :; do
+        fetch "$1" "$2" "$LOG"
+        case "$STATUS" in
+            2??) return 0 ;;
+            000) why="$(sed -n '/./h; ${x;p;}' "$LOG")"; why="${why:-no response}" ;;
+            *)   why="HTTP $STATUS" ;;
+        esac
+        case "$STATUS" in
+            000 | 429 | 5??) ;;
+            *) err "download failed: $1 ($why)" ;;
+        esac
+        [ "$attempt" -lt "$max" ] || err "download failed after $max attempts: $1 ($why)"
+        note "attempt $attempt failed ($why), retrying in ${delay}s"
+        sleep "$delay"
+        attempt=$((attempt + 1))
+        delay=$((delay * 2))
+    done
+}
 
 if [ "$VERSION" = "latest" ]; then
     URL="https://github.com/$REPO/releases/latest/download/$ASSET"
@@ -78,16 +119,25 @@ fi
 info "${BOLD}Installing heph${RESET} (${OS}/${ARCH}, ${VERSION})"
 
 TMP="$(mktemp "${TMPDIR:-/tmp}/heph.XXXXXX")"
-trap 'rm -f "$TMP"' EXIT INT TERM
+LOG="$(mktemp "${TMPDIR:-/tmp}/heph-log.XXXXXX")"
+trap 'rm -f "$TMP" "$LOG"' EXIT INT TERM
 
 note "downloading $URL"
-dl "$URL" "$TMP" || err "download failed: $URL"
+download "$URL" "$TMP"
 
-[ -s "$TMP" ] || err "downloaded file is empty"
+[ -s "$TMP" ] || err "downloaded file is empty: $URL"
+
+# A 2xx can still carry an error page; only accept an ELF or Mach-O binary.
+magic="$(od -An -tx1 -N4 "$TMP" | tr -d ' \n')"
+case "$magic" in
+    7f454c46 | cffaedfe | cafebabe) ;;
+    *) err "downloaded file is not a heph binary: $URL (starts with bytes $magic)" ;;
+esac
 
 chmod +x "$TMP"
 mkdir -p "$BIN_DIR"
 mv -f "$TMP" "$BIN_DIR/$BIN_NAME"
+rm -f "$LOG"
 trap - EXIT INT TERM
 
 info "${GREEN}installed${RESET} $BIN_DIR/$BIN_NAME"
