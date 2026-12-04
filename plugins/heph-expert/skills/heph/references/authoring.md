@@ -32,6 +32,7 @@ The buildfile plugin exposes a fixed set of Starlark builtins:
 | `struct(**kwargs)` | a struct | Bundle named values to pass into a field. |
 | `get_pkg()` | current package path | Legacy; prefer `heph.core.pkg()`. |
 | `provider_state(provider, **kwargs)` | — | Hand package-level state to a provider. |
+| `print(*args)` | `None` | Write args (space-joined) to the debug log with `file:line`; silent unless `HEPH_LOG=debug`. No effect on targets; not repeated when an evaluation is reused. |
 | `heph.core` | namespace | Host platform info + current package. |
 
 f-strings work in BUILD files and in `load()`ed `.star` files:
