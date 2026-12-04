@@ -102,7 +102,7 @@ for debugging a target by hand.
 | the tool's code | The tool exited, with any code. |
 | the tool's signal | The tool was killed by a signal; heph dies of the same signal. |
 | `125` | heph failed after resolving the entrypoint and before the tool ran: a dependency failed, an argument was refused, or the program could not be started. |
-| `130` | Ctrl-C cancelled the run while dependencies were building. |
+| `130` | Ctrl-C, SIGTERM or SIGHUP cancelled the run while dependencies were building. |
 | `1` | The target could not be resolved (a typo, a broken BUILD file, or not an entrypoint). |
 
 A failure of heph's own also prints an error to stderr.

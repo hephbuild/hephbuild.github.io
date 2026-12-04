@@ -250,6 +250,7 @@ options:
   "failures": [
     {
       "addr": "//base:proto",
+      "file": null,
       "driver": "exec",
       "duration_ms": 3000,
       "exit_status": "exit status: 1",
@@ -266,7 +267,10 @@ options:
 
 `failures` lists only targets that failed on their own; a target blocked by
 one of those failures is counted in that entry's `blocked_count` instead of
-getting its own entry. Unset by default — no file is written.
+getting its own entry. A BUILD or `.bzl` file that did not evaluate is one
+entry with `file` set to its path and `addr` set to the address whose lookup
+evaluated it; read `.file // .addr` for what broke. Unset by default — no file
+is written.
 
 `slowest` holds the same targets as the summary's
 [slowest targets](#slowest-targets) table.

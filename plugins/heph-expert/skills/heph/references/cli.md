@@ -39,19 +39,33 @@ heph run <LABEL> <PACKAGE_MATCHER>
 | `--keep-failed-sandboxes` | Keep a failed target's sandbox on disk (until its next run) instead of removing it; the failure box prints its path. Global flag. |
 | `--json` / `--fields a,b` / `--jq EXPR` | Print one JSON entry per matched target on stdout, in completion order (see below). Exit code and stderr unchanged. Refused (exit 2) with `--shell`, `--cat-out`, `--list-out`, `--raw`, and on an entrypoint. |
 
-`heph run --json` fields (default unless noted): `addr`; `outcome`
-(`cached`/`ran`/`failed`/`blocked`/`cancelled`); `cache`
+`heph run --json` (output contract 2) fields (default unless noted): `addr`
+(null for a BUILD file that did not evaluate); `file` (that file's path, null
+otherwise — name a record with `.addr // .file`); `outcome`
+(`cached`/`ran`/`failed`/`skipped`/`cancelled`); `cache`
 (`local`/`remote`/`miss`, null when no cache consulted, e.g. `--force`);
 `remote` (remote cache name of a `remote` hit); `duration_ms`; `exit_code`
 (0 for `ran`, the code for a failed run, null if nothing ran or a signal ended
-it); `timed_out`; `error` (one line, null on success); `blocked_by` (for
-`blocked`: the failed dependency at the root); `failure` (`{log, out, fixes}`
-as `heph inspect failure`, null unless it failed running); `outputs` (opt-in,
-as `--list-out`; downloads a remote hit's outputs); `hashin` (opt-in, built).
-A dependency the selector did not match gets no entry. The list is left
-without its `]` when `--fail-fast` stopped the walk, a package could not be
-evaluated, or Ctrl-C — not for a failed target. `heph run test //... --jq '.[]
-| select(.outcome == "failed") | .addr'` lists failed targets.
+it); `timed_out`; `error` (one line, null on success and on `skipped`);
+`root` / `root_file` (the culprit — a target / a file that did not evaluate;
+on a failed culprit itself, on `skipped` the nearest culprit; exactly one set);
+`more` (on `skipped`: other culprits it also reaches); `path` (full address
+chain: requested target → culprit, or skipped target → its culprit);
+`selected` (false on a culprit written only because something selected
+depends on it); `failure` (`{log, out, fixes}` as `heph inspect failure`,
+null unless it failed running); `outputs` (opt-in, as `--list-out`; downloads
+a remote hit's outputs); `hashin` (opt-in, built). Culprits are the `failed`
+records; every culprit gets a record even if unselected. `skipped` records are
+written in one batch after the run returns, so a culprit precedes the records
+naming it. A target can get a `ran`/`cached` record then a `failed` one; keep
+the last per `addr`. The list is left without its `]` when `--fail-fast`
+stopped the walk, a package could not be evaluated, or a cancel — not for a
+failed target. Ctrl-C, SIGTERM and SIGHUP cancel `heph run` and it exits 130
+(even if already failed); a `--fail-fast` stop exits 1. From contract 1:
+`blocked` → `skipped`, `blocked_by` removed (use `.root // .root_file`),
+cancel exited 1. The text failure box shows one box per culprit with a
+`reached by:` path row. `heph run test //... --jq '.[] | select(.outcome ==
+"failed") | .addr // .file'` lists what broke.
 
 Examples:
 ```bash
