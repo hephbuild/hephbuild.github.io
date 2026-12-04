@@ -26,7 +26,9 @@ references another.
 
 - **package** — the workspace-relative directory, after the `//`. The root
   package is the empty string, written `//:name`.
-- **name** — the target's name within that package, after the `:`.
+- **name** — the target's name within that package, after the `:`. A name
+  may not contain `@`, `:`, `|`, `/` or a space; a BUILD file that declares one
+  fails to evaluate.
 
 ## Relative forms
 

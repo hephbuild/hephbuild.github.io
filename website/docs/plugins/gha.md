@@ -151,7 +151,7 @@ first few, then a count of the rest), each with
 its error message, the tail of its log, and the command to reproduce it. The
 first failure's log is shown open; the others sit in a collapsed **Log** block,
 so the comment stays readable on a phone. The log tail holds the lines kept by
-`heph run --log-lines` (10 by default), capped at about 2 KiB. A failure whose
+`heph run --log-lines` (1000 by default), capped at about 2 KiB. A failure whose
 log doesn't fit in the comment is still listed, without its log.
 
 ## One comment per job, one section per step
@@ -250,6 +250,7 @@ options:
   "failures": [
     {
       "addr": "//base:proto",
+      "file": null,
       "driver": "exec",
       "duration_ms": 3000,
       "exit_status": "exit status: 1",
@@ -266,7 +267,10 @@ options:
 
 `failures` lists only targets that failed on their own; a target blocked by
 one of those failures is counted in that entry's `blocked_count` instead of
-getting its own entry. Unset by default — no file is written.
+getting its own entry. A BUILD or `.bzl` file that did not evaluate is one
+entry with `file` set to its path and `addr` set to the address whose lookup
+evaluated it; read `.file // .addr` for what broke. Unset by default — no file
+is written.
 
 `slowest` holds the same targets as the summary's
 [slowest targets](#slowest-targets) table.

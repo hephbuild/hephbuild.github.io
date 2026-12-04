@@ -177,7 +177,7 @@ everything else is handed verbatim to the **driver**:
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `name` | yes | The target's name within its package. |
+| `name` | yes | The target's name within its package. A string that may not contain `@`, `:`, `\|`, `/` or a space. |
 | `driver` | no* | The driver that executes it (`bash`, `go.golist`, `group`, …). Required when `defaultDriver` is not set. |
 | `labels` | no | A label or list of labels (`None` means none), used by [query](./query.md) and matchers. Each must match `[A-Za-z0-9_-]+` — a `target()` with a label outside that grammar fails to evaluate. |
 | `transitive` | no | Sandbox settings propagated to targets that depend on this one. |
@@ -358,6 +358,25 @@ target(
 
 Any expression works inside the braces (`f"{xs[0]}_{len(xs)}"`). Write `{{` and
 `}}` for literal braces.
+
+### Debugging with `print()`
+
+`print()` writes its arguments, joined by spaces, to heph's debug log, tagged
+with the file and line of the call. It is silent in an ordinary run and has no
+effect on any target. Turn on debug logging to see it:
+
+```python title="c/BUILD"
+SRCS = glob("*.go")
+print("sources:", SRCS)
+```
+
+```bash
+HEPH_LOG=debug heph run //c:build
+# DEBUG sources: ["main.go"] site=c/BUILD:2
+```
+
+`print()` runs when the file is evaluated, so a run that reuses an earlier
+evaluation prints nothing again.
 
 ### Sharing symbols with `load()`
 

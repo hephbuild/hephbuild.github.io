@@ -88,12 +88,12 @@ The following target config keys are available:
 | `hash_deps`        | Hash-only dependencies.                              |
 | `runtime_deps`     | Runtime-only dependencies.                           |
 | `tools`            | Executables placed on `PATH`. See [Tool files](#tool-files). |
-| `out`              | Output groups and paths.                             |
-| `support_files`    | Non-output artifacts.                                |
-| `env`              | Literal environment variables.                       |
+| `out`              | Output groups and paths, relative to the package. An absolute path is refused. |
+| `support_files`    | Non-output artifacts, relative to the package. An absolute path is refused. |
+| `env`              | Literal environment variables, as a map (`{"NAME": "value"}`). |
 | `pass_env`         | Host vars passed at parse time and hashed into the cache key. Accepts `["*"]` to pass all. |
 | `runtime_pass_env` | Host vars passed at run time only, not hashed. Accepts `["*"]` to pass all. |
-| `runtime_env`      | Runtime literal environment variables.               |
+| `runtime_env`      | Runtime literal environment variables, as a map.     |
 | `cache`            | `True`/`False` toggles local + remote together; dict: `{enabled, remote, history}`. |
 | `codegen`          | Write generated outputs into the source tree (`copy`, `in_place` or `in_place_on_success`). |
 | `failure_out`      | Files to keep when the run fails, same shape as `out`. Not hashed. See [Failed targets](/docs/guides/failure-outputs). |
@@ -429,7 +429,7 @@ When the limit is hit:
   has exited or after a 2s grace. Processes it started are killed too.
 - If the run still hasn't returned 10s after being cancelled, heph stops waiting
   and the failure says the process may still be running.
-- The target fails with `//p:integration timed out after 10m (its `timeout`)`.
+- The target fails with `//p:integration timed out after 10m (its timeout)`.
   The log tail is shown, the log and `failure_out` matches are kept in the
   [failure slot](/docs/guides/failure-outputs), and nothing is cached, so the
   next build runs the target again.
@@ -448,7 +448,7 @@ runs nothing, so it never times out.
 
 `timeout` is not part of the cache key: adding, changing or removing it never
 rebuilds a target. `heph run` holds an entrypoint to its `timeout` like any
-build (a timed-out entrypoint exits `125`); `--shell` is never timed.
+build (a timed-out entrypoint exits `1`, like any failure); `--shell` is never timed.
 
 :::note
 `timeout` is set per target; there is no workspace-wide default. Only `exec`

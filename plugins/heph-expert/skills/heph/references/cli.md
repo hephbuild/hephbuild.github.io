@@ -35,22 +35,45 @@ heph run <LABEL> <PACKAGE_MATCHER>
 | `--list-out` | Print the output file list to stdout. |
 | `-e`, `--exclude <ADDR>` | Exclude a target address (repeatable). |
 | `--frozen` | Fail if generated output differs from the tree (CI codegen check). |
+| `--log-lines <N>` | Trailing log lines shown in a failing target's box (default 1000, at most 256 KiB). A box starts with `… N earlier lines` when the log is longer; when the output already streamed to the terminal (interactive target, `--raw`) the box shows `(output not shown here: N lines · heph log //t)` instead of the tail. Control bytes in the tail are shown escaped. |
 | `--keep-failed-sandboxes` | Keep a failed target's sandbox on disk (until its next run) instead of removing it; the failure box prints its path. Global flag. |
 | `--json` / `--fields a,b` / `--jq EXPR` | Print one JSON entry per matched target on stdout, in completion order (see below). Exit code and stderr unchanged. Refused (exit 2) with `--shell`, `--cat-out`, `--list-out`, `--raw`, and on an entrypoint. |
 
-`heph run --json` fields (default unless noted): `addr`; `outcome`
-(`cached`/`ran`/`failed`/`blocked`/`cancelled`); `cache`
-(`local`/`remote`/`miss`, null when no cache consulted, e.g. `--force`);
+`heph run --json` (output contract 2) fields (default unless noted): `addr`
+(null for a BUILD file that did not evaluate); `file` (that file's path, null
+otherwise — name a record with `.addr // .file`); `outcome`
+(`cached`/`ran`/`failed`/`skipped`/`cancelled`); `cache`
+(`local`/`remote`/`miss`; `none` for a `cache = False` target that ran;
+null when no cache consulted, e.g. `--force`);
 `remote` (remote cache name of a `remote` hit); `duration_ms`; `exit_code`
 (0 for `ran`, the code for a failed run, null if nothing ran or a signal ended
-it); `timed_out`; `error` (one line, null on success); `blocked_by` (for
-`blocked`: the failed dependency at the root); `failure` (`{log, out, fixes}`
-as `heph inspect failure`, null unless it failed running); `outputs` (opt-in,
-as `--list-out`; downloads a remote hit's outputs); `hashin` (opt-in, built).
-A dependency the selector did not match gets no entry. The list is left
-without its `]` when `--fail-fast` stopped the walk, a package could not be
-evaluated, or Ctrl-C — not for a failed target. `heph run test //... --jq '.[]
-| select(.outcome == "failed") | .addr'` lists failed targets.
+it); `timed_out`; `error` (one line, null on success and on `skipped`; never what failed after the exit);
+`root` / `root_file` (the culprit — a target / a file that did not evaluate;
+on a failed culprit itself, on `skipped` the nearest culprit; exactly one set);
+`more` (on `skipped`: other culprits it also reaches); `path` (address
+chain: requested target → culprit, whole; or skipped target → its culprit,
+shortened past 5 with `path_elided` = how many left out); on a failed
+culprit also `stage` (`eval`/`spec`/`parse`/`link`/`run`/`cache`/`config`/`cli`),
+`location` (`{file, line, col}` or null), `hints` (`[{kind, text}]`),
+`causes`, `truncated`, `log_replaced`, `streamed`, `error_is_end`,
+`error_without_end`, `boundary`, `credential_walk`;
+`selected` (false on a culprit written only because something selected
+depends on it); `failure` (`{log, out, not_kept, fixes, fixes_not_written}` as `heph inspect failure`,
+null unless it failed running); `outputs` (opt-in, as `--list-out`; downloads
+a remote hit's outputs); `hashin` (opt-in, built). Culprits are the `failed`
+records; every culprit gets a record even if unselected. `skipped` records are
+written in one batch after the run returns, so a culprit precedes the records
+naming it. A target can get a `ran`/`cached` record then a `failed` one; keep
+the last per `addr`. The list is left without its `]` when `--fail-fast`
+stopped the walk, a package could not be evaluated, or a cancel — not for a
+failed target. Ctrl-C, SIGTERM and SIGHUP cancel `heph run` and it exits 130
+(even if already failed); a `--fail-fast` stop exits 1. From contract 1:
+`blocked` → `skipped`, `blocked_by` removed (use `.root // .root_file`),
+cancel exited 1. The text failure box shows one box per culprit with a
+`reached by:` path row; its first line starts `✗ //p:t` (no `ERROR ` prefix
+any more). A process failure whose output streamed to the terminal prints
+only `✗ //t · exit status 1 · heph log //t`, no box. `heph run test //... --jq '.[] | select(.outcome ==
+"failed") | .addr // .file'` lists what broke.
 
 Examples:
 ```bash
@@ -75,7 +98,7 @@ must run a target to answer the query.
 | `heph inspect spec <ADDR>` | The raw, unresolved spec a provider returns, as pretty JSON. |
 | `heph inspect def <ADDR> [--no-transitive]` | The resolved def (inputs, outputs, sandbox) as pretty JSON; transitive deps applied unless `--no-transitive`. |
 | `heph inspect deps <ADDR> [-i/--interactive]` | The ref of each declared input, one per line; `-i` browses the tree in a TUI. |
-| `heph inspect failure <ADDR> [--json]` | Where the target's last failure was kept (slot, `log`, `out`, `fixes`). Builds nothing; `--json` prints `null` when nothing is recorded. |
+| `heph inspect failure <ADDR> [--json]` | The target's last recorded failure: `failure: //t (<stage> stage): <message>`, then the slot, `log`, `out`, `fixes` paths, plus `not_kept` / `fixes_not_written` when something failed after the exit. Works for failures before the run (BUILD file eval, parse, missing dep; a target in a broken BUILD file answers with the file's record). Only culprits keep a record: a skipped target prints `null`. Builds nothing; `--json` prints `null` when nothing is recorded. |
 | `heph inspect functions` | Every provider-exposed function, in `heph.<provider>.<fn>` form. |
 
 Typical debugging sequence: `hashin` (what's in the key) → `deps` (the edges) →
@@ -105,7 +128,14 @@ targets).
 ```bash
 heph validate                 # whole workspace
 heph validate <PACKAGE_MATCHER>
+heph validate --json          # {problems, warnings}; still exits 1 on a problem
 ```
+
+Each problem is reported once. `--json` problems are objects with `heph run
+--json`'s failure fields plus `check` (`link`, `codegen_overlap`, `gitignore`,
+`listed_facts`, `shadowed_check`); read the message from `.problems[].error`.
+A workspace with no codegen target and no heph `.gitignore` block passes the
+`.gitignore` check.
 
 ## `heph session`
 
@@ -117,7 +147,7 @@ clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
 |---|---|---|
 | `heph session list [--all] [--json]` | One row per session of this workspace (`--all`: every workspace), live first: ID, WORKTREE, COMMAND, STATE, EXIT, PROGRESS, NOW. | 0 |
 | `heph session show <id> [--json]` | The progress view printed once, then "Stuck on": lock waits naming the holding session, resource waits, targets running over 30s, and a `Next:` command. | 0 |
-| `heph session attach <id>` | Follow the session live; `q`/Ctrl-C detaches without cancelling it. After the session ends the view holds with an ended notice (how, and how long ago) until `q`/Ctrl-C. Line form without a terminal, which exits at the end. | the session's exit code, on quit after the end; 0 on detach |
+| `heph session attach <id>` | Follow the session live; `q`/Ctrl-C detaches without cancelling it. After the session ends the view holds with an ended notice (how, and how long ago) until `q`/Ctrl-C. Line form without a terminal, which exits at the end. | the session's end (0, 1 or 130), on quit after the end; 0 on detach |
 | `heph session inflight <id> [--json]` | Ask a running session for its in-flight report (open work); waits 5s. | 0 |
 
 - `<id>`: full id, a live session's pid, or a unique prefix/suffix. Prefer the
@@ -128,9 +158,10 @@ clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
   `quiet` (no event past `--stall-notice`, 60s when off — not a verdict),
   `ok`/`failed`, `lost` (died without recording its end), `unknown` (newer
   format).
-- Every error of `heph session` itself exits **125**. `attach` mirrors the
-  session's code, so a mirrored 125 is announced on stderr
-  (`heph: session <id> exited 125`).
+- Every error of `heph session` itself exits **1** (130 on cancel), with its
+  reason on stderr. `attach` mirrors the session's end as 0, 1 or 130; any
+  other recorded code (an older heph's) mirrors as 1 and is named on stderr
+  (`heph: session <id> exited N; exiting 1`).
 - Agents: read `list --json` / `show --json`. Use `blocked_on` and `progress`,
   not `now` (human text); `last_event_unix_ms` is the stable "gone silent"
   signal. `show --json` has `next: {kind, command, argv, cwd, reason}` — run
@@ -154,6 +185,23 @@ Maintenance subcommands operating on the workspace or local cache.
 ## `heph version`
 
 Print the heph version string and exit.
+
+## Exit codes
+
+Every command: `0` success; `1` any failure (a target, heph's own error, a
+missing target, a `--jq` filter that failed); `2` usage error before anything
+runs (unknown flag, unknown `--fields` name, refused output flag); `130`
+cancelled (Ctrl-C/TERM/HUP reached heph).
+
+- Entrypoints: `0` when the tool exits 0, `130` when heph was cancelled, else
+  `1`; the tool's status is on stderr as `✗ //t · exit status: N` or
+  `✗ //t · killed by signal N (NAME)` (stable format). Only `heph run --raw`
+  is transparent: heph exits with the tool's code or dies of its signal.
+  Older releases passed the code through in every mode and used `125`.
+- `heph query <exact addr>` and `heph inspect <cmd> <addr>` on a target that
+  does not exist print `[]`/`null`, then exit 1 with `error: no target …`.
+  `[]` + exit 0 = exists, nothing to list. `inspect deps --json` sets
+  `missing` on each dep that resolves to no target (null otherwise).
 
 ## Installation
 

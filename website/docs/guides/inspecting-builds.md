@@ -151,9 +151,11 @@ that exist, at the cost of a slower run.
 
 ## "Where did my failure's log and traces go?"
 
-After a failed run, `heph inspect failure` prints where the target's log,
-[`failure_out`](/docs/guides/failure-outputs) files and written-back fixes were
-kept. It builds nothing:
+After a failed run, `heph inspect failure` prints what went wrong, at which
+stage, and where the target's log, [`failure_out`](/docs/guides/failure-outputs)
+files and written-back fixes were kept. It builds nothing, and works for a
+failure before the run too (a BUILD file that does not evaluate, a definition
+that does not parse):
 
 ```bash title="terminal"
 heph inspect failure //web:e2e

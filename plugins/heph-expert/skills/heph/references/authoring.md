@@ -32,6 +32,7 @@ The buildfile plugin exposes a fixed set of Starlark builtins:
 | `struct(**kwargs)` | a struct | Bundle named values to pass into a field. |
 | `get_pkg()` | current package path | Legacy; prefer `heph.core.pkg()`. |
 | `provider_state(provider, **kwargs)` | — | Hand package-level state to a provider. |
+| `print(*args)` | `None` | Write args (space-joined) to the debug log with `file:line`; silent unless `HEPH_LOG=debug`. No effect on targets; not repeated when an evaluation is reused. |
 | `heph.core` | namespace | Host platform info + current package. |
 
 f-strings work in BUILD files and in `load()`ed `.star` files:
@@ -47,7 +48,7 @@ Only these fields are interpreted by the engine/buildfile:
 
 | Field | Required | Meaning |
 |---|---|---|
-| `name` | yes | Target name within its package. |
+| `name` | yes | Target name within its package. May not contain `@`, `:`, `\|`, `/` or a space (a matrix cell like `linux/amd64` must be spelled without `/`). |
 | `driver` | no* | Driver that executes it (`bash`, `exec`, `nix`, `group`, …). Required when `defaultDriver` is not set in the buildfile provider options. |
 | `labels` | no | Label or list of labels, used by `query` and matchers. Each must match `[A-Za-z0-9_-]+` — a label outside that grammar fails the `target()` call. |
 | `transitive` | no | Sandbox settings propagated to dependents. |
@@ -108,6 +109,8 @@ unknown keyword → hard error naming the function and the offending argument.
 Note: `heph.fs.glob(pattern)` returns a `list[string]` of path strings; the
 top-level `glob(pattern)` builtin returns a filesystem _target address_. Use
 `heph.fs.glob` when you need path strings, `glob()` for build inputs.
+`heph.fs.glob` cannot leave its package (`heph.fs.glob("../q/*.txt")` is refused):
+depend on a target in `//q` that exports the files instead.
 
 ## `heph.core`: host platform
 
@@ -229,12 +232,12 @@ The `exec` plugin registers two drivers: `exec` (direct execution), `bash`
 | `hash_deps` | Hash-only dependencies (invalidate cache, NOT in sandbox). |
 | `runtime_deps` | Runtime-only deps (in sandbox at run, NOT hashed). |
 | `tools` | Executables placed on `PATH`. |
-| `out` | Output groups and paths. |
-| `support_files` | Non-output artifacts kept in the sandbox for the command's own use, not published to dependents. |
-| `env` | Literal env vars (hashed). |
+| `out` | Output groups and paths, relative to the package (absolute refused). |
+| `support_files` | Package-relative (absolute refused) non-output artifacts kept in the sandbox for the command's own use, not published to dependents. |
+| `env` | Literal env vars (hashed), a map only — `env = "X"` is a type error. |
 | `pass_env` | Pass-through vars from the parent, captured at **hash** time. |
 | `runtime_pass_env` | Pass-through vars at runtime only. |
-| `runtime_env` | Literal runtime-only env vars. |
+| `runtime_env` | Literal runtime-only env vars, a map only. |
 | `cache` | Bool, or `{enabled, remote, history}`. |
 | `codegen` | `"copy"`, `"in_place"` or `"in_place_on_success"` — write outputs into the source tree. |
 | `failure_out` | Files to keep in the failure slot when the run fails; same shape as `out`, never hashed. See `concepts.md` → *Failed targets*. |

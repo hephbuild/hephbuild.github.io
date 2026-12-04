@@ -84,7 +84,7 @@ was skipped or chosen.
 |---|---|---|
 | Environment variables | `heph.auth.env(names)` | Every named variable is set |
 | A file | `heph.auth.file(path, fields=None, expires=None)` | The path exists |
-| A command | `heph.auth.exec(run, fields=None, expires=None, login=None, runner=None, env=None)` | `run`'s program resolves |
+| A command | `heph.auth.exec(run, fields=None, expires=None, login=None, runner=None, env=None, timeout=None)` | `run`'s program resolves |
 | Host paths, in place | `heph.auth.passthrough(paths, env=None, login=None)` | Every named path exists |
 | A CI provider's own token | `heph.auth.oidc(provider="github_actions", audience=None)` | That CI provider is detected |
 | Another target | a bare target address (no wrapper) | none — selected by `when` instead |
@@ -107,6 +107,21 @@ env = {"AWS_CONFIG_FILE": "${workspace}/tools/aws/config"}
 
 `env` is the command's environment only — it is never presented to the
 consuming target. Setting `PATH` is refused.
+
+`heph.auth.exec`'s `timeout` (a duration, default `5m`) bounds its command. A
+command still running then is stopped, and the source fails with
+`` `<program>` timed out after <timeout> ``, like a command that exited non-zero.
+The default leaves time for a command that itself runs a browser or
+device-code sign-in; one that can wait on a person longer sets a longer one
+(`timeout = "30m"`), or moves that wait to `login`, which has no bound.
+`timeout = "0s"` is refused, and there is no value meaning "no limit".
+Changing `timeout` keeps the source's cached material.
+
+When a source command fails, the last 20 lines of its stderr (at most 4 KiB)
+are kept with the error and shown wherever the failure is, `--json` output
+included. Declared material is [redacted](#redaction) from it, but a secret the
+command prints that heph didn't hand it is not. Its stdout is the credential
+and is never recorded.
 
 :::note
 heph keys cached material on the declaration, not on the contents of the
@@ -230,7 +245,7 @@ in a source's or credential's `present =`:
 | `heph.auth.github(hosts="github.com")` | `hosts` | `GH_TOKEN` plus a git credential callback for the named host(s). |
 | `heph.auth.docker(registries)` | `registries` | A Docker credential-helper callback for the named registries. |
 | `heph.auth.git(hosts)` | `hosts` | A git credential callback for the named hosts. |
-| `heph.auth.netrc(machines, login="${username}", password="${token}")` | `machines`, `login`, `password` | A generated `netrc` file plus `NETRC`. |
+| `heph.auth.netrc(machines, login="${username}", password="${token}")` | `machines`, `login`, `password` | A generated `netrc` file plus `NETRC`. A material field used in `login` or `password` that is empty, holds whitespace or starts with `"` is refused when presented, naming the field, never the value. |
 
 ### Several AWS accounts on one target
 
@@ -326,7 +341,20 @@ A target cannot reference the same credential twice, and two credentials
 can't both present the same variable name to one target — both are rejected
 at parse time rather than silently picked between. Two AWS credentials
 claiming the same profile are rejected too; two with different profiles share
-one generated config.
+one generated config. Likewise, two `heph.auth.netrc` credentials claiming the
+same machine are rejected; with different machines they share one generated
+netrc, and `NETRC` points at it.
+
+A credential is not an input: naming one in `deps` or `tools` is refused, since
+the target would run without the identity. `heph run //auth:github` is refused
+too — a credential is acquired for the targets that name it, never run on its
+own. Use `heph auth explain` to see which source it would use.
+
+A source may not need, directly or through other credentials, the credential it
+is acquired for. Such a loop fails as
+`credential loop: //auth:a → //auth:b → //auth:a`, reported on the credential
+whose source closes the loop (`//auth:b` here). The usual fix is a bootstrap
+credential that reads no state of its own.
 
 ## The CLI
 
@@ -348,3 +376,9 @@ prints `[redacted]` instead. It's best-effort: material shorter than 8 bytes
 isn't scrubbed, a secret the target transformed (base64, URL-encoded) isn't
 recognized, and only material *fields* are scrubbed — the contents of a
 presented file are not, so `cat`-ing a credential file still leaks it.
+
+A consumer's recorded failure (its failure box, `heph run --json`'s `error`,
+`heph inspect failure`) and its log are scrubbed of every credential acquired
+for it, including the credentials its credentials' sources needed. One gap:
+when a credential's source is a target, the credentials *that target* declares
+are scrubbed from its own failures and log, not from the consumer's.
