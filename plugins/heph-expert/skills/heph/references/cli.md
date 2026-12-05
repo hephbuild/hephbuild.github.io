@@ -147,7 +147,7 @@ clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
 |---|---|---|
 | `heph session list [--all] [--json]` | One row per session of this workspace (`--all`: every workspace), live first: ID, WORKTREE, COMMAND, STATE, EXIT, PROGRESS, NOW. | 0 |
 | `heph session show <id> [--json]` | The progress view printed once, then "Stuck on": lock waits naming the holding session, resource waits, targets running over 30s, and a `Next:` command. | 0 |
-| `heph session attach <id>` | Follow the session live; `q`/Ctrl-C detaches without cancelling it. After the session ends the view holds with an ended notice (how, and how long ago) until `q`/Ctrl-C. Line form without a terminal, which exits at the end. | the session's end (0, 1 or 130), on quit after the end; 0 on detach |
+| `heph session attach <id>` | Follow the session live, always on the dashboard (no line view, Esc does not leave it, `-D` not accepted; a `gc` session, which has no dashboard, shows its line); `q`/Ctrl-C detaches without cancelling it. After the session ends the view holds with an ended notice (how, and how long ago) until `q`/Ctrl-C. Line form without a terminal, which exits at the end. | the session's end (0, 1 or 130), on quit after the end; 0 on detach |
 | `heph session inflight <id> [--json]` | Ask a running session for its in-flight report (open work); waits 5s. | 0 |
 
 - `<id>`: full id, a live session's pid, or a unique prefix/suffix. Prefer the
