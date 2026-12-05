@@ -59,8 +59,28 @@ characters. An ambiguous id lists the candidates.
 | --- | --- | --- |
 | `heph session list [--all] [--json]` | One row per session. | 0 |
 | `heph session show <id> [--json]` | Prints the session's progress view once, then a "Stuck on" block: lock waits naming the session that holds the lock, resource waits, targets running over 30s, and a `Next:` line with the command to run next. | 0 |
-| `heph session attach <id>` | Follows the session live in the interactive view. `q` or Ctrl-C detaches and leaves the run going. Once the session ends, the view stays up and says how it ended until you press `q` or Ctrl-C. Without a terminal it follows in line form and exits when the session ends. | The session's end (0, 1 or 130), on quit after the end; 0 on detach |
+| `heph session attach <id>` | Follows the session live on the dashboard. `q` or Ctrl-C detaches and leaves the run going. Once the session ends, the view stays up and says how it ended until you press `q` or Ctrl-C. Without a terminal it follows in line form and exits when the session ends. | The session's end (0, 1 or 130), on quit after the end; 0 on detach |
 | `heph session inflight <id> [--json]` | Asks a running session for its in-flight report: the work it has open right now. Waits up to 5s for the answer. | 0 |
+
+### The attached view
+
+`attach` opens straight on the dashboard, the full-screen list of the
+session's targets, and stays there: there is no progress line to go back to,
+and `-D`/`--dashboard` is not accepted. Esc only goes back from a target's
+screen to the list.
+
+| Key | Does |
+| --- | --- |
+| ↑/↓ | Select a target |
+| Enter | Open the selected target's details |
+| `l` | Open the selected target's log |
+| Tab / Shift-Tab | Switch the list's tab |
+| `/` | Filter the list |
+| `m` | Toggle the list between the matched targets and every target, dependencies included |
+| `q` | Detach |
+
+A `heph gc` session has no dashboard, so attaching to one shows its
+progress line instead.
 
 ### When the session ends
 
