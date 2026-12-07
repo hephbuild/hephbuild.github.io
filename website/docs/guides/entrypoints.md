@@ -78,6 +78,60 @@ An entrypoint's output is neither logged nor redacted. A tool that prints a
 credential shows it.
 :::
 
+## Params and endpoints
+
+An entrypoint can declare [params](/docs/guides/attached-targets#params) and
+read them in its command. Give one with `--param KEY=VALUE` instead of writing
+it into the address:
+
+```python title="go/BUILD"
+target(name = "test_one", driver = "bash", entrypoint = True,
+       params = {"test": heph.core.param()}, attach = ["*_test.go"],
+       run = 'go test -run "^${param:test}$" ./...')
+```
+
+```bash title="terminal"
+heph run --param test=TestParse //go:test_one --raw   # same as //go:test_one@test=TestParse
+```
+
+`test` has no default, so `heph run //go:test_one` without a value is refused
+before anything builds, naming the missing param and the `--param` that gives
+it.
+
+An entrypoint that serves a debugger declares an
+[endpoint](/docs/guides/attached-targets#endpoints). The port is the declared
+default unless you give one with `--endpoint NAME=PORT`. When the target
+starts, heph prints where each endpoint listens:
+
+```text
+endpoint debug (gdb-remote) at 127.0.0.1:41234
+```
+
+That line is for people; don't parse it.
+
+`--param`, `--endpoint` and the flags below go before `--`, and are refused
+with a multi-target selection.
+
+### Flags for editors and scripts
+
+An editor that attaches a debugger needs to know paths before the run starts.
+These flags exist for it:
+
+| Flag | Meaning |
+|---|---|
+| `--invocation ID` | Name the run's sandbox, so its path is known in advance. `ID` is 1 to 64 characters of `a-z`, `0-9`, `_` and `-`. A second run with the ID of a live one fails with exit 1: pick a fresh ID per session. |
+| `--prepare` | Build everything the run needs, print the invocation's paths (sandbox, each endpoint's address, source map and program path), and run nothing. Requires `--invocation`. With `--json`, stdout holds one record. |
+| `--json-out PATH` | Write the run's JSON records to `PATH`, since an entrypoint's stdout is the program's: one record for each dependency that failed, then the entrypoint's own, last. It holds the tool's `exit_code`. |
+
+```bash title="terminal"
+heph run //parser:parser_test_debug --param test=parses_empty \
+  --endpoint debug=41234 --invocation vsc-7f3a --prepare --json
+heph run //parser:parser_test_debug --param test=parses_empty \
+  --endpoint debug=41234 --invocation vsc-7f3a       # every build step is now a cache hit
+```
+
+`heph run --json` of an entrypoint is still refused (exit 2): use `--json-out`.
+
 ## Running a target without an entrypoint
 
 `heph run` on a target without `entrypoint = True` runs the target itself. With

@@ -49,6 +49,7 @@ plugins:
 | `cctool`   | `string` (target addr) | the host's `cc` via the `hostbin` provider (`//@heph/bin:cc`) | The C compiler a race-detector build stages where it needs cgo — see "Race detector" below. Only resolved when such a build actually runs. |
 | `runner`   | `string` (target addr) | unset        | Exec runner every Go tool (`go list`, `go tool compile`/`asm`/`pack`, `gofmt`, `heph-govet`) runs under, or `"local"`. Reaches the `go_*` drivers as their default and this provider's own `bash` targets (the std install, the thirdparty download) as their `runner` field. See "Running under a runner" below. |
 | `checksums` | `map[string, string]` | `{}`        | Expected SHA-256 digests for hermetic SDK tarballs, keyed `"<version>/<goos>/<goarch>"` (e.g. `"1.27.0/linux/amd64"`), and for `govet` release downloads, keyed `"govet/<tag>/<goos>/<goarch>"`. Look up SDK values at https://go.dev/dl/?mode=json. Without an entry the download is unverified (warning logged). SDK entries have no effect when `gotool = "host"`. |
+| `dlv`      | `string` (target addr) | unset      | Absolute address of a target whose single output is the `dlv` executable `test_debug`/`xtest_debug` run (e.g. `//@heph/bin:dlv`). Unset: the debug families exist but declare no endpoint, and running one fails naming the option. See "Editor test targets" below. |
 | `skip`     | `string[]`           | `[]`         | Workspace-relative glob patterns for directories to exclude from Go package discovery. Each pattern is matched against the directory's workspace-relative path. |
 | `walk_db`  | path                 | `<homeDir>/heph-plugin-go-fswalk.db` | Path to the filesystem walk cache database. |
 
@@ -152,6 +153,43 @@ only read these (e.g. in a dep graph); never write them by hand.
 
 Because module + version are part of the address, a dependency bump changes the
 address and invalidates only the targets importing it.
+
+## Editor test targets (attached families)
+
+Every package with tests also gets attached targets (`doc`/`params`/`attach`,
+see heph-expert's `authoring.md`) that put Run/Debug lenses in an editor and rows
+in `heph inspect file <file>`. Nothing to write in a Go workspace.
+
+| Target | Kind | Lens / param |
+|---|---|---|
+| `test` | cached (what CI runs) | "Test package" on every file in `TestGoFiles` |
+| `test_run` | family, entrypoint | "Run test" per test function, `@test=<name>` |
+| `test_file` | family, entrypoint | "Run this file's tests", `@test=<a\|b\|c>` |
+| `test_debug` | family, entrypoint, endpoint `debug` (`delve`, default port 2345) | "Debug test" per test function |
+| `bench_run` | family, entrypoint | "Run benchmark" per benchmark, `@bench=<name>` |
+| `xtest`, `xtest_run`, `xtest_file`, `xtest_debug`, `xbench_run` | same | over `XTestGoFiles` |
+
+- Labels `test-entrypoint`, `go-test-entrypoint` (never `test`). Run the test
+  binary with `-test.run '^(?:<test>)$'` (`bench_run`: `-test.run '^$'
+  -test.bench '^(?:<bench>)$' -test.benchmem`), deps/env as `:test`, in the
+  user's environment, uncached. Families: a bare address is refused; selections
+  skip them. Give the value as `@test=X` or `heph run --param test=X //pkg:test_run`.
+- `test_debug` runs headless delve on `${endpoint:debug}`; the test waits for a
+  client (`dlv connect 127.0.0.1:2345`). Needs the `dlv` option. Binary built
+  with `-N -l`, linked `-s=false -w=false`. With the `runner` option set, the
+  debug families don't exist. macOS needs Apple's `debugserver` (Xcode CLT).
+- Lens patterns (line regexes): tests
+  `^func ((?:Test|Fuzz)(?:[A-Z0-9_]\w*)?)\(\s*\w+\s+\*testing\.[TF]\)`, benchmarks
+  `^func (Benchmark(?:[A-Z0-9_]\w*)?)\(\s*\w+\s+\*testing\.B\)`. Unnamed
+  params, a space before `(`, non-ASCII names, multi-line signatures, testify
+  suite methods and subtests get no lens.
+- **No-match fails.** The generated testmain exits 1 when `-test.run` matches no
+  test (`heph: -test.run "<p>" matched no test in <pkg>; …`), and in bench mode
+  (`-test.run '^$'`) when `-test.bench` matches no benchmark. Not checked under
+  `-test.list`, `-test.fuzz`, `-test.skip`, or a `TestMain` calling
+  `os.Exit(m.Run())` itself. `test_run@test=TestA/sub` fails; use
+  `heph run //pkg:test_run@test=TestA -- -test.run 'TestA/sub'`.
+- Upgrade note: the testmain format changed, so every Go test misses the cache once.
 
 ## Race detector
 

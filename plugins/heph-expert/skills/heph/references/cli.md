@@ -37,7 +37,11 @@ heph run <LABEL> <PACKAGE_MATCHER>
 | `--frozen` | Fail if generated output differs from the tree (CI codegen check). |
 | `--log-lines <N>` | Trailing log lines shown in a failing target's box (default 1000, at most 256 KiB). A box starts with `… N earlier lines` when the log is longer; when the output already streamed to the terminal (interactive target, `--raw`) the box shows `(output not shown here: N lines · heph log //t)` instead of the tail. Control bytes in the tail are shown escaped. |
 | `--keep-failed-sandboxes` | Keep a failed target's sandbox on disk (until its next run) instead of removing it; the failure box prints its path. Global flag. |
-| `--json` / `--fields a,b` / `--jq EXPR` | Print one JSON entry per matched target on stdout, in completion order (see below). Exit code and stderr unchanged. Refused (exit 2) with `--shell`, `--cat-out`, `--list-out`, `--raw`, and on an entrypoint. |
+| `--json` / `--fields a,b` / `--jq EXPR` | Print one JSON entry per matched target on stdout, in completion order (see below). Exit code and stderr unchanged. Refused (exit 2) with `--shell`, `--cat-out`, `--list-out`, `--raw`, and on an entrypoint (use `--json-out`). |
+| `--json-out PATH` | Write the JSON records to `PATH` instead of stdout; for an entrypoint, a record per failed dependency then the entrypoint's own (with the tool's `exit_code`), last. |
+| `--param KEY=VALUE` | Bind a param of the one address being run (repeatable; same as `//pkg:t@KEY=VALUE`, no quoting). Refused with a selection, a key given twice, or a key the address binds differently. Value: 1–65,536 bytes, no `"`, control/format char, `${`, or leading `-`. |
+| `--endpoint NAME=PORT` | Entrypoint only: override a declared endpoint's default port for this run. |
+| `--invocation ID` / `--prepare` | Entrypoint only, for editor/debugger clients: name the invocation sandbox (`[a-z0-9_-]{1,64}`; a live duplicate fails exit 1), and with `--prepare` build everything, print the sandbox/endpoint/source-map/program paths (one record with `--json`) and run nothing. |
 
 `heph run --json` (output contract 2) fields (default unless noted): `addr`
 (null for a BUILD file that did not evaluate); `file` (that file's path, null
@@ -99,6 +103,7 @@ must run a target to answer the query.
 | `heph inspect def <ADDR> [--no-transitive]` | The resolved def (inputs, outputs, sandbox) as pretty JSON; transitive deps applied unless `--no-transitive`. |
 | `heph inspect deps <ADDR> [-i/--interactive]` | The ref of each declared input, one per line; `-i` browses the tree in a TUI. |
 | `heph inspect failure <ADDR> [--json]` | The target's last recorded failure: `failure: //t (<stage> stage): <message>`, then the slot, `log`, `out`, `fixes` paths, plus `not_kept` / `fixes_not_written` when something failed after the exit. Works for failures before the run (BUILD file eval, parse, missing dep; a target in a broken BUILD file answers with the file's record). Only culprits keep a record: a skipped target prints `null`. Builds nothing; `--json` prints `null` when nothing is recorded. |
+| `heph inspect file <PATH>[:LINE] [--explain] [--json]` | The targets attached to a source file (`attach` entries) and the ready-to-paste `heph run` command for each row (`file`/line rows, doc title, `(debug: delve on port 2345)` for an endpoint). `:LINE` keeps the rows that line is in plus file rows. `--explain` lists packages consulted, why each target did/didn't attach, and the cached targets CI runs. `--json`: `{file, line, rows, skipped, with_entries, explain}`; each row has `addr`, `title`, `doc`, `at`, `argv`, `cwd`, `entrypoint`, `cached`, `endpoints`. Unproduced rows go to stderr as `skipped (<code>): …`. A path outside the workspace or not a file exits 1. |
 | `heph inspect functions` | Every provider-exposed function, in `heph.<provider>.<fn>` form. |
 
 Typical debugging sequence: `hashin` (what's in the key) → `deps` (the edges) →
