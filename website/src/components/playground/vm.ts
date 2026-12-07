@@ -124,9 +124,9 @@ async function writeFile(
  * decompress it already, so only a body that still starts with gzip's
  * magic number is decompressed here.
  */
-async function openImage(): Promise<BlockDevice> {
+async function openImage(signal: AbortSignal): Promise<BlockDevice> {
   const { BaseDisk } = await import('unkernel');
-  const res = await fetch(IMAGE_PATH);
+  const res = await fetch(IMAGE_PATH, { signal });
   if (!res.ok) throw new Error(`${IMAGE_PATH}: HTTP ${res.status}`);
   let blob = await res.blob();
   const magic = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
@@ -141,12 +141,19 @@ async function openImage(): Promise<BlockDevice> {
   });
 }
 
-/** Boot the playground's image: everything but heph is already installed. */
-async function bootBase(onProgress: (p: Progress) => void): Promise<KernelInstance> {
+/**
+ * Boot the playground's image: everything but heph is already installed.
+ * `signal` cancels the boot only (createKernel() then rejects); a kernel
+ * that already booted keeps running until stop().
+ */
+async function bootBase(
+  onProgress: (p: Progress) => void,
+  signal: AbortSignal,
+): Promise<KernelInstance> {
   const { createKernel, wispBackend } = await import('unkernel');
   onProgress({ stage: 'boot' });
-  const [distro, server] = await Promise.all([openImage(), firstReachable(wispServers())]);
-  return createKernel({ distro, net: server ? wispBackend(server) : undefined });
+  const [distro, server] = await Promise.all([openImage(signal), firstReachable(wispServers())]);
+  return createKernel({ distro, net: server ? wispBackend(server) : undefined, signal });
 }
 
 /**
@@ -194,7 +201,7 @@ export async function bootPlayground(
   const basing = bootBase((p) => {
     baseProgress = p;
     if (!downloading) onProgress(p);
-  });
+  }, signal);
   // Surfaced below, after the downloads; don't let it go unhandled meanwhile.
   basing.catch(() => {});
 
