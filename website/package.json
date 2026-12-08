@@ -32,7 +32,7 @@
     "prism-react-renderer": "^2.4.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "unkernel": "0.3.0-261202-b033dc7"
+    "unkernel": "0.3.0-261207-8a09fc1"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.7.0",
