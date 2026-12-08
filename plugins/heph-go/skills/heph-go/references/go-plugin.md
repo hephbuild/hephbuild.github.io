@@ -93,9 +93,9 @@ options:
   runner: "//tools/devenv:runner"
 ```
 
-It reaches every Go target — the `go_*`-driver ones and the plain `bash`
-targets this provider also generates (the std install, the thirdparty
-download, and the binary/test-binary links) alike. A build where only half
+It reaches every Go target — the `go_*`-driver ones, the binary/test-binary
+links, and the plain `bash` targets this provider also generates (the std
+install, the thirdparty download) alike. A build where only half
 moved into the environment mixes toolchains and fails to link.
 
 `gotool: "host"` composes with it: under a runner, `"host"` means the `go`
@@ -526,7 +526,7 @@ provider_state(
 | `variants`        | `map[string, struct(...)]` | Declares named [build variants](#build-variants) that this package and its descendants select with `@v=NAME`, bounded to the enclosing Go module. |
 | `test`            | `bool \| struct(...)` | `False` stops test-target generation for this package; `True` / unset runs them. The struct form configures `test`/`xtest` run targets — env vars, pre-run shell lines, and the exec runner. Package-scoped by default; add `recursive = True` to extend to descendants. See below. |
 | `lint`            | `bool`                 | `False` drops this package's `lint-check`/`lint` targets; `True` / unset keeps them, within a module that opts into linting at all. `format`/`format-check` are unaffected. Package-scoped by default; add `recursive = True` to extend to descendants. See below. |
-| `link`            | `struct(...)`          | Link settings for a `main` package's `build` (binary) target: `flags`, `deps`, `runtime_deps`. Package-scoped by default; add `recursive = True` to extend to descendants. See below. |
+| `link`            | `struct(...)`          | Link settings for a `main` package's `build` (binary) target: `flags`, `deps`. Package-scoped by default; add `recursive = True` to extend to descendants. See below. |
 | `recursive`       | `bool`                 | When `True`, extends this state's `test`, `lint`, and `link` config to all descendant packages. `go_codegen_root` and `go_codegen_deps` are unaffected — they always apply to descendants. |
 
 ### `test` — skipping and environment
@@ -601,34 +601,47 @@ The `link` struct configures the `build` (binary) target generated for a
 descendant packages.
 
 When multiple applicable states carry `link`, their values accumulate
-shallow-to-deep: a recursive ancestor's flags, deps, and runtime deps are
-collected first, then the package's own. `deps`/`runtime_deps` accumulate per
-dep group (see "Naming dep groups" below).
+shallow-to-deep: a recursive ancestor's flags and deps are collected first,
+then the package's own. `deps` accumulate per dep group (see "Naming dep
+groups" below).
 
 ```python title="BUILD"
 provider_state(
     provider = "go",
     link = {
-        "flags":        ["-X main.version=1.2.3", "-s"],
-        "deps":         ["//embed:assets"],
-        "runtime_deps": ["//data:config"],
+        "flags": ["-X", "main.version=${read://release:version}", "-s", "-w"],
+        "deps":  ["//embed:assets"],
     },
 )
 ```
 
-| Field          | Type                                                            | Hashed | Description |
-|----------------|------------------------------------------------------------------|--------|-------------|
-| `flags`        | `list[string]`                                                    | yes    | Extra flags passed verbatim to `go tool link`, inserted before `-o`. Use for `-X` linker vars, stripping flags (`-s`, `-w`), etc. |
-| `deps`         | `string \| list[string] \| map[string, string \| list[string]]`   | yes    | Target addresses staged into the link sandbox as hashed inputs. `flags` can reference their outputs. |
-| `runtime_deps` | `string \| list[string] \| map[string, string \| list[string]]`   | no     | Target addresses staged with the binary at run time only. Not hashed — they do not affect the cache key. |
+| Field   | Type                                                            | Hashed | Description |
+|---------|-----------------------------------------------------------------|--------|-------------|
+| `flags` | `list[string]`                                                  | yes    | Extra flags passed to `go tool link` after the variant's `ldflags`. One entry = one argument (see below). |
+| `deps`  | `string \| list[string] \| map[string, string \| list[string]]` | yes    | Target addresses staged into the link sandbox as hashed inputs. |
 
 Unknown keys in the `link` map are rejected with a clear error naming the unrecognized field.
 
+**Link flags are argv, not shell.** Each entry is exactly one argument, passed
+as written: nothing splits it on spaces, and `$VAR`, `$(…)` and backticks reach
+the linker literally. Write `["-X", "main.v=1"]`, never `["-X main.v=1"]` (the
+linker rejects that; a `flag provided but not defined` failure hints at it). To
+stamp another target's output:
+
+- `"main.version=${read://pkg:name}"` — hashed: a new value relinks.
+- `"main.version=${runtime_read://pkg:name}"` — read at link time, not hashed:
+  a new value alone is a cache hit, and the cached binary keeps its old stamp.
+
+`link.runtime_deps` is refused, with an error showing the rewrite
+`flags = ["-X", "main.version=${runtime_read://pkg:version}"]`. An old
+`$(cat …)` stamp now stamps that text literally — migrate it to `${read://…}`
+or `${runtime_read://…}`.
+
 **Naming dep groups:** a bare string or a list lands in the default group,
-staged in the sandbox under the `link_deps` / `link_runtime_deps` key. Pass a
-map instead to split `deps`/`runtime_deps` into named groups — each key is
-used **verbatim** as the sandbox key its addresses are staged under, and a map
-value can itself be a bare string (single address) or a list:
+staged in the sandbox under the `link_deps` key. Pass a map instead to split
+`deps` into named groups — each key is used **verbatim** as the sandbox key its
+addresses are staged under, and a map value can itself be a bare string (single
+address) or a list:
 
 ```python title="BUILD"
 provider_state(
@@ -643,11 +656,9 @@ provider_state(
 ```
 
 The same group name declared on a recursive ancestor and on the package itself
-merges shallow-to-deep; different group names stay separate. Because named
-groups are staged verbatim (not namespaced), avoid reusing the plugin's own
-internal group names (`link_deps`, `link_runtime_deps`, `lib_*`, `gosdk`) — a
-collision merges your addresses into that internal group instead of a distinct
-one.
+merges shallow-to-deep; different group names stay separate. Group names the
+plugin uses on every link are reserved: `gosdk`, `testmain`, `link_deps`, and
+anything starting with `lib_` are refused with an error asking for a rename.
 
 ### How source/embed resolution actually composes
 
