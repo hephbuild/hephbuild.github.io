@@ -147,28 +147,35 @@ $ heph run -e 'label(lint) && !label(go-lint) && //...'
 ### Selecting whole packages
 
 `heph run` refuses an expression that takes every target of whole packages
-unless you pass `--allow-all`. That is an expression bounded only by package
-paths or a negation: `//pkg`, `//pkg/...`, `//... && !//vendor/...`,
+unless you pass `--dangerously-allow-all`. That is an expression bounded only
+by package paths or a negation: `//pkg`, `//pkg/...`, `//... && !//vendor/...`,
 `!label(slow)`. An address, `label()`, `driver()` or `tree_output()` joined
 with `&&` bounds it, and needs no flag.
 
 ```bash
-heph run -e '//app/...'                       # refused
-heph run -e '//app/...' --allow-all           # every target under //app
-heph run -e '//app/... && label(test)'        # bounded by a label, no flag
-heph run -e '//... && !//vendor/...' --allow-all
+heph run -e '//app/...'                                  # refused
+heph run -e '//app/...' --dangerously-allow-all          # every target under //app
+heph run -e '//app/... && label(test)'                   # bounded by a label, no flag
+heph run -e '//... && !//vendor/...' --dangerously-allow-all
 ```
+
+:::warning
+`--dangerously-allow-all` runs every target the selection matches, whatever
+each one does — which is probably not what you meant. For example, `//...`
+runs every package's `build-format`, which rewrites its `BUILD` files. Prefer
+bounding the expression with a label instead.
+:::
 
 A union is bounded only if each branch is: `label(test) || //c/...` needs the
 flag. The check reads the expression as written, so `!!label(x)` counts as
 unbounded too. The refusal happens before anything builds. The positional
-`all <PACKAGE_MATCHER>` form (`heph run all //app/...`) needs `--allow-all` as
-well. `heph query` never asks for the flag.
+`all <PACKAGE_MATCHER>` form (`heph run all //app/...`) needs
+`--dangerously-allow-all` as well. `heph query` never asks for the flag.
 
 :::note
 The old `-e`/`--exclude` flag was removed. Use `!` inside a query expression
 to exclude targets — for example `//... && !//vendor/...` (on `heph run`,
-with `--allow-all`).
+with `--dangerously-allow-all`).
 :::
 
 :::note
