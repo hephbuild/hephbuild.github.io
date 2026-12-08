@@ -66,6 +66,7 @@ plugins:
 | `cctool` | `string` (target address) | the host's `cc`, via [hostbin](./hostbin.md) (`//@heph/bin:cc`) | The C compiler a [race-detector](#race-detector) build stages where it needs cgo. Only resolved when such a build actually runs. |
 | `runner` | `string` (target address) | unset | Exec [runner](/docs/concepts/runners) every Go tool (`go list`, `go tool compile`/`asm`/`pack`, `gofmt`, `heph-govet`) runs under, or `"local"`. Reaches the `go_*` drivers as their default and this provider's own `bash` targets (the standard library install, the third-party module download) as their `runner` field. See [Running Go tools under a runner](#running-go-tools-under-a-runner). |
 | `checksums` | `map[string, string]` | `{}` | Expected SHA-256 digests for hermetic SDK tarballs, keyed `"<version>/<goos>/<goarch>"` (e.g. `"1.27.0/linux/amd64"`), and for `govet` release downloads, keyed `"govet/<tag>/<goos>/<goarch>"`. Look up SDK values at [go.dev/dl/?mode=json](https://go.dev/dl/?mode=json). When a key is missing the download is unverified (a warning is logged). SDK checksums have no effect when `gotool = "host"`. |
+| `dlv` | `string` (target address) | unset | The target whose single output is the `dlv` executable that `test_debug` runs. See [Debugging a test](#debugging-a-test). |
 | `skip` | `string[]` | `[]` | Workspace-relative glob patterns for directories to exclude from Go package discovery. |
 | `walk_db` | path | `<homeDir>/heph-plugin-go-fswalk.db` | Path to the filesystem walk cache database. |
 
@@ -201,6 +202,112 @@ Then build or test by address:
 heph run //cmd/server:build     # compile the binary
 heph run //lib/auth:test        # run the package's tests
 ```
+
+## Running one test from your editor
+
+Every package with tests also gets [attached targets](/docs/guides/attached-targets)
+that run one test, one file's tests, or one benchmark. They put **Run test**,
+**Debug test** and **Run this file's tests** lenses in your editor, and
+`heph inspect file` lists them. A Go workspace writes nothing for them.
+
+| Target | Kind | Lens |
+|---|---|---|
+| `test` | cached: what CI runs | "Test package" on every test file |
+| `test_run` | family, entrypoint | "Run test" on each test function: `@test=<name>` |
+| `test_file` | family, entrypoint | "Run this file's tests" on the file: `@test=<a\|b\|c>` |
+| `test_debug` | family, entrypoint, endpoint `debug` (`delve`) | "Debug test" on each test function, delve on port 2345 by default |
+| `bench_run` | family, entrypoint | "Run benchmark" on each benchmark function: `@bench=<name>` |
+| `xtest`, `xtest_run`, `xtest_file`, `xtest_debug`, `xbench_run` | the same | the same, for the external `_test` package |
+
+```console
+$ heph inspect file go/payments/charge_test.go
+go/payments/charge_test.go — 6 targets
+  file  Test package            heph run --force //go/payments:test@v=host
+  file  Run this file's tests   heph run '//go/payments:test_file@test="TestCharge|TestChargeDeclined",v=host'
+  12    Run test                heph run //go/payments:test_run@test=TestCharge,v=host
+  12    Debug test              heph run //go/payments:test_debug@test=TestCharge,v=host    (debug: delve on port 2345)
+  ...
+```
+
+The families carry the `test-entrypoint` and `go-test-entrypoint` labels, never
+`test`, which stays the cached suite. They are [entrypoints](/docs/guides/entrypoints):
+they run the package's test binary in your environment, uncached, with
+`-test.run '^(?:<test>)$'` (`bench_run`: `-test.run '^$' -test.bench
+'^(?:<bench>)$' -test.benchmem`). They take their deps and env from the same
+place as `:test`. A benchmark has no debug family.
+
+A test function gets a lens when its line matches
+`^func ((?:Test|Fuzz)(?:[A-Z0-9_]\w*)?)\(\s*\w+\s+\*testing\.[TF]\)`; a
+benchmark, `^func (Benchmark(?:[A-Z0-9_]\w*)?)\(\s*\w+\s+\*testing\.B\)`.
+A test written another way (an unnamed parameter, a space before `(`, a
+non-ASCII name, parameters split across lines) gets no lens.
+
+### Debugging a test
+
+`test_debug` runs the test under delve, headless, listening on its `debug`
+endpoint. Attach with your editor or `dlv connect 127.0.0.1:2345`. The test
+doesn't start until a client attaches.
+
+heph ships no delve. The `dlv` option names a target whose single output is the
+`dlv` executable. The simplest is the `dlv` already on your `PATH`:
+
+```yaml title=".hephconfig"
+plugins:
+  - path: ~/.heph/plugins/go/heph-go-plugin.json
+    options:
+      gotool: "1.26.4"
+      dlv: "//@heph/bin:dlv"
+```
+
+Or build it with the Go plugin itself: a module, say `tools/dlv/`, whose
+`go.mod` has `tool github.com/go-delve/delve/cmd/dlv`, and
+`dlv: "//tools/dlv/@heph/go/thirdparty/github.com/go-delve/delve@<version>/cmd/dlv:build"`.
+It must support the Go version your tests build with, and must be an absolute
+address.
+
+- Unset, `test_debug` and `xtest_debug` still exist and keep their row, but
+  declare no endpoint, so an editor offers a plain run. Running one fails with
+  a message showing the option to set, before anything builds.
+- The debugged binary keeps its debug info: it is built with `-N -l` and linked
+  with `-s=false -w=false`, whatever the variant's flags. Every other build
+  takes the variant's flags as written.
+- With the plugin's `runner` option set, the debug families don't exist: an
+  entrypoint can't take a runner.
+- On macOS, delve needs Apple's `debugserver`, from the Xcode Command Line Tools
+  (`xcode-select --install`). heph finds it for delve even inside a Nix or
+  devenv shell.
+
+### A filter that matches no test fails
+
+When `-test.run` matches none of the package's tests, the test binary exits 1:
+
+```text
+heph: -test.run "<pattern>" matched no test in <import path>; heph inspect file <file> lists its tests
+```
+
+So a stale lens or a renamed test fails instead of passing having run nothing.
+In bench mode (`-test.run '^$'`), a `-test.bench` that matches no benchmark
+fails the same way. Pass `-test.run '^$'` to run no test on purpose. There is no
+check under `-test.list`, `-test.fuzz` or `-test.skip`.
+
+A `TestMain` that calls `os.Exit(m.Run())` itself exits before the check, so
+its package keeps Go's behavior. Return from `TestMain` instead to get the
+check.
+
+:::note
+Upgrading: every Go test misses the cache once, since the generated test main
+changed. And a script that passed `-test.run` for a test that no longer exists
+now fails.
+:::
+
+**Known limits.**
+
+- **testify suites and subtests** get no lens of their own. Run the parent
+  `Test…` function, or `:test`.
+- **No subtest through a family.** `test_run@test=TestA/sub` matches no
+  top-level test and fails. Pass the pattern yourself:
+  `heph run //pkg:test_run@test=TestA -- -test.run 'TestA/sub'`. An alternation
+  works: `bench=BenchmarkA|BenchmarkB` runs both.
 
 ## Race detector
 

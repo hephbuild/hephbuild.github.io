@@ -68,6 +68,25 @@ heph inspect packages //lib/...
 heph inspect packages ...
 ```
 
+## Address arguments
+
+An address can carry arguments after `@`, comma-separated:
+
+```text
+//go/payments:test_run@test=TestCharge,v=host
+'//go/payments:test_file@test="TestCharge|TestChargeDeclined",v=host'
+```
+
+Put a value that holds a `,`, a `|` or a space in double quotes, and quote the
+whole address for your shell. A target takes only the arguments it is known to take: its
+[params](/docs/guides/attached-targets#params), and its provider's own
+arguments (the Go plugin's `v`, the filesystem plugin's `f`, `p`, `e`, …).
+Any other argument is refused, and the message names what the target does
+take. A target declared with `target()` and no `params` takes none.
+
+`heph run --param KEY=VALUE` adds an argument to the one address it runs, with
+no quoting needed.
+
 ## Output-group selector
 
 A target can publish several [output groups](/docs/plugins/exec#output-groups).

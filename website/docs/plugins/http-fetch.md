@@ -1,15 +1,15 @@
 ---
 title: "HTTP Fetch"
 sidebar_position: 12
-description: Downloads a URL into a cacheable file output, with an address-templated URL and optional checksum verification.
+description: Downloads a URL into a cacheable file output, with a parameterized URL and optional checksum verification.
 ---
 
 # HTTP Fetch
 
 The HTTP Fetch plugin downloads a file from a URL into a cacheable output. The
-URL can be templated over the target's own address arguments, so one target
-definition serves every platform, version, or other axis a caller asks for —
-this is how heph itself fetches platform-specific tool binaries.
+URL can read the target's [params](/docs/guides/attached-targets#params), so one
+target definition serves every platform, version, or other axis a caller asks
+for.
 
 ## Driver
 
@@ -28,29 +28,40 @@ use the `http_fetch` driver name in your targets.
 target(
     name = "dl",
     driver = "http_fetch",
-    url = "https://example.com/releases/v1.2.3/tool_{goos}_{goarch}",
-    sha256 = "<sha256hex>",
+    url = "https://example.com/releases/v1.2.3/tool_${param:goos}_${param:goarch}",
+    params = {"goos": heph.core.param(), "goarch": heph.core.param()},
     executable = True,
 )
 ```
 
 ```bash title="terminal"
-heph run //tools:dl                            # host platform
 heph run //tools:dl@goos=linux,goarch=amd64    # a specific platform
 ```
 
-Each `{arg}` placeholder in `url` is substituted from the target address's own
-args (the `@key=value,...` part of the address) — `{{` and `}}` are literal
-braces. Rendering happens before the target is hashed, so the *rendered* URL
-— not the template — determines the cache key: each argument combination is
-its own cache entry. A placeholder the address doesn't set is a hard error,
-not a silent fetch of the wrong file.
+Each `${param:<name>}` in `url` is substituted from the address's arguments
+(the `@key=value,...` part) before the target is hashed, so the *rendered* URL
+determines the cache key: each combination is its own cache entry. A param
+without a default is required, so the bare `//tools:dl` is a
+[family](/docs/guides/attached-targets#families) that a selection skips. Give it
+`heph.core.param(default = "…")` to keep the bare address buildable. An
+argument the target doesn't declare as a param is refused.
+
+:::warning
+Earlier releases filled `{goos}`-style placeholders in `url` from the address.
+That form is gone: a `{goos}` left in a url is fetched as written, and
+`//tools:dl@goos=linux` on a target without a `goos` param is refused. Declare
+the argument as a param and write `${param:goos}`. Callers keep their
+addresses, and the target keeps its cache: the url renders to the same string.
+:::
+
+A `sha256` pins one file, so a url that varies per param can't carry one
+`sha256` for every value.
 
 ## Fields
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `url` | `string` | required | URL template to fetch. |
+| `url` | `string` | required | URL to fetch. May read `${param:<name>}` or `${read://…}`. |
 | `sha256` | `string` | none | Expected SHA-256 of the downloaded bytes, in hex. When set, a mismatch fails the build. When omitted, the file is fetched **unverified** — the target is only as reproducible as the remote server, and a warning naming the actual hash is logged so you can pin it (unless `cache = False` or `unpinned = True`). |
 | `unpinned` | `bool` | `false` | The content deliberately has no `sha256`. Silences the unverified-download warning. Cannot be combined with `sha256`. See [Unpinned content](#unpinned-content). |
 | `refresh` | `list[string]` | `[]` | Only with a computed `url` (`${read://…}`). Targets to refresh when the server answers 404, as addresses relative to the package (`[":tool_release"]`). See [Stale computed URLs](#stale-computed-urls). |
@@ -80,7 +91,7 @@ keeping a fetch local-only:
 target(
     name = "dl",
     driver = "http_fetch",
-    url = "https://example.com/releases/v1.2.3/tool_{goos}_{goarch}",
+    url = "https://example.com/releases/v1.2.3/tool_linux_amd64",
     sha256 = "<sha256hex>",
     executable = True,
     cache = {"remote": False},   # keep local-only

@@ -67,6 +67,11 @@ own): `concepts.md` → *Runners*, or
   package  name        # package = workspace-relative dir after //; root = //:name
 ```
 
+- **Address args:** `//pkg:t@k=v,k2="a|b"` (double-quote a value holding `,`,
+  `|` or a space). A target takes only its declared `params` and its provider's
+  own args (go's `v`, fs's `f`/`p`/`e`, …); anything else is refused at `get`.
+- **`http_fetch` url:** the old `{goos}` placeholders are gone; declare
+  `params = {"goos": heph.core.param()}` and write `${param:goos}` in `url`.
 - **Output-group selector:** append `|group` to depend on one published group,
   e.g. `//app:compile|bin`. Without a selector you get the default group.
 - **Built-in `@heph/*` packages** are resolved on demand — you reference them,
