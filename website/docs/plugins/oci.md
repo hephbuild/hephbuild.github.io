@@ -471,7 +471,11 @@ reference it pushed along with the registry digest.
 ### `oci.load`
 
 Loads an image archive into the local docker daemon. Also an action, not
-cached — it mutates the daemon's image store and runs every time. Its output
+cached — it mutates the daemon's image store and runs every time. When the
+daemon already holds this exact image under the ref (compared by content, not
+by name), the run loads nothing and only writes its output, so a rerun is
+cheap. A ref that points at a different image — e.g. a fixed `tag` someone
+moved — is loaded over. Its output
 is the ref it tagged in the daemon — needed because the derived tag (see
 `tag` below) carries an input hash and can't be written down by hand, so a
 downstream target reads the ref instead of reconstructing it.
