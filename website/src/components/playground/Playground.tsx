@@ -7,7 +7,9 @@ import { Eyebrow } from '@heph/uikit';
 import '@xterm/xterm/css/xterm.css';
 import { EXAMPLES, type Example } from './examples';
 import type { ImageInfo } from './image';
-import { getRelease, listReleases, type Release } from './releases';
+import {
+  getRelease, listReleases, transferSize, type Release,
+} from './releases';
 import type { AttachedTerminal } from './terminal';
 import { VersionPicker } from './VersionPicker';
 import { bootPlayground, type Progress, type Stage } from './vm';
@@ -83,7 +85,7 @@ function versionToUrl(tag: string) {
 /** What a first start downloads for `release`, in MB: its assets and the VM (`vmBytes`). */
 function downloadMB(release: Release, vmBytes: number): number {
   const names = [release.binary, ...release.plugins.flatMap((p) => [p.manifest, p.lib])];
-  const bytes = names.reduce((n, name) => n + (release.sizes[name] ?? 0), 0);
+  const bytes = names.reduce((n, name) => n + transferSize(release, name), 0);
   return Math.round((bytes + vmBytes) / 1e6);
 }
 

@@ -5,7 +5,7 @@ import {
 import {
   COMPAT_LIB, COMPLETION, HEPH_BIN, IMAGE_PATH,
 } from './image';
-import { fetchAsset, type Release } from './releases';
+import { fetchAsset, transferSize, type Release } from './releases';
 
 export type Stage = 'download' | 'boot' | 'install' | 'ready';
 
@@ -182,7 +182,7 @@ export async function bootPlayground(
 
   // --- download, one asset at a time ---------------------------------------
   const names = [release.binary, ...release.plugins.flatMap((p) => [p.manifest, p.lib])];
-  const total = names.reduce((n, name) => n + (release.sizes[name] ?? 0), 0);
+  const total = names.reduce((n, name) => n + transferSize(release, name), 0);
   let finished = 0;
   const report = (current: number) => {
     const d = finished + current;
@@ -211,7 +211,7 @@ export async function bootPlayground(
     await sequence(names.map((name) => async () => {
       const blob = await fetchAsset(release, name, report, signal);
       assets.set(name, blob);
-      finished += blob.size;
+      finished += transferSize(release, name);
     }));
   } catch (e) {
     basing.then((vm) => vm.stop(), () => {});
