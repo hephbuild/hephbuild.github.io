@@ -143,9 +143,70 @@ async function openCache(): Promise<Cache | null> {
 const STALL_MS = 30_000;
 const ATTEMPTS = 4;
 
+/** The asset's zstd copy (`<asset>.zst`), when the release publishes one. */
+function compressedName(release: Release, name: string): string | null {
+  const zst = `${name}.zst`;
+  return zst in release.sizes ? zst : null;
+}
+
+/**
+ * Bytes a download of `name` moves over the network: its zstd copy's size
+ * when the release has one, since that is what fetchAsset fetches.
+ */
+export function transferSize(release: Release, name: string): number {
+  return release.sizes[compressedName(release, name) ?? name] ?? 0;
+}
+
+/** A body that will not decode: fetching it again won't help. */
+class DecodeError extends Error {}
+
+/** Where a download's bytes go as they arrive. */
+interface Sink {
+  push(chunk: Uint8Array, final?: boolean): void;
+  result(): Blob;
+}
+
+function collect(): Sink {
+  const chunks: Uint8Array[] = [];
+  return {
+    push: (chunk) => { chunks.push(chunk); },
+    result: () => new Blob(chunks as BlobPart[]),
+  };
+}
+
+/**
+ * Decodes a zstd stream as it arrives, so decoding overlaps the download.
+ * The result must come to `expected` bytes, the plain asset's size.
+ */
+async function zstdDecoder(expected: number): Promise<Sink> {
+  const { Decompress } = await import('fzstd');
+  const out = collect();
+  let size = 0;
+  const d = new Decompress((chunk) => {
+    size += chunk.byteLength;
+    out.push(chunk);
+  });
+  return {
+    push: (chunk, final) => {
+      try {
+        d.push(chunk, final);
+      } catch (e) {
+        throw new DecodeError(`zstd: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    },
+    result: () => {
+      if (expected && size !== expected) {
+        throw new DecodeError(`zstd: decoded ${size} of ${expected} bytes`);
+      }
+      return out.result();
+    },
+  };
+}
+
 async function download(
   url: string,
   expected: number,
+  sink: Sink,
   onBytes: (done: number) => void,
   signal?: AbortSignal,
 ): Promise<Blob> {
@@ -160,7 +221,6 @@ async function download(
       throw new Error(`HTTP ${res.status}${detail ? ` — ${detail}` : ''}`);
     }
     const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
     let done = 0;
     for (;;) {
       // eslint-disable-next-line no-await-in-loop -- a stream is read in order
@@ -168,14 +228,15 @@ async function download(
       if (next.done) break;
       clearTimeout(watchdog);
       watchdog = setTimeout(abort, STALL_MS);
-      chunks.push(next.value);
+      sink.push(next.value);
       done += next.value.byteLength;
       onBytes(done);
     }
     if (expected && done !== expected) {
       throw new Error(`truncated: got ${done} of ${expected} bytes`);
     }
-    return new Blob(chunks as BlobPart[]);
+    sink.push(new Uint8Array(0), true);
+    return sink.result();
   } finally {
     clearTimeout(watchdog);
     signal?.removeEventListener('abort', abort);
@@ -183,10 +244,40 @@ async function download(
 }
 
 /**
- * Download a release asset through the proxy, reporting bytes as they land,
- * retrying a dropped or stalled transfer. Release tags are immutable, so a
- * copy is kept in Cache Storage under the GitHub URL and later boots skip the
- * download.
+ * Download one asset through the proxy, retrying a dropped or stalled
+ * transfer. With `decodedSize`, the asset is a zstd stream that decodes to
+ * that many bytes, and the decoded bytes are returned.
+ */
+async function downloadRetrying(
+  release: Release,
+  name: string,
+  decodedSize: number | null,
+  onBytes: (done: number) => void,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const url = proxyPrefix() + assetUrl(release.tag, name);
+  const attempt = async (n: number): Promise<Blob> => {
+    try {
+      const sink = decodedSize === null ? collect() : await zstdDecoder(decodedSize);
+      return await download(url, release.sizes[name] ?? 0, sink, onBytes, signal);
+    } catch (e) {
+      if (e instanceof DecodeError || signal?.aborted || n + 1 >= ATTEMPTS) {
+        throw new Error(`download ${name}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      onBytes(0);
+      return attempt(n + 1);
+    }
+  };
+  return attempt(0);
+}
+
+/**
+ * Download a release asset through the proxy, reporting bytes as they land
+ * (see transferSize). Where the release publishes a zstd copy, that is
+ * fetched and decoded instead, about a quarter of the bytes; should it fail,
+ * the plain asset is fetched. Release tags are immutable, so the decoded
+ * asset is kept in Cache Storage under its GitHub URL and later boots skip
+ * the download.
  */
 export async function fetchAsset(
   release: Release,
@@ -199,22 +290,22 @@ export async function fetchAsset(
   const hit = await cache?.match(key);
   if (hit) {
     const blob = await hit.blob();
-    onBytes(blob.size);
+    onBytes(transferSize(release, name));
     return blob;
   }
 
-  const attempt = async (n: number): Promise<Blob> => {
-    try {
-      return await download(proxyPrefix() + key, release.sizes[name] ?? 0, onBytes, signal);
-    } catch (e) {
-      if (signal?.aborted || n + 1 >= ATTEMPTS) {
-        throw new Error(`download ${name}: ${e instanceof Error ? e.message : String(e)}`);
-      }
-      onBytes(0);
-      return attempt(n + 1);
-    }
-  };
-  const blob = await attempt(0);
+  const plain = () => downloadRetrying(release, name, null, onBytes, signal);
+  const zst = compressedName(release, name);
+  const blob = zst
+    ? await downloadRetrying(release, zst, release.sizes[name] ?? 0, onBytes, signal)
+      .catch((e: unknown) => {
+        if (signal?.aborted) throw e;
+        // eslint-disable-next-line no-console -- the boot carries on regardless
+        console.warn(`${zst} failed, fetching ${name} instead:`, e);
+        onBytes(0);
+        return plain();
+      })
+    : await plain();
   try {
     await cache?.put(key, new Response(blob, { headers: { 'content-length': String(blob.size) } }));
   } catch {
