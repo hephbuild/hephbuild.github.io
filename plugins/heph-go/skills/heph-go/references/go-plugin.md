@@ -323,24 +323,44 @@ Within a module that opts in, `provider_state(lint = False)` drops
 `lint-check`/`lint` for a package (or subtree with `recursive = True`) while
 leaving `format`/`format-check` running — see "`lint` — skipping" below.
 
-Four linters selectable via `.golangci.yml` `linters.default`/`enable`/`disable`:
-`govet` (standard `go vet` set; opt-in extras `shadow`/`fieldalignment`/`nilness`/
-`sortslice`/`unusedwrite` via `linters.settings.govet.enable`), `staticcheck`
-(`SA*`), `gosimple` (`S*`), `stylecheck` (`ST*`) — `checks` patterns per family
-via `linters.settings.{staticcheck,gosimple,stylecheck}.checks`. `default:
-standard` (govet only, the default) / `all` / `none`. `unused` is NOT available
-(needs whole-program analysis, incompatible with the per-package model).
+`.golangci.yml` is golangci-lint **v2** format. A v1 config is refused with an
+error naming each v1 key found (`linters-settings`, `linters.disable-all`,
+`issues.exclude-rules`, …, and `gosimple`/`stylecheck` in `enable`/`disable`/
+`settings` — v2 folded both into `staticcheck`); convert with `golangci-lint
+migrate`. `version` other than `"2"` is refused; no `version` key reads as v2.
 
-Suppression: `//nolint[:linter1,linter2]` (own line covers next line; trailing
-covers that line; bare/`:all` covers everything — match `staticcheck` for any
-staticcheck/gosimple/stylecheck finding, golangci folds those three into one
-name) and `.golangci.yml` `linters.exclusions` (`generated: lax|strict|disable`,
+Two linters selectable via `linters.default`/`enable`/`disable`: `govet`
+(standard `go vet` set plus `inline`, on by default; opt-in `shadow`/
+`fieldalignment`/`nilness`/`sortslice`/`unusedwrite`/`atomicalign`/
+`deepequalerrors`/`findcall`/`httpmux`/`reflectvaluecompare` via
+`linters.settings.govet.enable`; an unknown analyzer name is an error;
+`enable-all`+`enable`, `enable-all`+`disable-all`, `disable-all`+`disable` are
+refused) and `staticcheck` (every `SA*`/`S*`/`ST*`/`QF*` check, selected by
+`linters.settings.staticcheck.checks`; `S*` is the S category only, not SA/ST;
+absent `checks` = defaults, `checks: []` = none; `initialisms`/
+`dot-import-whitelist`/`http-status-code-whitelist` there too; no
+`staticcheck.conf` is read). `default: standard` (the default) and `all` both
+run govet + staticcheck; `none` starts empty. For govet only: `default: none` +
+`enable: [govet]`. `unused` is NOT available (needs whole-program analysis,
+incompatible with the per-package model).
+
+Suppression: `//nolint[:linter1,linter2]` — trailing covers that line; above a
+statement/declaration covers the whole node (func body included); above
+`package` covers the file; bare/`:all` covers everything; names
+case-insensitive; must start the comment. Use `staticcheck` for any
+SA/S/ST/QF finding. `.golangci.yml` `linters.exclusions`
+(`generated: lax|strict|disable`,
 `presets: [comments, common-false-positives, legacy, std-error-handling]`,
-`rules: [{linters, path, path-except, text}]`, `paths`/`paths-except`).
+`rules: [{linters, path, path-except, text, source}]`, `paths`/`paths-except`).
+A rule needs ≥2 conditions and not both `path` and `path-except` (else error).
+Paths are relative to the `.golangci.yml` directory (module root);
+`run.relative-path-mode` `cfg` (default) / `gomod` accepted, `gitroot`/`wd`
+refused. `text` matches `<analyzer>: <message>` (e.g. `SA1019: …`,
+`shadow: …`); `source` matches the finding's source line.
 
 Formatters (`formatters:` block): `enable: [gofmt|gofumpt|goimports]` (default
 `gofmt` when unset; applied imports → gofmt → gofumpt regardless of listing
-order); `settings.gofmt.{simplify,rewrite-rules}`; `settings.gofumpt.{module-path,
+order); `settings.gofmt.{simplify (default true),rewrite-rules}`; `settings.gofumpt.{module-path,
 extra-rules}`; `settings.goimports.local-prefixes` (sorts/groups only — does not
 add missing imports); `exclusions.{generated,paths}` same shape as linter
 exclusions.
@@ -735,7 +755,9 @@ actually needs the bytes to satisfy `//go:embed` patterns.
 | A named `link` dep group ends up merged with the plugin's own deps | named group reused an internal group name (`link_deps`, `lib_*`, `gosdk`, …) | Rename the group — named groups are staged verbatim, not namespaced. |
 | `heph query all <pkg>` shows no `lint-check`/`lint`/`format-check`/`format` | no `.golangci.yml`/`.golangci.yaml` at the package's module root, or `provider_state(lint = False)` applies | Add a golangci config to opt the module in; check `provider_state` (`lint = False` only drops `lint-check`/`lint`, not `format`/`format-check`). |
 | `lint`/`format` targets fail to resolve; error mentions `govet` | the `govet` option addr can't be built/fetched (e.g. a release asset that doesn't exist) | Point `govet` at a working target address, or clear an incorrect override so the default download is used. |
-| Suppressed finding still reports | `//nolint` used the registry linter name instead of the golangci name | For staticcheck/gosimple/stylecheck findings, match `//nolint:staticcheck` — golangci folds all three into that one name. |
+| Suppressed finding still reports | `//nolint` names `gosimple`/`stylecheck`, or isn't at the start of the comment | For any SA/S/ST/QF finding, use `//nolint:staticcheck`; the directive must start the comment. |
+| Lint targets fail with "looks like a golangci-lint v1 config" | `.golangci.yml` uses v1 keys or the `gosimple`/`stylecheck` names | Convert with `golangci-lint migrate`. |
+| `lint-check` newly reports staticcheck or `inline` findings | `default: standard` runs govet + staticcheck; govet's `inline` is on by default | `default: none` + `enable: [govet]`; or `linters.settings.govet.disable: [inline]`. |
 | Every Go target rebuilds/fails to link after setting `runner` | only some Go targets moved into the environment (e.g. a hand-written `go_*` target has its own `runner = "local"`) | The `runner` option applies workspace-wide by default; drop a stray per-target override, or make it deliberate. |
 
 ## Verification commands
