@@ -377,26 +377,25 @@ target(
 )
 ```
 
-Leaving `ref` on a mutable tag logs a warning at parse time, on every run:
+Leaving `ref` on a mutable tag logs a warning at parse time, on every run. It
+gives the command that finds the digest for you:
 
 ```text
-WARN oci.pull: pulling a mutable tag "alpine:3.20" — heph caches on the ref
-     string, so a moved tag serves the stale archive; pin the ref by
-     @sha256:digest to make the pull reproducible
+WARN oci_pull: "alpine:3.20" is a mutable tag. heph caches on the ref string,
+     so a moved tag serves the stale archive. Pin `ref` to a digest:
+     `heph run //base:alpine --force` pulls it and prints the pinned ref
 ```
 
-On an actual pull (never on a cache hit, since nothing is resolved then), a
-second warning names the exact digest the tag currently resolves to — paste
-it straight back into `ref`:
+On an actual pull a second warning prints the digest the tag currently
+resolves to, as a `ref` line ready to paste into the target:
 
 ```text
-WARN oci.pull: "alpine:3.20" currently resolves to
-     "docker.io/library/alpine@sha256:9f2c4e1b7a0d38560c1a4c9b6e..." — pin
-     `src` to that to make this pull reproducible
+WARN oci_pull: "alpine:3.20" resolves to a digest. Pin it with:
+     ref = "docker.io/library/alpine@sha256:9f2c4e1b7a0d38560c1a4c9b6e..."
 ```
 
-(The message refers to the field internally as `src` — this is the same
-`ref` attribute set above.)
+A cache hit never pulls, so it never prints the second warning — that is why
+the first one suggests `--force`.
 
 See [Reproducibility](/docs/concepts/reproducibility) for the same principle
 applied elsewhere in heph.
