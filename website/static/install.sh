@@ -8,6 +8,10 @@
 #   HEPH_BIN_DIR   install directory       (default: $HOME/.local/bin)
 #   HEPH_VERSION   release tag to install  (default: latest)
 #   HEPH_NO_MODIFY_PATH=1   skip writing to shell rc files
+#
+# Where `zstd` is on PATH, the zstd-compressed binary (about a quarter of the
+# size) is downloaded and decompressed; otherwise, or for a release published
+# without one, the uncompressed binary is.
 
 set -eu
 
@@ -83,8 +87,9 @@ else
     err "need curl or wget to download heph"
 fi
 
-# download URL OUT: fetch with retries. 5xx, 429 and network errors are retried
-# with backoff; any other non-2xx fails at once. Errors name the URL and status.
+# download URL OUT [missing-ok]: fetch with retries. 5xx, 429 and network
+# errors are retried with backoff; any other non-2xx fails at once. Errors name
+# the URL and status. With `missing-ok`, a 404 returns 1 instead of failing.
 download() {
     attempt=1
     max=5
@@ -98,6 +103,7 @@ download() {
         esac
         case "$STATUS" in
             000 | 429 | 5??) ;;
+            404) [ "${3:-}" = missing-ok ] && return 1; err "download failed: $1 ($why)" ;;
             *) err "download failed: $1 ($why)" ;;
         esac
         [ "$attempt" -lt "$max" ] || err "download failed after $max attempts: $1 ($why)"
@@ -120,10 +126,30 @@ info "${BOLD}Installing heph${RESET} (${OS}/${ARCH}, ${VERSION})"
 
 TMP="$(mktemp "${TMPDIR:-/tmp}/heph.XXXXXX")"
 LOG="$(mktemp "${TMPDIR:-/tmp}/heph-log.XXXXXX")"
-trap 'rm -f "$TMP" "$LOG"' EXIT INT TERM
+trap 'rm -f "$TMP" "$TMP.zst" "$LOG"' EXIT INT TERM
 
-note "downloading $URL"
-download "$URL" "$TMP"
+# The compressed binary, only where this machine can decompress it. Anything
+# that goes wrong with it (none published for this release, a zstd too old or
+# broken to decode it) falls back to the uncompressed binary below.
+fetched=""
+if command -v zstd >/dev/null 2>&1; then
+    note "downloading $URL.zst"
+    if download "$URL.zst" "$TMP.zst" missing-ok; then
+        if zstd -d -q -f -o "$TMP" "$TMP.zst" 2>"$LOG"; then
+            fetched=1
+        else
+            note "could not decompress $URL.zst ($(sed -n '/./h; ${x;p;}' "$LOG")), downloading the uncompressed binary"
+        fi
+    else
+        note "no compressed binary in this release, downloading the uncompressed one"
+    fi
+    rm -f "$TMP.zst"
+fi
+
+if [ -z "$fetched" ]; then
+    note "downloading $URL"
+    download "$URL" "$TMP"
+fi
 
 [ -s "$TMP" ] || err "downloaded file is empty: $URL"
 
