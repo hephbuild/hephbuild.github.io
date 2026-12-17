@@ -72,7 +72,7 @@ drivers:
 
 | Option   | Type       | Default            | Purpose |
 |----------|------------|--------------------|---------|
-| `gotool` | `string`   | `"//@heph/bin:go"` | Address of the Go binary target. Point it at a pinned toolchain (e.g. a `nix` or `hostbin` target) for reproducibility. |
+| `gotool` | `string`   | `"//@heph/bin:go"` | Address of the Go binary target. Point it at a pinned toolchain (e.g. a `nix` or `hostbin` target) for reproducibility. A toolchain target has exactly one output file named `go`, plus `support_files` for a GOROOT tree — see the reference's *Toolchain contract*. |
 | `skip`   | `string[]` | `[]`               | Workspace-relative globs of directories to exclude from Go discovery (vendored trees, generated stubs, non-module code). |
 
 ```yaml title=".hephconfig"

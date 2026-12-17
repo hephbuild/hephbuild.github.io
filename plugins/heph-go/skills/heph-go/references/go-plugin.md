@@ -63,25 +63,85 @@ vendored packages. Example: `["vendor", "internal/generated/**"]`.
 - The plugin downloads `go<version>.<goos>-<goarch>.tar.gz` from `go.dev/dl`,
   verifies its SHA-256 (if a `checksums` entry is present), and caches the
   extracted SDK.
-- Every build, test, and analysis target deps the cached SDK and points `GOROOT`
-  at it — no Go installation required on the host.
+- The SDK is the target `//@heph/go/toolchain/<version>:go`; every build, test,
+  and analysis target takes it as a tool — no Go installation required on the host.
 - `CGO_ENABLED=0`, `GOTOOLCHAIN=local`, and `GOWORK=off` are pinned automatically.
 - Third-party module *metadata* still consults the host module cache / `GOPROXY`
   (content-addressed and `go.sum`-verified, same as always).
 
 **Host** — `gotool = "host"`:
 
-- Uses the `go` binary found on `PATH` inside the sandbox. Non-hermetic:
-  different Go versions across machines produce different builds.
+- Uses the `go` found on heph's `PATH` (the runner's `PATH` under a runner).
+  It becomes `//@heph/go/toolchain/host:go`, a launcher recording that Go's
+  `GOROOT` and `GOVERSION`; it keys every Go target, so a moved or upgraded Go
+  re-keys the build. Non-hermetic: different Go versions (or install paths, e.g.
+  asdf/mise under `$HOME`) across machines give different keys.
+- Without a runner it is never cached and runs once per request (a local
+  `go env`, a few ms).
 
 **Target** — `gotool` is a target address (e.g. `"//@heph/bin:go"`):
 
-- The plugin builds the given target and uses its output as the Go toolchain —
-  for example a `go` binary exposed by the `hostbin` provider, or a `go` built
-  by a `nix` target.
-- The target must produce a single output: either a `go` binary file, or a
-  directory containing `bin/go`.
+- The plugin builds the given target and uses it as the Go toolchain — for
+  example a `go` exposed by the `hostbin` provider, or a `go` from a `nix`
+  target. It must follow the toolchain contract below.
 - Reproducibility depends entirely on what the target produces.
+
+### Toolchain contract
+
+Whatever the `gotool`, the toolchain is a **tool**: consumers take it read-only
+and find `go` by name among its outputs. A toolchain target has **exactly one
+output file named `go`**, in one of two shapes:
+
+| Shape | Declares | `GOROOT` is |
+|---|---|---|
+| Tree | `support_files` with the rest of the GOROOT | the dir above `bin/go` as staged; `go` must be at `<GOROOT>/bin/go` beside `<GOROOT>/pkg/tool` |
+| Launcher | no `support_files` | `go env GOROOT`, asked once by a cached probe target (run with `GOROOT` unset, `GOTOOLCHAIN=local`, `GOWORK=off`, `GOENV=off`, through the plugin's `runner`) |
+
+| `gotool` | Toolchain target | Shape |
+|---|---|---|
+| version | `//@heph/go/toolchain/<version>:go` (outputs `go/bin/go`, `go/bin/gofmt`; rest of GOROOT as `support_files`) | tree |
+| `"host"` | `//@heph/go/toolchain/host:go` | launcher |
+| `"//pkg:go"` | your target | tree if `support_files`, else launcher |
+
+```python title="tools/BUILD"
+# launcher: nix program `go`, one output
+target(name = "go", driver = "nix", nixpkgs = "github:NixOS/nixpkgs/<commit>",
+       packages = ["pkgs.go"], programs = ["go"])
+
+# tree: go is the output, the rest of GOROOT is support_files
+target(
+    name = "go",
+    driver = "bash",
+    run = "cp -r $SRC/go out/",
+    out = ["go/bin/go"],
+    support_files = ["go/pkg/", "go/lib/", "go/src/", "go/go.env", "go/VERSION"],
+)
+```
+
+- A directory in `support_files` ends with `/`; without it the entry is a file
+  and a directory there fails the build.
+- **A toolchain output as one directory is refused** (a tool output must be one
+  file); the error points to the migration: output `go/bin/go`, rest as
+  `support_files`.
+- The pinned toolchain is no longer one directory output; a target that took it
+  as a dep must take it as a tool or name the file it needs.
+- Hand-written Go action targets (`driver = "go.compile"`/`go.golist`/`go.link`/
+  `go.download`) don't work with a launcher toolchain — only provider-generated
+  targets read the probe.
+- Probe address: `//@heph/go/probe:goroot@tool=<toolchain>,runner=<runner|local>`.
+  Not listed by `heph query`; `heph run` it to see (and re-probe) the resolved
+  `GOROOT`/`GOVERSION`. A launcher target whose host Go moved keeps its cached
+  GOROOT until its bytes or runner change — re-run the probe.
+- The std install runs the `go` on its `PATH`, which must be the toolchain's own
+  `go` output ("no staged go is on PATH" otherwise); a race build's `cctool` must
+  output a file named `cc`.
+
+### Go environment
+
+`GOFLAGS` is not passed through and every Go invocation runs with `GOENV=off`:
+shell `GOFLAGS` and `go env -w` settings don't apply (no warning). Use a
+variant's `tags` instead of `GOFLAGS=-tags=…`; `-mod=vendor` has no equivalent.
+Module-source variables (`GOPROXY`, `GOPRIVATE`, …) are still read for fetches.
 
 ## Running under a runner
 
@@ -95,14 +155,17 @@ options:
 ```
 
 It reaches every Go target — the `go_*`-driver ones, the binary/test-binary
-links, and the plain `bash` targets this provider also generates (the std
-install, the thirdparty download) alike. A build where only half
-moved into the environment mixes toolchains and fails to link.
+links, the thirdparty download, and the std install alike. A build where only
+half moved into the environment mixes toolchains and fails to link.
 
 `gotool: "host"` composes with it: under a runner, `"host"` means the `go`
-found on the *runner's* `PATH` (`GOROOT` resolved by running `go env GOROOT`
-inside that environment), not heph's own `PATH`. `gotool: "<version>"` and a
-target-address `gotool` are unaffected either way.
+found on the *runner's* `PATH`, probed through the runner, not heph's own
+`PATH`. The host toolchain target is then **cached, keyed by the runner's
+fingerprint** — so a Go changed inside a runner must move the fingerprint (a Go
+inside a devenv nix closure / OCI image does; one from a host dir on the
+runner's `PATH` does not). A cached launcher meeting a different `GOVERSION`
+fails the probe, naming both versions and the fix. A launcher target's `GOROOT`
+is probed through the same runner; a tree toolchain is never probed.
 
 A hand-written target using a `go_*` driver can set its own `runner` field
 (including `runner = "local"` to opt out); there is no per-package override
@@ -728,6 +791,9 @@ actually needs the bytes to satisfy `//go:embed` patterns.
 | Test panics: open testdata/...: no such file | fixture not staged into the sandbox | Label the producing target `go_test_data`. |
 | Private module fetch fails | `GOPRIVATE` unset, or `git`/credentials unavailable to heph | Set `GOPRIVATE`; make sure `git`, `ssh` and credentials work (`go list <pkg>` in the same shell). Not cached, so retry after fixing. |
 | Wrong/old third-party version compiled | `go.mod` version drift vs the generated `@version` address | Reconcile `go.mod`; the address (and thus cache key) follows the pinned version. |
+| Toolchain error: tool output is not one file | `gotool` target outputs the SDK as one directory | Output `go/bin/go`; declare the rest of the GOROOT as `support_files`. |
+| Probe fails on a `GOVERSION` mismatch | Go changed inside a runner without moving its fingerprint | Change the runner's fingerprint. |
+| `GOFLAGS` / `go env -w` setting ignored | heph runs Go with `GOENV=off` and no `GOFLAGS` | Use variant `tags`; module-source vars still apply. |
 | Non-reproducible builds across machines | using `gotool = "host"` | Switch to a pinned version: `gotool: "1.27.0"` and add `checksums`. |
 | SDK checksum mismatch | `checksums` entry doesn't match the tarball | Look up the correct SHA-256 at https://go.dev/dl/?mode=json. |
 | `test = False` unexpectedly not disabling descendants | missing `recursive = True` | Add `recursive = True` to the `provider_state` to extend to descendants. |
