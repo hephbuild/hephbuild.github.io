@@ -613,21 +613,18 @@ in place — the two families are gated independently.
 
 ### Selecting and configuring linters
 
-`linters.default`/`enable`/`disable` in `.golangci.yml` select among four
-available linters:
+`.golangci.yml` uses golangci-lint's **v2** config format.
+`linters.default`/`enable`/`disable` select among two available linters:
 
 | Linter | Covers |
 |--------|--------|
-| `govet` | The standard `go vet` analyzers, plus opt-in ones (`shadow`, `fieldalignment`, `nilness`, `sortslice`, `unusedwrite`). |
-| `staticcheck` | staticcheck (`SA*`) checks. |
-| `gosimple` | gosimple (`S*`) checks. |
-| `stylecheck` | stylecheck (`ST*`) checks. |
+| `govet` | The standard `go vet` analyzers plus `inline` (on by default), and opt-in ones (`shadow`, `fieldalignment`, `nilness`, `sortslice`, `unusedwrite`, `atomicalign`, `deepequalerrors`, `findcall`, `httpmux`, `reflectvaluecompare`). |
+| `staticcheck` | Every staticcheck check: `SA*`, `S*` (simplifications), `ST*` (style) and `QF*` (quick fixes). |
 
 ```yaml title=".golangci.yml"
+version: "2"
 linters:
-  default: standard   # "standard" (govet only, the default), "all", or "none"
-  enable:
-    - staticcheck
+  default: standard   # "standard" (the default), "all", or "none"
   settings:
     govet:
       enable: [shadow]
@@ -640,12 +637,24 @@ linters:
 
 | Key | Effect |
 |-----|--------|
-| `linters.default` | `standard` (`govet` only — the default), `all` (all four linters), or `none`. |
+| `linters.default` | `standard` (the default) and `all` both run `govet` and `staticcheck`; `none` starts from no linters. |
 | `linters.enable` / `linters.disable` | Add or remove linters from the default set, by name. |
-| `linters.settings.govet.enable` / `.disable` / `.enable-all` / `.disable-all` | Turn individual vet analyzers on or off. |
+| `linters.settings.govet.enable` / `.disable` | Turn individual vet analyzers on or off, by name. An unknown analyzer name is an error. |
+| `linters.settings.govet.enable-all` / `.disable-all` | Start from every analyzer (minus `disable`), or from none (plus `enable`). `enable-all` can't be combined with `enable` or `disable-all`, nor `disable-all` with `disable`. |
 | `linters.settings.govet.settings.<analyzer>.<flag>` | Per-analyzer flags, e.g. `printf.funcs`, `shadow.strict`. |
-| `linters.settings.{staticcheck,gosimple,stylecheck}.checks` | Check patterns to include, e.g. `all`, `SA1000`, `-ST1003`, `SA1*`. |
-| `linters.settings.stylecheck.initialisms` / `.dot-import-whitelist` / `.http-status-code-whitelist` | Config consumed by specific stylecheck checks. |
+| `linters.settings.staticcheck.checks` | Check patterns to include, e.g. `all`, `SA1000`, `-ST1003`, `SA1*`. `S*` means the `S` checks only, not `SA*`/`ST*`. Leaving `checks` out runs the defaults; `checks: []` runs none. |
+| `linters.settings.staticcheck.initialisms` / `.dot-import-whitelist` / `.http-status-code-whitelist` | Config consumed by specific style checks. A `staticcheck.conf` file is not read. |
+
+To lint with `govet` only, set `default: none` and `enable: [govet]`; to drop
+the `inline` analyzer, add it to `linters.settings.govet.disable`.
+
+:::warning
+A golangci-lint v1 config is refused, with an error naming each v1 key found
+(`linters-settings`, `linters.disable-all`, `issues.exclude-rules`, …) and the
+`gosimple`/`stylecheck` linter names, which v2 folded into `staticcheck`.
+Convert it with `golangci-lint migrate`. A `version` other than `"2"` is
+refused too; a config with no `version` at all is read as v2.
+:::
 
 :::note
 `unused` needs whole-program analysis and isn't available in this per-package
@@ -655,16 +664,18 @@ model.
 ### Suppressing findings
 
 ```go title="handler.go"
-func handle() { //nolint:staticcheck
+//nolint:staticcheck // legacy API
+func handle() {
 	...
 }
 ```
 
-`//nolint[:linter1,linter2]` on its own line covers the next line of code;
-trailing at the end of a line of code covers that line; bare `//nolint` (or
-`//nolint:all`) covers every linter. Match against `staticcheck` for any
-`staticcheck`/`gosimple`/`stylecheck` finding — golangci-lint folds those
-three into one linter name.
+A `//nolint[:linter1,linter2]` comment trailing a line covers that line. Above
+a statement or declaration it covers the whole of it, a function body
+included; above the `package` clause it covers the whole file. Bare `//nolint`
+(or `//nolint:all`) covers every linter, and linter names are
+case-insensitive. The directive must start the comment: `// see //nolint` is
+not one. Name `staticcheck` for any `SA`/`S`/`ST`/`QF` finding.
 
 `linters.exclusions` suppresses by rule instead of by comment:
 
@@ -678,16 +689,25 @@ linters:
       - linters: [staticcheck]
         path: "_test\\.go$"
         text: "S1002"
+      - linters: [govet]
+        text: 'shadow: declaration of "(err|ctx)"'
     paths:
-      - "third_party/.*"
+      - "^third_party/"
 ```
 
 | Key | Effect |
 |-----|--------|
 | `generated` | Whether findings in generated files are excluded: `lax` (default), `strict`, or `disable`. |
 | `presets` | Built-in exclude patterns: `comments`, `common-false-positives`, `legacy`, `std-error-handling`. |
-| `rules` | Per-rule `linters` / `path` / `path-except` / `text` filters — all present conditions on a rule must match. |
+| `rules` | Per-rule `linters` / `path` / `path-except` / `text` / `source` filters — all present conditions on a rule must match. A rule needs at least two conditions and can't set both `path` and `path-except`; an invalid rule is an error. |
 | `paths` / `paths-except` | Whole-file regexes to exclude (or to exclusively include). |
+
+Paths are matched relative to the directory holding `.golangci.yml` (the
+module root), so `^internal/` works. `run.relative-path-mode` may be `cfg`
+(the default) or `gomod`, which mean the same here; `gitroot` and `wd` are
+refused. `text` is matched against `<analyzer>: <message>`, e.g.
+`SA1019: …` or `shadow: …`, and `source` against the source line the finding
+is on.
 
 ### Formatters
 
@@ -702,7 +722,7 @@ formatters:
     - goimports
   settings:
     gofmt:
-      simplify: true
+      simplify: false   # default true
     gofumpt:
       extra-rules: true
     goimports:
@@ -716,7 +736,7 @@ formatters:
 | Key | Effect |
 |-----|--------|
 | `formatters.enable` | `gofmt` (default), `gofumpt`, `goimports`. Applied imports → gofmt → gofumpt regardless of listing order. |
-| `formatters.settings.gofmt.simplify` / `.rewrite-rules` | `gofmt -s` simplification and rewrite rules. |
+| `formatters.settings.gofmt.simplify` / `.rewrite-rules` | `gofmt -s` simplification (on by default) and rewrite rules. |
 | `formatters.settings.gofumpt.module-path` / `.extra-rules` | gofumpt options. |
 | `formatters.settings.goimports.local-prefixes` | Import groups treated as "local" when sorting. |
 | `formatters.exclusions.generated` / `.paths` | Same shape as the linter exclusions, applied to formatting instead. |
