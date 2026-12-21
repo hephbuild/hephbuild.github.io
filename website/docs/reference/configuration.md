@@ -80,7 +80,7 @@ Every key below is optional.
 | `fs`        | `{skip: string[]}`            | `{}`    | Workspace-wide ignore patterns shared with all tree-walking plugins. |
 | `memCache`  | `{perEntryBytes, capacityBytes}` | unset | In-memory cache sizing. |
 | `cache`     | `{spillThresholdBytes: number}` | `{}`  | Durable local-cache tuning. |
-| `caches`    | map of `{uri, read, write, concurrency, endpoint, region}` | `{}` | Named remote (shared) caches. |
+| `caches`    | map of `{uri, credential, read, write, concurrency, endpoint, region}` | `{}` | Named remote (shared) caches. |
 | `fuse`      | `{enabled: true \| false \| "auto"}` | off | Sandbox overlay mode. |
 | `lock`      | `{backend: fs \| mem}`        | `fs`    | Execute-phase lock backend. |
 | `telemetry` | `{enabled: true \| false}`    | `{}`  (enabled) | Anonymous usage reporting. Set `enabled: false` to opt out. |
@@ -272,6 +272,7 @@ describes one backend:
 caches:
   shared:
     uri: s3://my-bucket/heph-cache
+    credential: //auth:cache
     read: true    # default
     write: true   # default
     concurrency: 256  # default
@@ -279,11 +280,14 @@ caches:
 
 Multiple caches are allowed. heph writes to all writable caches in parallel
 and reads from the fastest first. Latency is measured once per process (or
-loaded from a persisted file) and refreshed when the definitions change.
+loaded from a persisted file) and refreshed when the definitions change. Caches
+with a `credential` are not measured; they are read after the others, in config
+order.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `uri` | string | — | Backend URI. The scheme selects the backend (see table below). |
+| `credential` | address | unset | The [credential](/docs/concepts/credentials) target that signs this cache's requests. Required on an S3, GCS or Azure cache that writes. See [A cache that writes needs a credential](/docs/guides/remote-cache#a-cache-that-writes-needs-a-credential). |
 | `read` | bool | `true` | Whether to consult this cache on a local miss. |
 | `write` | bool | `true` | Whether to push artifacts here after a local write. Writes happen on a background task — the build does not wait on the network. |
 | `concurrency` | number | `256` | Maximum in-flight requests to this cache at once. This is a shared ceiling across every target's pull/push against this cache, not a per-target limit. |
@@ -292,25 +296,30 @@ loaded from a persisted file) and refreshed when the definitions change.
 
 Supported URI schemes:
 
-| Scheme | Backend | Credentials |
-|--------|---------|-------------|
-| `s3://bucket/prefix` | Amazon S3 (and compatible) | `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY`, `AWS_PROFILE`, or instance role |
-| `gs://bucket/prefix` | Google Cloud Storage | `GOOGLE_APPLICATION_CREDENTIALS` or ADC |
-| `az://container/prefix` | Azure Blob Storage | `AZURE_STORAGE_ACCOUNT_NAME` + `AZURE_STORAGE_ACCESS_KEY` |
-| `https://host/prefix` | Generic HTTP object store | — |
-| `file:///path` | Local filesystem | — |
+| Scheme | Backend | Plugin | `credential` material |
+|--------|---------|--------|-----------------------|
+| `s3://bucket/prefix` | Amazon S3 (and compatible) | `aws` | `aws` |
+| `gs://bucket/prefix` | Google Cloud Storage | `gcp` | `bearer` |
+| `az://container@account.blob.core.windows.net/prefix` | Azure Blob Storage | `azure` | `bearer` |
+| `https://host/prefix` | Generic HTTP object store | — | `bearer` or `basic`, optional |
+| `file:///path` | Local filesystem | — | none accepted |
 
-`endpoint` and `region` apply only to `s3://` caches — setting either on any
-other scheme is a hard error at startup, naming the offending field and URI.
-When set, both override the corresponding environment variable
+A scheme with a plugin needs that plugin under [`plugins`](#registering-plugins);
+without it, commands that use the remote cache stop, naming the scheme.
+
+An S3, GCS or Azure cache is signed by its `credential` alone, never by the
+machine's own login or variables. With `write: true` and no `credential`, it is
+refused before any target runs.
+
+`endpoint` and `region` apply only to `s3://` caches; any other cache refuses
+them. When set, both override the corresponding environment variable
 (`AWS_ENDPOINT_URL`, `AWS_REGION`) for that cache.
 
-Every scheme's credentials can also be scoped to heph instead of read from the
-ambient environment — per store kind (`HEPH_S3_*`, `HEPH_GCS_*`,
-`HEPH_AZURE_*`, `HEPH_HTTP_*`) or per named cache
-(`HEPH_CACHE_<NAME>_*`, derived from the cache's key above). See
-[Scoping credentials to a cache](/docs/guides/remote-cache#scoping-credentials-to-a-cache)
-for the full precedence rules.
+Settings that say where a store is can also come from heph's own variables, per
+store kind (`HEPH_S3_*`, `HEPH_GCS_*`, `HEPH_AZURE_*`, `HEPH_HTTP_*`) or per
+named cache (`HEPH_CACHE_<NAME>_*`, derived from the cache's key above). See
+[Scoping settings to a cache](/docs/guides/remote-cache#scoping-settings-to-a-cache)
+for the precedence rules.
 
 Run `heph tool cache measure-latency` to force a fresh latency measurement and
 print per-cache round-trip times. See the [Remote cache guide](/docs/guides/remote-cache)
@@ -478,6 +487,7 @@ writes so local machines read from the cache without polluting it:
 caches:
   shared:
     uri: s3://my-bucket/heph-cache
+    credential: //auth:cache
     read: true
     write: true
 ```
@@ -485,7 +495,7 @@ caches:
 ```yaml title="dev.hephconfig"
 caches:
   shared:
-    write: false   # inherit uri and read from the base
+    write: false   # inherit uri, credential and read from the base
 ```
 
 ```bash

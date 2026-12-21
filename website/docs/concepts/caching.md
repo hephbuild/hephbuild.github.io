@@ -89,6 +89,7 @@ Configure one or more remote caches in `.hephconfig`:
 caches:
   shared:
     uri: s3://my-bucket/heph-cache   # s3://, gs://, az://, https://, file://
+    credential: //auth:cache         # signs its requests; required for a cloud cache that writes
 ```
 
 **Writes** happen on a background task after a local cache write — every
@@ -100,7 +101,8 @@ order; the first cache holding a matching entry is a cache hit. Confirming the
 hit only costs a small metadata fetch — the output bytes themselves transfer
 later and lazily, and only for the outputs something actually reads. Latency
 is measured once per process (or loaded from a persisted file) and refreshed
-when the cache definitions change.
+when the cache definitions change. Caches with a `credential:` are not measured
+and are read last, in config order.
 
 A failing remote never fails the build — errors are logged once and, after three
 consecutive failures, that cache is paused with an exponential backoff. It
