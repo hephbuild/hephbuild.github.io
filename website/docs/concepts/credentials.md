@@ -186,6 +186,26 @@ own `ttl`.
 The target **must** be `cache = False` — its output is material, and heph
 refuses to let it become a cached, shareable artifact.
 
+When the target's process fails, the failure is reported on it, like any failed
+dependency. The targets that needed the credential never ran, so they are
+skipped:
+
+```text
+✗ //auth:mint · exit status 1
+  reached by: //app:use → //auth:cf → //auth:mint
+  took down: //app:use
+    ╭─[log · 1 line]
+  1 │ mint: the session expired, sign in again
+    ╰────
+  log: none kept (credential material)
+```
+
+Its log is never written to disk, so `heph log` has nothing to show: the box
+carries its last lines.
+[`heph run --json`](/docs/guides/ci#machine-readable-results) says the same: a
+`failed` entry for `//auth:mint`, and a `skipped` one for `//app:use` whose
+`root` is `//auth:mint`.
+
 ## Presentation
 
 `present` decides how material reaches a consumer's sandbox — set on the
@@ -334,6 +354,8 @@ the fact that it uses a credential: if the output would be identical
 regardless of which identity ran it, leave caching on; if the output embeds
 the identity — a plan naming an account, a presigned URL — set
 `cache = False`.
+
+A [remote cache](/docs/guides/remote-cache#setting-up-a-cloud-cache) names one with `credential:` in `.hephconfig`.
 
 [`oci.pull`, `oci.push`, `oci.exists` and `oci.tag`](/docs/plugins/oci#registry-authentication) take `credentials` too, presented with `heph.auth.docker`; they are anonymous unless one is named.
 

@@ -22,6 +22,7 @@ plugins:
 | `plugins` | list of plugin entries | `[]` | Plugins to register. Each entry sets exactly one of `builtin`, `path`, or `url`, plus an optional `options` map. |
 | `homeDir` | path | `.heph` | Where heph keeps its home and cache. Relative = under workspace root; absolute used as written; no `~`/`$VAR` expansion; the root itself or a parent is refused. Directories named `.heph*` are reserved and never walked as source. |
 | `memCache` | `{perEntryBytes, capacityBytes}` | unset | In-memory cache sizing. |
+| `caches` | map of `{uri, credential, read, write, concurrency, endpoint, region}` | `{}` | Named remote (shared) caches. |
 | `scratch` | `{scope, restoreScopes, seedOnFork}` | unset | Which scratch-cache lineage a run reads and writes. |
 | `fuse` | `{enabled: true \| false \| "auto"}` | off | Sandbox overlay mode. |
 | `lock` | `{backend: fs \| mem}` | `fs` | Execute-phase lock backend. |
@@ -68,6 +69,33 @@ memCache:
   perEntryBytes: 16384      # largest single entry kept in memory
   capacityBytes: 67108864   # total budget; 0 disables the in-memory cache
 ```
+
+## `caches` — remote shared caches
+
+```yaml title=".hephconfig"
+plugins:
+  - url: <release>/heph-aws-plugin.json   # serves s3://
+caches:
+  shared:
+    uri: s3://my-bucket/heph-cache
+    region: eu-west-1
+    credential: //auth:cache              # an auth.credential target
+```
+
+- Plugin per scheme: `s3://` → `heph-aws-plugin.json`, `gs://` →
+  `heph-gcp-plugin.json`, `az://` → `heph-azure-plugin.json`. `https://` and
+  `file://` need none.
+- Only `credential:` signs an S3/GCS/Azure cache; ambient logins and `AWS_*` /
+  `GOOGLE_*` / `AZURE_*` keys are ignored. Material: `aws` for S3, `bearer` for
+  GCS and Azure.
+- Such a cache with `write: true` (the default) and no `credential:` is refused
+  before any target runs. Name a credential, or set `write: false` (enough for a
+  public bucket). An `https://` cache may write without one.
+- GCS: `heph.gcp.access_token(tools = "//@heph/bin:gcloud")` with
+  `present = heph.gcp.token_env()`. On GitHub Actions,
+  `google-github-actions/auth` is enough; no `gcloud auth login` step.
+
+Recipes per cloud: `https://hephbuild.github.io/docs/guides/remote-cache.md`.
 
 ## `scratch` — branch-lineage policy
 

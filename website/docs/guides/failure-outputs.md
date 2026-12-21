@@ -74,7 +74,7 @@ with the tail of its log and where each part is:
 An interactive run draws the same boxes in its end-of-run report, without
 paths into heph's home: `full log: heph log //web:e2e`. The last row is the
 command that prints the log, or `log: none kept` when there is none (with the
-reason when heph knows it, such as credential material). A log whose slot
+reason when heph knows it, as in `log: none kept (credential material)`). A log whose slot
 was since removed reads `log cleared (a later run, gc or clean removed it);
 re-run to regenerate`; one a newer failed run replaced reads `log replaced by
 a newer failed run`.

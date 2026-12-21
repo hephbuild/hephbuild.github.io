@@ -277,6 +277,9 @@ clears it, `heph tool gc --failure-max-age-days N` (default 7) drops old ones.
   location = the call as evaluated, message ends `(file changed since
   evaluation)`. Missing dep text: ``… which no provider defines (`deps`,
   declared at c/BUILD:2:5)``.
+- A target that produces a credential and whose process fails is the culprit
+  itself (`✗ //auth:mint · exit status 1`); its consumers are `skipped` with
+  `root` naming it. Its box ends `log: none kept (credential material)`.
 - The failed run's **sandbox is removed** once the slot is filled (the box says
   nothing about it).
   `--keep-failed-sandboxes` keeps it until the target's next run, outside the
