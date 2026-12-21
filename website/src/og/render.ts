@@ -348,7 +348,7 @@ export const ogPages = imageRendererFactory(
     const isHome = metadata.permalink === '/';
     return [
       card({
-        eyebrow: isHome ? 'SOURCE-AVAILABLE BUILD SYSTEM' : 'HEPH',
+        eyebrow: isHome ? 'BUILD SYSTEM' : 'HEPH',
         title: isHome ? TAGLINE : metadata.title,
         description: metadata.description
           || (isHome

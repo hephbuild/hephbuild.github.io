@@ -407,10 +407,7 @@ export function Hero() {
               flexDirection: 'column',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Coord style={{ color: '#565b63' }}>FIG.01 / 06</Coord>
-              <Coord style={{ color: '#565b63' }}>＋ SOURCE AVAILABLE</Coord>
-            </div>
+            <Coord style={{ color: '#565b63' }}>FIG.01 / 06</Coord>
             <div style={{ marginTop: 28 }}>
               <Eyebrow style={{ color: '#565b63' }}>Build system &amp; task orchestrator</Eyebrow>
             </div>

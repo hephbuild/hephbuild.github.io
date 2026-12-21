@@ -2,7 +2,7 @@ import Link from '@docusaurus/Link';
 import {
   Logo, Button, Flex,
 } from '@heph/uikit';
-import { GITHUB_URL, GITHUB_LABEL, LICENSE_URL } from '../../constants';
+import { GITHUB_URL, GITHUB_LABEL } from '../../constants';
 import { useLatestVersion } from '../../hooks/useLatestVersion';
 
 const NAV_LINKS = [
@@ -13,7 +13,6 @@ const NAV_LINKS = [
 interface StatusItem { label: string; href?: string; }
 
 const STATUS_TAIL: StatusItem[] = [
-  { label: 'HEPH LICENSE', href: LICENSE_URL },
   { label: 'LLMS.TXT', href: '/llms.txt' },
 ];
 

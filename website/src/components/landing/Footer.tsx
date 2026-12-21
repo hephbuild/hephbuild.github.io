@@ -3,7 +3,7 @@ import Link from '@docusaurus/Link';
 import {
   Logo, Button, Cross, Coord, Title,
 } from '@heph/uikit';
-import { GITHUB_URL, GITHUB_LABEL, LICENSE_URL } from '../../constants';
+import { GITHUB_URL, GITHUB_LABEL } from '../../constants';
 
 interface FooterLink { label: string; href: string; }
 interface FooterCol { h: string; items: FooterLink[]; }
@@ -33,7 +33,6 @@ const COLS: FooterCol[] = [
       { label: 'GitHub', href: GITHUB_URL },
       { label: 'Security', href: `${GITHUB_URL}/security` },
       { label: 'Status', href: `${GITHUB_URL}/actions` },
-      { label: 'heph License', href: LICENSE_URL },
     ],
   },
 ];
@@ -138,7 +137,7 @@ export function Footer() {
             fontSize: 13, lineHeight: 1.6, color: 'var(--muted)', margin: '16px 0 0', maxWidth: 240,
           }}
           >
-            Source-available build system & task orchestrator.
+            Build system & task orchestrator.
           </p>
         </div>
         {COLS.map((c, idx) => (
@@ -182,10 +181,7 @@ export function Footer() {
           letterSpacing: '0.04em',
         }}
       >
-        <span>
-          {`© ${new Date().getFullYear()} HEPH · `}
-          <a href={LICENSE_URL} style={{ color: 'inherit' }}>HEPH LICENSE</a>
-        </span>
+        <span>{`© ${new Date().getFullYear()} HEPH`}</span>
         <span style={{ color: 'var(--muted)' }}>{GITHUB_LABEL}</span>
       </div>
     </footer>
