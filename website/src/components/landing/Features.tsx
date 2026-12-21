@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import {
-  Coord, Cross, Corners, Dim, Icon, Title, type IconName,
+  Cross, Corners, Dim, Icon, Title, type IconName,
 } from '@heph/uikit';
 import { SectionHead } from './SectionHead';
 
@@ -222,70 +222,6 @@ export function AsciiGraph() {
           <span>┘</span>
         </div>
       </div>
-    </section>
-  );
-}
-
-/* ---- Metrics ------------------------------------------------------------- */
-interface Stat { v: string; k: string; ac?: boolean; }
-const STATS: Stat[] = [
-  { v: '98.6%', k: 'median cache hit' },
-  { v: '12×', k: 'faster CI, typical', ac: true },
-  { v: '0', k: 'flaky builds' },
-  { v: '1,284', k: 'targets / repo' },
-];
-
-/** Four-up metrics band. */
-export function MetricsBand() {
-  return (
-    <section
-      className="heph-metrics"
-      style={{
-        position: 'relative',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(4, 1fr)',
-        borderBottom: '1px solid var(--hair)',
-        background: 'var(--paper)',
-      }}
-    >
-      <Corners />
-      {STATS.map((s, i) => (
-        <div
-          key={s.k}
-          style={{
-            position: 'relative',
-            padding: '36px 28px',
-            borderRight: i < 3 ? '1px solid var(--hair)' : 'none',
-          }}
-        >
-          {i > 0 && (
-            <div style={{
-              position: 'absolute', top: 0, left: 0, transform: 'translate(-50%,-50%)', zIndex: 2,
-            }}
-            >
-              <Cross size={11} accent={i === 1} />
-            </div>
-          )}
-          <div
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontWeight: 600,
-              fontSize: 46,
-              lineHeight: 0.9,
-              letterSpacing: '-0.03em',
-              color: s.ac ? 'var(--ac)' : 'var(--ink)',
-            }}
-          >
-            {s.v}
-          </div>
-          <Coord style={{
-            display: 'block', fontSize: 11.5, letterSpacing: '0.07em', marginTop: 14,
-          }}
-          >
-            {s.k}
-          </Coord>
-        </div>
-      ))}
     </section>
   );
 }

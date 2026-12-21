@@ -11,15 +11,13 @@ targets — one that produces an output, and one that consumes it.
 
 ## 1. Mark the workspace
 
-Drop a [`.hephconfig`](/docs/reference/configuration) at the repo root. It pins
-the toolchain and registers the plugins this build uses:
+Drop a [`.hephconfig`](/docs/reference/configuration) at the repo root. It
+registers the plugins this build uses:
 
 ```yaml title=".hephconfig"
-version: <HEPH_VERSION>
-providers:
-  - name: buildfile
-drivers:
-  - name: bash
+plugins:
+  - builtin: buildfile
+  - builtin: bash
 ```
 
 ## 2. Write a BUILD file
@@ -78,6 +76,8 @@ of `greeting` and only the targets whose inputs changed rebuild.
 
 ## Next
 
+- [Pin the heph version](/docs/reference/configuration#pinning-the-version) so
+  every machine runs the same release.
 - Add a [tool](/docs/plugins/exec#dependencies) the build runs with.
 - Split outputs into [groups](/docs/plugins/exec#output-groups).
 - Wire codegen checks and caching into [CI](./ci.md).

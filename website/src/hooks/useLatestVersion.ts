@@ -5,6 +5,10 @@ import { useEffect, useState } from 'react';
 const RELEASES_API_URL = 'https://api.github.com/repos/hephbuild/heph-artifacts-v1/releases/latest';
 const FALLBACK_VERSION = '?.?.?';
 
+// A real release tag, shown in `version:` pins until the latest one resolves
+// (and in the static HTML). heph rejects `latest` as a pin.
+export const KNOWN_RELEASE_TAG = 'v1.0.0-alpha-build.620.4257+g862dde57';
+
 // Human-facing releases page, surfaced when resolution fails so readers can look
 // the version up themselves.
 export const RELEASES_PAGE_URL = 'https://github.com/hephbuild/heph-artifacts-v1/releases/latest';

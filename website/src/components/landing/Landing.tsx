@@ -1,7 +1,7 @@
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import { Nav } from './Nav';
 import { Hero } from './Hero';
-import { Features, AsciiGraph, MetricsBand } from './Features';
+import { Features, AsciiGraph } from './Features';
 import { Footer } from './Footer';
 import { Plasma } from './Plasma';
 import './landing.css';
@@ -37,7 +37,6 @@ export function Landing() {
         <Hero />
         <Features />
         <AsciiGraph />
-        <MetricsBand />
         <Footer />
       </div>
     </div>

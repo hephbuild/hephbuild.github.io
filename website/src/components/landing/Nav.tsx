@@ -1,8 +1,8 @@
 import Link from '@docusaurus/Link';
 import {
-  Logo, Button, Icon, Flex,
+  Logo, Button, Flex,
 } from '@heph/uikit';
-import { GITHUB_URL, GITHUB_LABEL } from '../../constants';
+import { GITHUB_URL, GITHUB_LABEL, LICENSE_URL } from '../../constants';
 import { useLatestVersion } from '../../hooks/useLatestVersion';
 
 const NAV_LINKS = [
@@ -10,15 +10,17 @@ const NAV_LINKS = [
   { to: '/playground', label: 'PLAYGROUND' },
 ];
 
-const STATUS_TAIL = [
-  { label: 'MIT LICENSE' },
+interface StatusItem { label: string; href?: string; }
+
+const STATUS_TAIL: StatusItem[] = [
+  { label: 'HEPH LICENSE', href: LICENSE_URL },
   { label: 'LLMS.TXT', href: '/llms.txt' },
 ];
 
 /** Technical status strip + minimal mono nav. */
 export function Nav() {
   const { version } = useLatestVersion();
-  const status = [{ label: version ? `v${version}` : 'v…' }, ...STATUS_TAIL];
+  const status: StatusItem[] = [{ label: version ? `v${version}` : 'v…' }, ...STATUS_TAIL];
   return (
     <div style={{ background: 'var(--paper)', position: 'relative', zIndex: 1 }}>
       {/* technical status strip */}
@@ -121,24 +123,6 @@ export function Nav() {
           ))}
         </div>
         <Flex className="heph-nav-actions" align="center" gap={16} style={{ marginLeft: 'auto', paddingRight: 18 }}>
-          {/* Star count hidden for now (no real number yet); flip display to
-              'inline-flex' to show it again. */}
-          <a
-            href={GITHUB_URL}
-            style={{
-              display: 'none',
-              alignItems: 'center',
-              gap: 7,
-              fontFamily: 'var(--font-mono)',
-              fontSize: 12.5,
-              color: 'var(--muted)',
-              textDecoration: 'none',
-            }}
-          >
-            <Icon name="star" size={14} />
-            {' '}
-            14.2k
-          </a>
           <span className="heph-nav-source">
             <Button variant="secondary" size="sm" icon="github" href={GITHUB_URL}>Source</Button>
           </span>

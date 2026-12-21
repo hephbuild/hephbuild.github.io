@@ -1,7 +1,7 @@
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import type { PrismTheme } from 'prism-react-renderer';
-import { GITHUB_DOCS_URL, GITHUB_URL } from './src/constants';
+import { GITHUB_DOCS_URL, GITHUB_URL, LICENSE_URL } from './src/constants';
 import { ogDocs, ogPages } from './src/og/render';
 
 /**
@@ -152,11 +152,11 @@ const config: Config = {
           title: 'Project',
           items: [
             { label: 'GitHub', href: GITHUB_URL },
-            { label: 'License — MIT', href: `${GITHUB_URL}/blob/master/LICENSE` },
+            { label: 'heph License', href: LICENSE_URL },
           ],
         },
       ],
-      copyright: `© ${new Date().getFullYear()} heph · MIT`,
+      copyright: `© ${new Date().getFullYear()} heph · <a href="${LICENSE_URL}">heph License</a>`,
     },
     prism: {
       theme: blueprintCode,

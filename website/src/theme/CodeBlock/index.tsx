@@ -3,7 +3,7 @@ import CodeBlock from '@theme-original/CodeBlock';
 import Admonition from '@theme/Admonition';
 import type CodeBlockType from '@theme/CodeBlock';
 import type { WrapperProps } from '@docusaurus/types';
-import { useLatestVersion, RELEASES_PAGE_URL } from '../../hooks/useLatestVersion';
+import { useLatestVersion, KNOWN_RELEASE_TAG, RELEASES_PAGE_URL } from '../../hooks/useLatestVersion';
 
 type Props = WrapperProps<typeof CodeBlockType>;
 
@@ -35,8 +35,9 @@ function resolveTitle(props: Props): string | undefined {
 /**
  * Wraps the theme `CodeBlock`: for a yaml block titled `.hephconfig`, substitutes
  * the latest released heph version into the source — `<HEPH_VERSION>` becomes the
- * raw version and `<HEPH_VERSION_URL>` its URL-encoded form. While loading it
- * falls back to `latest`; if resolution fails it renders an error notice above
+ * release tag (a valid `version:` pin) and `<HEPH_VERSION_URL>` the URL-encoded
+ * version without its `v`. While loading, the pin falls back to a known release
+ * and the URL to `latest`; if resolution fails it renders an error notice above
  * the block and shows `<VERSION>` as a placeholder. Other blocks pass through.
  */
 export default function CodeBlockWrapper(props: Props): ReactNode {
@@ -48,9 +49,11 @@ export default function CodeBlockWrapper(props: Props): ReactNode {
     && resolveTitle(props) === '.hephconfig'
     && typeof children === 'string'
   ) {
+    const tag = version ? `v${version}` : KNOWN_RELEASE_TAG;
+    const pin = error ? VERSION_PLACEHOLDER : tag;
     const v = error ? VERSION_PLACEHOLDER : (version ?? 'latest');
     const code = children
-      .replace(/<HEPH_VERSION>/g, v)
+      .replace(/<HEPH_VERSION>/g, pin)
       .replace(/<HEPH_VERSION_URL>/g, encodeURIComponent(v));
     return (
       <>
