@@ -622,8 +622,49 @@ once.
 :::warning
 A tag that already exists is moved to this image, silently. Tags are moved one
 at a time, so a failure partway leaves the earlier ones moved; the error names
-them, and re-running is safe.
+them, and re-running moves the rest.
 :::
+
+A tag that already points at the image is checked and left alone, not written
+again, so re-running a release costs the registry reads, not writes.
+
+## Registry rate limits
+
+`oci.push` and `oci.tag` retry a request the registry turns away for now: HTTP
+429 (or an error coded `TOOMANYREQUESTS`), 502, 503 or 504. Each request is
+tried up to six times, with waits growing from 0.5s to 8s (about 15s in all).
+A 500 is not retried. A retried blob upload starts over.
+
+A registry that meters writes tightly can still turn a large batch away: ECR
+accepts about 10 manifest writes a second per account and region, and every
+push and every tag writes at least one. When every attempt is rate-limited,
+the error says so first, before the registry's raw answer.
+
+Cap how many push and tag targets run at once with a custom
+[resource pool](/docs/concepts/resources#configuring-pools), declared on both:
+
+```yaml title=".hephconfig"
+resources:
+  registry_write: 4
+```
+
+```python title="BUILD"
+target(
+    name = "publish",
+    driver = "oci.push",
+    image = ":img",
+    ref = "registry.io/me/app:${image_hashout}",
+    resources = {"registry_write": 1},
+)
+
+target(
+    name = "release",
+    driver = "oci.tag",
+    ref = "${read://app:publish}",
+    tags = ["latest"],
+    resources = {"registry_write": 1},
+)
+```
 
 ## Registry authentication
 

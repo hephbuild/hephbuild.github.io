@@ -168,4 +168,4 @@ Resources never enter the cache key: changing `resources`, `-j`, or a pool's cap
 
 Use `${resource:cpu}` to size parallelism, never to choose content. A target that can't avoid it should set `cache = False`.
 
-A custom pool serialises access to an external thing, such as `docker: 1` for one target at a time using the daemon. The thing itself is still an undeclared input: holding the pool doesn't make a target hermetic.
+A custom pool serialises access to an external thing, such as `docker: 1` for one target at a time using the daemon, or a `registry_write` pool on `oci.push` and `oci.tag` targets to stay under a registry's [rate limit](/docs/plugins/oci#registry-rate-limits). The thing itself is still an undeclared input: holding the pool doesn't make a target hermetic.
