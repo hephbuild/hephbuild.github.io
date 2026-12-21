@@ -7,7 +7,7 @@ Editor validation: `heph tool config-schema > tools/hephconfig.schema.json`, the
 map it to `.hephconfig` files in yaml-language-server (see the CLI reference).
 
 ```yaml title=".hephconfig"
-version: <RELEASE_TAG>  # look up the latest release tag, see `version` below
+version: v1.0.0  # example; look up the latest release tag, see `version` below
 plugins:
   - builtin: buildfile
   - builtin: bash

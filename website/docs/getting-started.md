@@ -16,12 +16,11 @@ Then drop a `.hephconfig` at the root of your repository. Pin the version so
 every machine and CI run resolves the same toolchain — byte for byte:
 
 ```yaml title=".hephconfig"
-version: <HEPH_VERSION>
+version: v1.0.0
 ```
 
-The pin must be the tag of a real release, such as
-`v1.0.0-alpha-build.620.4257+g862dde57`. Find one on the
-[releases page](https://github.com/hephbuild/heph-artifacts-v1/releases).
+Replace `v1.0.0` with the tag of the
+[latest release](https://github.com/hephbuild/heph-artifacts-v1/releases/latest).
 
 From here, enable the [plugins](/docs/plugins) that you require and get building!
 A good plugin to get started is [buildfile](/docs/plugins/buildfile).
