@@ -1,7 +1,7 @@
 ---
 name: heph
 description: >-
-  Expert knowledge of the heph build system (hephbuild.github.io). Use this
+  Expert knowledge of heph, the runtime for your repo (hephbuild.github.io). Use this
   skill whenever the user is working in a heph workspace or mentions heph,
   .hephconfig, BUILD files with target()/glob()/file(), heph addresses like
   //pkg:name or //@heph/..., the heph CLI (heph run, heph inspect, heph query,
@@ -15,12 +15,13 @@ description: >-
 version: 0.1.2
 ---
 
-# heph build system
+# heph
 
-heph is a build system and task orchestrator. You define
+heph is the runtime for your repo: one way for people, agents and CI to run
+everything. You define
 **targets**; heph hashes their inputs, runs each action in parallel inside a
-**sandbox**, and content-addresses the output. Same inputs ⇒ byte-identical
-artifacts, on a laptop or in CI. Tagline: **"Build once. Trust the cache."**
+**sandbox**, and caches the output. Same declared inputs ⇒ the stored
+result is reused, on a laptop or in CI.
 
 > Canonical docs: <https://hephbuild.github.io/> · LLM index:
 > <https://hephbuild.github.io/llms.txt> · Repo:
@@ -99,8 +100,9 @@ is self-contained and mirrors the official docs.
    the committed tree already matches generated output; `heph validate` catches
    codegen output conflicts; `heph tool codegen gitignore` keeps `copy` outputs out
    of git. See the `/heph-ci` command and `references/cli.md`.
-8. **Reproducibility is the contract.** Non-hermetic targets opt out of caching
-   guarantees — flag them and recommend keeping them rare.
+8. **Reproducibility depends on declared inputs.** heph does not block or track
+   reads by absolute path, and does not make a command deterministic — flag
+   undeclared reads, timestamps and random values in cached targets.
 
 ## Address quick-reference
 

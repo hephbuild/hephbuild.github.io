@@ -409,7 +409,7 @@ export function Hero() {
           >
             <Coord style={{ color: '#565b63' }}>FIG.01 / 06</Coord>
             <div style={{ marginTop: 28 }}>
-              <Eyebrow style={{ color: '#565b63' }}>Build system &amp; task orchestrator</Eyebrow>
+              <Eyebrow style={{ color: '#565b63' }}>The runtime for your repo</Eyebrow>
             </div>
             <Title
               level={1}
@@ -423,12 +423,12 @@ export function Hero() {
                 color: 'var(--ink)',
               }}
             >
-              Build once.
+              The way to
               <br />
-              Trust the
+              run
               {' '}
               <span style={{ position: 'relative', color: 'var(--ac)' }}>
-                cache
+                everything
                 <span style={{
                   position: 'absolute', left: 0, right: 0, bottom: -4, height: 2, background: 'var(--ac)',
                 }}
@@ -445,11 +445,11 @@ export function Hero() {
                 maxWidth: 400,
               }}
             >
-              heph hashes every input, runs each action in a sandbox, and content-addresses the
-              output. Same inputs, byte-identical artifacts — every machine, every time.
+              You, your agents and your CI all run the same commands. Give heph any command, and it
+              handles the tools, caching and credentials.
             </p>
             <div style={{ margin: '24px 0 28px', maxWidth: 400 }}>
-              <Dim label="byte-identical" labelColor="#565b63" />
+              <Dim label="people · agents · CI" labelColor="#565b63" />
             </div>
             <div style={{ display: 'flex', gap: 0, marginTop: 'auto' }}>
               <Button variant="primary" icon="terminal" href="/docs">Start building</Button>

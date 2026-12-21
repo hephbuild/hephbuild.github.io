@@ -174,8 +174,7 @@ article header h1 {
   margin: 28px 0 8px;
 }
 
-/* Blockquote: accent rule + tint, matching the "Build once. Trust the cache."
-   call-out treatment on the landing hero. */
+/* Blockquote: accent rule + tint, for the tagline on the docs intro. */
 .theme-doc-markdown.markdown blockquote {
   border-left: 2px solid var(--ac);
   border-radius: 0 var(--r-md) var(--r-md) 0;

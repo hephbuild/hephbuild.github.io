@@ -25,8 +25,8 @@ re-runs. Leave them all identical and you get the cached bytes — on your lapto
 or in CI. This is the foundation of [reproducibility](/docs/concepts/reproducibility).
 
 :::note
-Because outputs are content-addressed by their inputs, a cache hit is provably
-the exact artifact you *would* have built. The cache is trustworthy, not a guess.
+A cache hit is only as good as the declared inputs. Declare everything a command
+reads, and let only machines you trust write to a shared cache.
 :::
 
 ## Fixed-point caching

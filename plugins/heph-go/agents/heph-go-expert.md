@@ -1,7 +1,7 @@
 ---
 name: heph-go-expert
 description: >-
-  Specialist for getting Go working correctly under the heph build system's `go`
+  Specialist for getting Go working correctly under heph's `go`
   provider. Invoke for any non-trivial Go-in-heph task: enabling the provider and
   the go.golist/go_embed/go.testmain drivers, wiring generated code into a package
   (go_src, go_codegen_root, go_codegen_deps), staging test fixtures

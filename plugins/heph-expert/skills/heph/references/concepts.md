@@ -62,19 +62,21 @@ rebuild when an unrelated group changes. *How* a dep's files are surfaced is the
 driver's job — the exec driver exposes each group via `$SRC_<group>` inside the
 sandbox.
 
-Every input must be declared. If a target reads a file it didn't list, the
-sandbox won't contain it and the build fails fast.
+Every input must be declared. A workspace file a target didn't list isn't in the
+sandbox, so reading it by relative path fails.
 
 ## Sandbox
 
-Every target runs in a **sandbox**: an isolated directory containing only its
-declared inputs. No ambient filesystem access, no implicit dependencies.
+Every target runs in a **sandbox**: its own directory, holding only its declared
+inputs, with a clean environment.
 
 Why isolate: it keeps the input hash *honest*. If a target could read an
 undeclared file, that file would change the output without changing the hash —
-and the cache would hand back a stale, wrong artifact. The sandbox makes
-undeclared reads impossible. It is also what guarantees reproducibility: two
-machines with the same declared inputs assemble byte-identical sandboxes.
+and the cache would hand back a stale, wrong artifact. 
+**Not blocked:** the sandbox is a separate directory, not an OS-level barrier. A
+command can still read a file outside it by absolute path; heph does not track
+that read, so a cached result is reused even after the file changes. Declare the
+file, or set `cache = False`. OS-level isolation is on the roadmap.
 
 **Assembly mode.** By default heph materializes (copies) declared inputs into
 the sandbox. For large input sets that copy can dominate, so heph can instead
@@ -94,9 +96,9 @@ stored output is returned — a **cache hit**.
 
 **What goes into the hash:** sources, dependencies' outputs, the tools used, the
 environment, and the target definition itself. Change any ⇒ digest changes ⇒
-re-run. Identical ⇒ cached bytes, locally or in CI. Because outputs are
-content-addressed by their inputs, a cache hit is *provably* the artifact you
-would have built — trustworthy, not a guess.
+re-run. Identical ⇒ cached bytes, locally or in CI. A cache hit is only
+as good as the declared inputs, and only trusted machines should write to a
+shared cache.
 
 **Fixed-point caching:** a target whose inputs equal its outputs reaches a fixed
 point — re-running produces the same digest, so it's a hit and never executes
@@ -181,16 +183,17 @@ caches and `heph.go.gocache_addr()`.
 
 ## Reproducibility
 
-The central promise is **byte-identical outputs**: same inputs ⇒ same artifact,
-every machine, every time. Enforced by:
+heph gives each command the same declared inputs, tools and environment wherever
+it runs:
 
 1. **Inputs hashed before anything runs** — sources, tool versions, env, and
-   rule definition all fold into one digest.
-2. **Actions run hermetically** — the sandbox exposes only declared inputs.
-3. **Outputs are content-addressed** — the input digest is the key, the output
-   bytes are the value.
+   target definition all fold into one digest.
+2. **Commands start clean** — own sandbox, without the caller's environment.
+3. **Results are reused** — the same digest returns the stored output.
 
-Non-hermetic targets opt out of caching guarantees; use them sparingly.
+heph does not make a command deterministic: a timestamp or random value differs
+on every run, and the cache keeps the one it stored. Pin tools, declare every
+read, and set `cache = False` on a target that must run every time.
 
 ## Codegen
 

@@ -1,26 +1,44 @@
 ---
 sidebar_position: 2
 title: Reproducibility
-description: What byte-identical outputs guarantee, and how heph gets there.
+description: What heph does to make results repeatable, and what is up to you.
 ---
 
 # Reproducibility
 
-heph's central promise is **byte-identical outputs**: the same inputs produce
-the same artifact, on every machine, every time. This is what makes the cache
-trustworthy — a cache hit is provably the artifact you would have built.
+A target is **reproducible** when running it again with the same inputs gives the
+same result. heph helps by controlling what goes in: it gives each command the
+same declared inputs, tools and environment, wherever it runs.
 
-## How it's enforced
+## What heph does
 
 1. **Inputs are hashed before anything runs.** Sources, tool versions,
-   environment and rule definition all fold into one digest.
-2. **Actions run hermetically.** A sandbox exposes only the declared inputs.
-3. **Outputs are content-addressed.** The digest of the inputs is the key; the
-   bytes of the output are the value.
+   environment and target definition all fold into one digest.
+2. **Commands start clean.** Each one runs in its own
+   [sandbox](/docs/concepts/sandbox), without your shell's environment.
+3. **Results are reused.** The same digest returns the stored output instead of
+   running the command again.
 
-:::warning
-Non-hermetic targets opt out of caching guarantees. Use them sparingly.
-:::
+## What is up to you
+
+heph does not make a command deterministic. If a command writes the current
+time or a random value, each run gives a different output, and the cache keeps
+the one it stored:
+
+```python title="BUILD"
+target(
+    name = "stamp",
+    driver = "bash",
+    run = "date > $OUT",   # a different output on every run
+    out = "stamp.txt",
+)
+```
+
+- Declare everything a command reads. An
+  [undeclared read](/docs/concepts/sandbox#what-the-sandbox-does-not-block) is
+  not tracked.
+- Pin your tools, and keep timestamps and random values out of outputs.
+- Set `cache = False` on a target that must run every time.
 
 ## Path names must be UTF-8
 

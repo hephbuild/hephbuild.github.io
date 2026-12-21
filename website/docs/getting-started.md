@@ -13,7 +13,7 @@ curl -fsSL https://hephbuild.github.io/install.sh | sh
 ```
 
 Then drop a `.hephconfig` at the root of your repository. Pin the version so
-every machine and CI run resolves the same toolchain — byte for byte:
+every machine and CI run runs the same heph release:
 
 ```yaml title=".hephconfig"
 version: v1.0.0

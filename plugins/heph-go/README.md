@@ -1,7 +1,7 @@
 # heph-go
 
 A Claude Code plugin focused on one thing: **getting Go set up correctly under
-the [heph](https://hephbuild.github.io/) build system's `go` provider.**
+the [heph](https://hephbuild.github.io/) `go` provider.**
 
 heph's go provider *generates* every Go target (`:build`, `:test`, `:xtest`) from
 `go.mod` and your sources — you never hand-write `target()` for Go code. What you

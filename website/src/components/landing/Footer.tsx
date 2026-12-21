@@ -137,7 +137,7 @@ export function Footer() {
             fontSize: 13, lineHeight: 1.6, color: 'var(--muted)', margin: '16px 0 0', maxWidth: 240,
           }}
           >
-            Build system & task orchestrator.
+            The runtime for your repo.
           </p>
         </div>
         {COLS.map((c, idx) => (

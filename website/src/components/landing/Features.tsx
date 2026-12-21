@@ -14,50 +14,50 @@ interface Feature {
 const FEATURES: Feature[] = [
   {
     n: '01',
-    icon: 'fingerprint',
-    title: 'Content-addressed',
-    body: 'Every artifact is keyed by the hash of its inputs. A matching digest is a cache hit, not a rebuild.',
+    icon: 'terminal',
+    title: 'Any command',
+    body: 'Tests, linters, codegen, container images, deploys. If you can run it in a shell, heph can run it.',
   },
   {
     n: '02',
-    icon: 'box',
-    title: 'Sandboxed actions',
-    body: 'Each action runs isolated with its declared inputs only. No leaked state, no “works on my machine.”',
+    icon: 'database',
+    title: 'Run it once',
+    body: 'Results are cached and shared through your own storage. A command runs again when its declared inputs change.',
   },
   {
     n: '03',
     icon: 'git-branch',
-    title: 'Minimal DAG',
-    body: 'heph rebuilds only the targets whose exact sources or dependencies changed — never the world.',
+    title: 'Portable',
+    body: 'Tools are declared in the repo, so they follow the branch and the project. On Linux and Apple silicon Macs.',
   },
   {
     n: '04',
-    icon: 'database',
-    title: 'Remote cache',
-    body: 'Share a content-addressed cache across the team and CI. One build populates it; everyone hits it.',
+    icon: 'box',
+    title: 'Reproducible',
+    body: 'Commands start in a clean environment with the tools they declare, instead of whatever is on the machine.',
   },
   {
     n: '05',
-    icon: 'cpu',
-    title: 'Parallel by default',
-    body: 'Independent targets run concurrently across every core.',
+    icon: 'workflow',
+    title: 'Access and approvals',
+    body: 'A command names the credentials it needs, and heph gets them wherever it runs. Deploys can wait for a person.',
   },
   {
     n: '06',
-    icon: 'workflow',
-    title: 'Orchestrator',
-    body: 'Not only builds — tests, tasks and pipelines run in one isolated, deterministic graph.',
+    icon: 'fingerprint',
+    title: 'Towards provable',
+    body: 'Look up the inputs behind any result today. OS-level isolation and signed results are on the roadmap.',
   },
 ];
 
-/** Six-cell guarantee grid with crosses at every intersection. Non-interactive. */
+/** Six-cell feature grid with crosses at every intersection. Non-interactive. */
 export function Features() {
   return (
     <section
       style={{ position: 'relative', borderBottom: '1px solid var(--hair)', background: 'var(--paper)' }}
     >
       <Corners />
-      <SectionHead fig="FIG.02 / 06" kicker="The system" title="Built on six guarantees" right="＋ WHY HEPH" />
+      <SectionHead fig="FIG.02 / 06" kicker="The system" title="Everything a repo needs to run" right="＋ WHY HEPH" />
       <div className="heph-features-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}>
         {FEATURES.map((f, i) => (
           <div
@@ -123,7 +123,7 @@ interface Step { label: string; cap: string; ac: boolean; }
 const STEPS: Step[] = [
   { label: 'SOURCE', cap: 'inputs', ac: false },
   { label: 'HASH', cap: 'xxh3', ac: false },
-  { label: 'SANDBOX', cap: 'hermetic', ac: false },
+  { label: 'SANDBOX', cap: 'clean env', ac: false },
   { label: 'CACHE', cap: 'outputs', ac: true },
   { label: 'ARTIFACT', cap: '✓ cached', ac: false },
 ];
@@ -138,12 +138,12 @@ export function AsciiGraph() {
       <SectionHead
         fig="FIG.03 / 06"
         kicker="The pipeline"
-        title="One deterministic pass"
+        title="From source to result"
         right="SOURCE ──▶ ARTIFACT"
       />
       <div className="heph-ascii" style={{ position: 'relative', padding: '44px 40px 40px' }}>
         <div style={{ maxWidth: 520, margin: '0 auto 30px' }}>
-          <Dim label="deterministic · hermetic · cached" />
+          <Dim label="hashed · sandboxed · cached" />
         </div>
         {/* node row */}
         <div
@@ -216,7 +216,7 @@ export function AsciiGraph() {
           <span>└</span>
           <span style={{ flex: 1, borderTop: '1px dashed var(--hair-strong)', margin: '0 10px' }} />
           <span style={{ color: 'var(--muted)', letterSpacing: '0.1em', whiteSpace: 'nowrap' }}>
-            SAME INPUTS → SAME OUTPUT, BYTE FOR BYTE
+            SAME INPUTS → RESULT REUSED
           </span>
           <span style={{ flex: 1, borderTop: '1px dashed var(--hair-strong)', margin: '0 10px' }} />
           <span>┘</span>

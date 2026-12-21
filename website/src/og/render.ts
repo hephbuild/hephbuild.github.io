@@ -278,7 +278,7 @@ function card({
           width: 9, height: 9, background: VERIFY, borderRadius: 2,
         },
       }),
-      'Build once. Trust the cache.',
+      'The way to run everything.',
     ),
     h('div', { style: { color: FAINT, letterSpacing: '0.04em' } }, coord),
   );
@@ -323,7 +323,7 @@ function lastSeg(permalink: string) {
   return segs[segs.length - 1] ?? '';
 }
 
-const TAGLINE = 'Build once. Trust the cache.';
+const TAGLINE = 'The way to run everything.';
 
 export const ogDocs = imageRendererFactory(
   'docusaurus-plugin-content-docs',
@@ -348,11 +348,11 @@ export const ogPages = imageRendererFactory(
     const isHome = metadata.permalink === '/';
     return [
       card({
-        eyebrow: isHome ? 'BUILD SYSTEM' : 'HEPH',
+        eyebrow: isHome ? 'THE RUNTIME FOR YOUR REPO' : 'HEPH',
         title: isHome ? TAGLINE : metadata.title,
         description: metadata.description
           || (isHome
-            ? 'Hermetic, content-addressed builds with a cache you can trust — across every language and target.'
+            ? 'One way for people, agents and CI to run everything.'
             : undefined),
         coord: isHome ? '//heph' : `//${lastSeg(metadata.permalink) || 'page'}`,
       }),

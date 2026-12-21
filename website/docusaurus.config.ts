@@ -27,7 +27,7 @@ const blueprintCode: PrismTheme = {
 
 const config: Config = {
   title: 'heph',
-  tagline: 'Build once. Trust the cache.',
+  tagline: 'The way to run everything.',
   favicon: 'img/favicon.svg',
 
   // User/organization GitHub Pages site → served from the domain root.
@@ -72,7 +72,7 @@ const config: Config = {
         // as an LLM corpus.
         includeBlog: false,
         title: 'heph',
-        description: 'Build once. Trust the cache.',
+        description: 'heph is the runtime for your repo: one way for people, agents and CI to run everything.',
         // Also emit a per-page .md alongside each route (e.g. /docs/intro.md),
         // so an LLM (or a human) can fetch the raw markdown of any single page.
         generateMarkdownFiles: true,

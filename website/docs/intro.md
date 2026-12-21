@@ -2,16 +2,16 @@
 slug: /
 sidebar_position: 1
 title: Introduction
-description: What heph is, and why builds become fast, reproducible and trustworthy.
+description: What heph is, and how one set of commands serves people, agents and CI.
 ---
 
 # Introduction
 
-heph is a build system and task orchestrator. You define targets;
-heph hashes their inputs, runs each action in parallel in a sandbox, and content-addresses
-the output. Same inputs, byte-identical artifacts — on your laptop and in CI.
+heph is the runtime for your repo. You, your agents and your CI all run the same
+commands, and heph handles the tools, caching and credentials. You define targets; heph
+hashes their declared inputs, runs what changed in a sandbox, and reuses the rest.
 
-> **Build once. Trust the cache.**
+> **The way to run everything.**
 
 :::warning
 Documentation for deprecated v0 can be found [here](https://hephbuild.github.io/heph).
@@ -36,8 +36,9 @@ target(
 
 :::note
 
-Every input you reference — sources, deps, the toolchain — is tracked. If it
-isn't declared, the sandbox won't see it.
+Every input you declare — sources, deps, the toolchain — is tracked. heph can't
+track what you don't declare, so list everything a command reads. See
+[Sandbox](./concepts/sandbox.md#what-the-sandbox-does-not-block).
 
 :::
 
@@ -53,6 +54,6 @@ $ heph run //app:server
 - [Your first build](./guides/first-build.md) — from empty repo to a cached
   build in four steps.
 - [Targets &amp; rules](./concepts/targets.md) — how the graph is defined.
-- [Reproducibility](./concepts/reproducibility.md) — what "byte-identical"
-  actually guarantees.
+- [Reproducibility](./concepts/reproducibility.md) — what a reused
+  result does and does not guarantee.
 - [CLI reference](./reference/cli.md) — the commands you'll use daily.
