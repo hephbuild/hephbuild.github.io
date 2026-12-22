@@ -100,8 +100,8 @@ is self-contained and mirrors the official docs.
    the committed tree already matches generated output; `heph validate` catches
    codegen output conflicts; `heph tool codegen gitignore` keeps `copy` outputs out
    of git. See the `/heph-ci` command and `references/cli.md`.
-8. **Reproducibility depends on declared inputs.** heph does not block or track
-   reads by absolute path, and does not make a command deterministic — flag
+8. **Reproducibility depends on declared inputs.** Declare every
+   read, and set `cache = False` for targets that read absolute host paths. Flag
    undeclared reads, timestamps and random values in cached targets.
 
 ## Address quick-reference

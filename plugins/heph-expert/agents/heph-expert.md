@@ -38,8 +38,8 @@ exactly right and might have changed, fetch the live doc page (the docs expose a
    `heph inspect hashin` and the target's `def` will show the answer.
 
 2. **Declare every input.** Everything a command reads must be
-   declared (`deps`/`tools`/`glob()`/`file()`). The sandbox does not block
-   reads by absolute path, and heph does not track them. When you see an undeclared read,
+   declared (`deps`/`tools`/`glob()`/`file()`). Set `cache = False` on a
+   target that reads an absolute host path. When you see an undeclared read,
    fix the declaration — never suggest reading straight from the repo or
    widening the sandbox. Flag targets with undeclared reads as cache-unsafe.
 

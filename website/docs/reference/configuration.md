@@ -17,7 +17,7 @@ schema with `heph tool config-schema`. See
 :::
 
 ```yaml title=".hephconfig"
-version: v1.0.0
+version: <HEPH_VERSION>
 plugins:
   - builtin: buildfile
   - builtin: bash
@@ -26,12 +26,8 @@ plugins:
 ## Pinning the version
 
 ```yaml title=".hephconfig"
-version: v1.0.0
+version: <HEPH_VERSION>
 ```
-
-Replace `v1.0.0` with the tag of the
-[latest release](https://github.com/hephbuild/heph-artifacts-v1/releases/latest).
-`latest` is not a valid version: heph warns and ignores the pin.
 
 `version` pins the heph release for this workspace so every machine and CI job
 runs the same binary. When the running binary differs from the pin, heph
@@ -62,7 +58,7 @@ Each release publishes two flavours of the `heph` binary:
 `versionFlavour` selects which one self-upgrade downloads:
 
 ```yaml title=".hephconfig"
-version: v1.0.0
+version: <HEPH_VERSION>
 versionFlavour: debug
 ```
 

@@ -72,11 +72,11 @@ inputs, with only the environment it declares.
 
 Why isolate: it keeps the input hash *honest*. If a target could read an
 undeclared file, that file would change the output without changing the hash —
-and the cache would hand back a stale, wrong artifact. 
-**Not blocked:** the sandbox is a separate directory, not an OS-level barrier. A
-command can still read a file outside it by absolute path; heph does not track
-that read, so a cached result is reused even after the file changes. Declare the
-file, or set `cache = False`. OS-level isolation is on the roadmap.
+and the cache would hand back a stale, wrong artifact.
+
+**Host files.** heph reuses a result until a declared input changes, so set
+`cache = False` on a target that reads an absolute host path. OS-level isolation
+is on the roadmap.
 
 **Assembly mode.** By default heph materializes (copies) declared inputs into
 the sandbox. For large input sets that copy can dominate, so heph can instead
@@ -188,13 +188,13 @@ it runs:
 
 1. **Inputs hashed before anything runs** — sources, tool versions, env, and
    target definition all fold into one digest.
-2. **Every run gets the same things** — own sandbox, with what the repo declares
-   and not what the caller's shell has, so a CI run can be repeated locally.
+2. **Every run gets the same things** — own sandbox, with the tools and settings
+   the repo declares, so a CI run can be repeated locally.
 3. **Results are reused** — the same digest returns the stored output.
 
-heph does not make a command deterministic: a timestamp or random value differs
-on every run, and the cache keeps the one it stored. Pin tools, declare every
-read, and set `cache = False` on a target that must run every time.
+To keep a command repeatable: pin tools, declare every read, and keep timestamps
+and random values out of outputs. Set `cache = False` on a target that must run
+every time.
 
 ## Codegen
 

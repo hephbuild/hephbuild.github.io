@@ -21,9 +21,8 @@ driver.
 
 ## Enabling it
 
-Opt-in: nothing uses Nix until you set `driver = "nix"` on a target. The driver
-ships with heph, so it needs no entry in `.hephconfig`. Requires the `nix` command-line tool with flakes support on the host
-`PATH`.
+Opt-in: set `driver = "nix"` on a target to use it. Requires the `nix`
+command-line tool with flakes support on the host `PATH`.
 
 ## Usage
 

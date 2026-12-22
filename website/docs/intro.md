@@ -11,8 +11,6 @@ heph is the runtime for your repo. You, your agents and your CI all run the same
 commands with the same tools, at the versions the repo pins. You define targets; heph
 hashes their declared inputs, runs what changed in a sandbox, and reuses the rest.
 
-> **The way to run everything.**
-
 :::warning
 Documentation for deprecated v0 can be found [here](https://hephbuild.github.io/heph).
 :::
@@ -48,9 +46,9 @@ target(
 
 :::note
 
-Every input you declare — sources, deps, the toolchain — is tracked. heph can't
-track what you don't declare, so list everything a command reads. See
-[Sandbox](./concepts/sandbox.md#what-the-sandbox-does-not-block).
+Every input you declare — sources, deps, the toolchain — is tracked. Declare
+everything a command reads, and heph runs it again exactly when it needs to. See
+[Sandbox](./concepts/sandbox.md).
 
 :::
 
@@ -104,6 +102,6 @@ Nix, devenv or a container engine has to be installed on the machine first.
 - [Your first build](./guides/first-build.md) — from empty repo to a cached
   build in four steps.
 - [Targets &amp; rules](./concepts/targets.md) — how the graph is defined.
-- [Reproducibility](./concepts/reproducibility.md) — what a reused
-  result does and does not guarantee.
+- [Reproducibility](./concepts/reproducibility.md) — how to repeat
+  a run and get the same result.
 - [CLI reference](./reference/cli.md) — the commands you'll use daily.

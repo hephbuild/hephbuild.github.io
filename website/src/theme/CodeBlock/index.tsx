@@ -34,9 +34,9 @@ function resolveTitle(props: Props): string | undefined {
 
 /**
  * Wraps the theme `CodeBlock`: for a yaml `.hephconfig` block that uses it, substitutes
- * the latest released heph version into the source — `<HEPH_VERSION_URL>` becomes
- * the URL-encoded version, without its `v`. While loading it
- * falls back to `latest`; if resolution fails it renders an error notice above
+ * the latest released heph version into the source — `<HEPH_VERSION>` becomes the
+ * release tag and `<HEPH_VERSION_URL>` the URL-encoded version, without its `v`.
+ * While loading they show `v…` and `latest`; if resolution fails it renders an error notice above
  * the block and shows `<VERSION>` as a placeholder. Other blocks pass through.
  */
 export default function CodeBlockWrapper(props: Props): ReactNode {
@@ -47,10 +47,13 @@ export default function CodeBlockWrapper(props: Props): ReactNode {
     resolveLanguage(props) === 'yaml'
     && resolveTitle(props) === '.hephconfig'
     && typeof children === 'string'
-    && children.includes('<HEPH_VERSION_URL>')
+    && /<HEPH_VERSION(_URL)?>/.test(children)
   ) {
     const v = error ? VERSION_PLACEHOLDER : (version ?? 'latest');
-    const code = children.replace(/<HEPH_VERSION_URL>/g, encodeURIComponent(v));
+    const tag = error ? VERSION_PLACEHOLDER : `v${version ?? '…'}`;
+    const code = children
+      .replace(/<HEPH_VERSION>/g, tag)
+      .replace(/<HEPH_VERSION_URL>/g, encodeURIComponent(v));
     return (
       <>
         {error && (

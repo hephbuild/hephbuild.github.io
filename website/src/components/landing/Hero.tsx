@@ -31,11 +31,11 @@ export function Hero() {
     <header className="heph-band heph-hero">
       <div className="heph-in">
         <div className="heph-hero-say">
-          <h1>The way to run everything.</h1>
+          <h1>The runtime for your repo.</h1>
           <div>
             <p>
-              heph is the runtime for your repo. Same commands, same tools, same versions, for you,
-              your agents and your CI.
+              The same commands, with the same tools at the same versions, for you, your agents and
+              your CI.
             </p>
             <div className="heph-actions">
               <Link className="heph-cta heph-cta-solid" to="/docs/getting-started">Get started</Link>

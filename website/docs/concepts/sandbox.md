@@ -18,23 +18,21 @@ without changing its hash — and the cache would hand back a stale, wrong
 artifact. In the sandbox, a workspace file you forgot to declare isn't there, so a
 command that looks for it by its relative path fails instead of quietly using it.
 
-## What the sandbox does not block
+## Reading files from the host
 
-The sandbox is a separate directory, not an OS-level barrier. A command can still
-read a file outside it by absolute path. heph doesn't track that read, so when
-the file changes, the cached result is still reused:
+heph reuses a result until a declared input changes. For a command that reads
+from the host, set `cache = False` so it runs every time and picks up the
+current file:
 
 ```python title="BUILD"
 target(
     name = "config",
     driver = "bash",
-    run = "cp /etc/app.conf $OUT",   # not declared: changes go unnoticed
+    run = "cp /etc/app.conf $OUT",
     out = "app.conf",
+    cache = False,
 )
 ```
-
-Declare every file a command reads, or set `cache = False` on a target that has
-to read from the host.
 
 :::note
 OS-level isolation is on the roadmap.

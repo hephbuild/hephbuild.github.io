@@ -176,40 +176,54 @@ export function More() {
 
 // Text next to a link is one string on purpose: HTML minification merges
 // neighbouring text nodes, which React would then report as a mismatch.
-const QUESTIONS: { q: string; a: ReactNode }[] = [
+const QUESTIONS: { id: string; q: ReactNode; a: ReactNode }[] = [
   {
+    id: 'nix',
     q: 'Why not just use Nix or devenv?',
     a: 'Do. heph uses them to supply the tools. It adds the part that runs the commands: which tools each one needs, what it depends on, and whether it has to run again.',
   },
   {
-    q: 'Why not just or Task?',
-    a: 'They are simpler, and great for running a command. Choose heph when several machines keep repeating the same commands.',
+    id: 'task',
+    q: (
+      <>
+        {'Why not '}
+        <code>just</code>
+        {' or '}
+        <code>task</code>
+        ?
+      </>
+    ),
+    a: 'They give a command a name, then run it with whatever tools each machine has. So the same recipe can pass for you and fail in CI. heph brings the right tools with the command, and shares the result, so your agent and CI don’t redo what you already ran. You can move your recipes over one at a time.',
   },
   {
+    id: 'scripts',
     q: 'Will my scripts work as they are?',
-    a: 'Often not straight away. The machine’s own tools are hidden by default, so you declare what a command uses. That is the main cost of adopting heph.',
+    a: 'Yes, once you list the tools each one uses. heph doesn’t pick up whatever else is on the machine, so a script that works for you works for everyone on the repo.',
   },
   {
+    id: 'trust',
     q: 'Can I trust a result from another machine?',
     a: (
       <>
-        {'As much as you trust whoever can write to the cache, until results are signed. Give untrusted branches '}
+        {'You decide who can write to the shared cache, and you can give anyone else '}
         <Link to="/docs/guides/remote-cache">read-only access</Link>
-        .
+        . Signed results are on the roadmap.
       </>
     ),
   },
   {
-    q: 'Can a command read something it didn’t declare?',
+    id: 'sandbox',
+    q: 'How do I know a result is right?',
     a: (
       <>
-        {'Today, yes, and a cached result won’t notice when that file changes. OS-level isolation is on the roadmap. '}
+        {'Each command runs in its own sandbox, with the inputs, tools and settings you declare. Declare what a command uses, and heph knows exactly when a result still holds and when to run it again. '}
         <Link to="/docs/concepts/sandbox">How the sandbox works</Link>
         .
       </>
     ),
   },
   {
+    id: 'production',
     q: 'Is it ready for production?',
     a: 'heph is alpha, so expect breaking changes. Start with one slow check that you can afford to rerun.',
   },
@@ -221,8 +235,8 @@ export function Questions() {
       <div className="heph-in">
         <h2>Straight answers</h2>
         <dl className="heph-faq">
-          {QUESTIONS.map(({ q, a }) => (
-            <div key={q}>
+          {QUESTIONS.map(({ id, q, a }) => (
+            <div key={id}>
               <dt>{q}</dt>
               <dd>{a}</dd>
             </div>

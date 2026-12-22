@@ -27,7 +27,7 @@ const blueprintCode: PrismTheme = {
 
 const config: Config = {
   title: 'heph',
-  tagline: 'The way to run everything.',
+  tagline: 'The runtime for your repo.',
   favicon: 'img/favicon.svg',
 
   // User/organization GitHub Pages site → served from the domain root.

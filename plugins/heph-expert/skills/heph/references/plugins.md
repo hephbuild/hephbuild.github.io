@@ -25,7 +25,7 @@ own). Sources under `https://hephbuild.github.io/docs/plugins/` and
 | Filesystem | `fs` | Reference workspace files/globs as inputs. | Built-in, always on. |
 | Group | `group` | Bundle targets transparently (pass-through); add `include`/`exclude`/`strip_prefix`/`prefix`/`rename` to re-export deps' outputs filtered and relocated, without copying. | Built-in, always on. |
 | Hostbin | `hostbin` | Wrap a host `PATH` binary as a target. | Built-in, always on. |
-| Nix | `nix` | Build reproducible tool environments via Nix flakes. | Opt-in per target with `driver = "nix"`; ships with heph, no `.hephconfig` entry. Needs `nix` on PATH with flakes. |
+| Nix | `nix` | Build reproducible tool environments via Nix flakes. | Opt-in per target, with `driver = "nix"`. Needs `nix` on PATH with flakes. |
 | Textfile | `textfile` | Generate text files, optionally executable. | Built-in. |
 
 ## Language plugins

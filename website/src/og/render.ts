@@ -278,7 +278,7 @@ function card({
           width: 9, height: 9, background: VERIFY, borderRadius: 2,
         },
       }),
-      'The way to run everything.',
+      'Run everything one way.',
     ),
     h('div', { style: { color: FAINT, letterSpacing: '0.04em' } }, coord),
   );
@@ -323,7 +323,7 @@ function lastSeg(permalink: string) {
   return segs[segs.length - 1] ?? '';
 }
 
-const TAGLINE = 'The way to run everything.';
+const TAGLINE = 'The runtime for your repo.';
 
 export const ogDocs = imageRendererFactory(
   'docusaurus-plugin-content-docs',
@@ -348,11 +348,11 @@ export const ogPages = imageRendererFactory(
     const isHome = metadata.permalink === '/';
     return [
       card({
-        eyebrow: isHome ? 'THE RUNTIME FOR YOUR REPO' : 'HEPH',
+        eyebrow: isHome ? 'PEOPLE, AGENTS AND CI' : 'HEPH',
         title: isHome ? TAGLINE : metadata.title,
         description: metadata.description
           || (isHome
-            ? 'The same commands and the same tools for people, agents and CI.'
+            ? 'The same commands, with the same tools at the same versions.'
             : undefined),
         coord: isHome ? '//heph' : `//${lastSeg(metadata.permalink) || 'page'}`,
       }),
