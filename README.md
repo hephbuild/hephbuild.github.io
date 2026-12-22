@@ -1,6 +1,6 @@
 # hephbuild.github.io
 
-Marketing site **+** documentation for **heph** — an open-source build system &
+Marketing site **+** documentation for **heph** — a build system &
 task orchestrator. Built from the *Blueprint* design system: a light,
 technical, hairline-and-cobalt aesthetic.
 

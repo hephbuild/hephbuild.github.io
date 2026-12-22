@@ -7,7 +7,7 @@ description: What heph is, and why builds become fast, reproducible and trustwor
 
 # Introduction
 
-heph is an open-source build system and task orchestrator. You define targets;
+heph is a build system and task orchestrator. You define targets;
 heph hashes their inputs, runs each action in parallel in a sandbox, and content-addresses
 the output. Same inputs, byte-identical artifacts — on your laptop and in CI.
 

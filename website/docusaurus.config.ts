@@ -152,11 +152,10 @@ const config: Config = {
           title: 'Project',
           items: [
             { label: 'GitHub', href: GITHUB_URL },
-            { label: 'License — MIT', href: `${GITHUB_URL}/blob/master/LICENSE` },
           ],
         },
       ],
-      copyright: `© ${new Date().getFullYear()} heph · MIT`,
+      copyright: `© ${new Date().getFullYear()} heph`,
     },
     prism: {
       theme: blueprintCode,

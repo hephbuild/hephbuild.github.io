@@ -2,7 +2,7 @@
   "name": "hephbuild.github.io",
   "version": "0.0.0",
   "private": true,
-  "description": "heph — open-source build system. Marketing site + docs.",
+  "description": "heph — build system. Marketing site + docs.",
   "workspaces": [
     "uikit",
     "website"

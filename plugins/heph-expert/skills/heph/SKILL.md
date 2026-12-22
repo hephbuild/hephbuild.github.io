@@ -17,7 +17,7 @@ version: 0.1.2
 
 # heph build system
 
-heph is an open-source build system and task orchestrator. You define
+heph is a build system and task orchestrator. You define
 **targets**; heph hashes their inputs, runs each action in parallel inside a
 **sandbox**, and content-addresses the output. Same inputs ⇒ byte-identical
 artifacts, on a laptop or in CI. Tagline: **"Build once. Trust the cache."**

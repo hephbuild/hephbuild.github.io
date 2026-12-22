@@ -7,7 +7,7 @@ Editor validation: `heph tool config-schema > tools/hephconfig.schema.json`, the
 map it to `.hephconfig` files in yaml-language-server (see the CLI reference).
 
 ```yaml title=".hephconfig"
-version: 1.2.3
+version: v1.0.0  # example; look up the latest release tag, see `version` below
 plugins:
   - builtin: buildfile
   - builtin: bash
@@ -17,7 +17,7 @@ plugins:
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `version` | semver string | — | Pins the heph release that runs this workspace, so every machine/CI job resolves the same toolchain. Set it once at the top. |
+| `version` | semver string | — | Pins the heph release that runs this workspace, so every machine/CI job resolves the same toolchain. Set it once at the top. Look up the tag of the latest release at <https://github.com/hephbuild/heph-artifacts-v1/releases/latest> (`tag_name` in <https://api.github.com/repos/hephbuild/heph-artifacts-v1/releases/latest>); never guess it. The literal `latest` is invalid and ignored with a warning. |
 | `versionFlavour` | string | `""` (std) | Which release flavour self-upgrade downloads: `""` for the default stripped "std" build, or `debug` for the unstripped build (symbolicated backtraces). |
 | `plugins` | list of plugin entries | `[]` | Plugins to register. Each entry sets exactly one of `builtin`, `path`, or `url`, plus an optional `options` map. |
 | `homeDir` | path | `.heph` | Where heph keeps its home and cache. Relative = under workspace root; absolute used as written; no `~`/`$VAR` expansion; the root itself or a parent is refused. Directories named `.heph*` are reserved and never walked as source. |

@@ -77,7 +77,7 @@
   .heph-frame { overflow-x: clip; }
 }
 
-/* --- Tablet: gentler 2-up grids instead of the wide 3/4-up --------------- */
+/* --- Tablet: gentler 2-up grids instead of the wide 3-up ----------------- */
 @media (max-width: 996px) {
   .heph-hero-grid { grid-template-columns: 1fr !important; }
   .heph-hero-diagram {
@@ -89,7 +89,7 @@
 }
 
 /* Recompute cell hairlines for the tablet 2-up (the inline borders assume the
-   original 3/4-up column counts). */
+   original column counts). */
 @media (max-width: 996px) and (min-width: 641px) {
   .heph-features-grid > *,
   .heph-footer-cols > * { border-right: none !important; }
@@ -131,12 +131,6 @@
   /* ascii pipeline — scroll the node row sideways */
   .heph-ascii { padding: 32px 20px !important; }
   .heph-ascii-row { overflow-x: auto; justify-content: flex-start !important; }
-
-  /* metrics — 2×2 */
-  .heph-metrics { grid-template-columns: 1fr 1fr !important; }
-  .heph-metrics > * { border-right: none !important; padding: 28px 18px !important; }
-  .heph-metrics > *:nth-child(odd) { border-right: 1px solid var(--hair) !important; }
-  .heph-metrics > *:nth-child(n+3) { border-top: 1px solid var(--hair); }
 
   /* footer — stack the CTA and the link columns */
   .heph-footer-cta {

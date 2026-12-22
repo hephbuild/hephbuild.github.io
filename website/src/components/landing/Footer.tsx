@@ -33,7 +33,6 @@ const COLS: FooterCol[] = [
       { label: 'GitHub', href: GITHUB_URL },
       { label: 'Security', href: `${GITHUB_URL}/security` },
       { label: 'Status', href: `${GITHUB_URL}/actions` },
-      { label: 'License — MIT', href: `${GITHUB_URL}/blob/master/LICENSE` },
     ],
   },
 ];
@@ -138,7 +137,7 @@ export function Footer() {
             fontSize: 13, lineHeight: 1.6, color: 'var(--muted)', margin: '16px 0 0', maxWidth: 240,
           }}
           >
-            Open-source build system & task orchestrator.
+            Build system & task orchestrator.
           </p>
         </div>
         {COLS.map((c, idx) => (
@@ -182,7 +181,7 @@ export function Footer() {
           letterSpacing: '0.04em',
         }}
       >
-        <span>{`© ${new Date().getFullYear()} HEPH · MIT`}</span>
+        <span>{`© ${new Date().getFullYear()} HEPH`}</span>
         <span style={{ color: 'var(--muted)' }}>{GITHUB_LABEL}</span>
       </div>
     </footer>

@@ -8,7 +8,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title={siteConfig.title}
-      description="heph — open-source build system. Build once. Trust the cache."
+      description="heph — build system & task orchestrator. Build once. Trust the cache."
     >
       <Landing />
     </Layout>
