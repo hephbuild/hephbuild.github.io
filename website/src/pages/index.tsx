@@ -8,7 +8,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title={siteConfig.title}
-      description="heph is the runtime for your repo: one way for people, agents and CI to run everything."
+      description="heph is the runtime for your repo: the same commands and the same tools for people, agents and CI."
     >
       <Landing />
     </Layout>

@@ -21,17 +21,9 @@ driver.
 
 ## Enabling it
 
-Not enabled by default. Register the `nix` driver in `.hephconfig` under
-`plugins` with `builtin: nix`, then reference it from a target's `driver`
-field. Requires the `nix` command-line tool with flakes support on the host
+Opt-in: nothing uses Nix until you set `driver = "nix"` on a target. The driver
+ships with heph, so it needs no entry in `.hephconfig`. Requires the `nix` command-line tool with flakes support on the host
 `PATH`.
-
-## Configuration
-
-```yaml title=".hephconfig"
-plugins:
-  - builtin: nix
-```
 
 ## Usage
 

@@ -352,7 +352,7 @@ export const ogPages = imageRendererFactory(
         title: isHome ? TAGLINE : metadata.title,
         description: metadata.description
           || (isHome
-            ? 'One way for people, agents and CI to run everything.'
+            ? 'The same commands and the same tools for people, agents and CI.'
             : undefined),
         coord: isHome ? '//heph' : `//${lastSeg(metadata.permalink) || 'page'}`,
       }),

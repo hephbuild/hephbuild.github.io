@@ -14,8 +14,9 @@ same declared inputs, tools and environment, wherever it runs.
 
 1. **Inputs are hashed before anything runs.** Sources, tool versions,
    environment and target definition all fold into one digest.
-2. **Commands start clean.** Each one runs in its own
-   [sandbox](/docs/concepts/sandbox), without your shell's environment.
+2. **Every run gets the same things.** A command runs in its own
+   [sandbox](/docs/concepts/sandbox) with what the repo declares, not with what
+   your shell happens to have. That lets you repeat a CI run at your desk.
 3. **Results are reused.** The same digest returns the stored output instead of
    running the command again.
 

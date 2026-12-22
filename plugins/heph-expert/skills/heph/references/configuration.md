@@ -47,7 +47,6 @@ plugins:
       patterns: [BUILD, "*.BUILD"]
       skip: [vendor, "third_party/**"]
   - builtin: bash
-  - builtin: nix
   - path: tools/heph-go-plugin.json
     options:
       gotool: "//@heph/bin:go"
@@ -56,7 +55,8 @@ plugins:
 **Built-in vs opt-in.** Some plugins are always available and need no
 registration: `group`, `fs`, `hostbin`, `query`. The exec drivers (`exec`,
 `bash`) are built-in but should be listed under `plugins:` to use them.
-The `nix` driver must also be registered. The `go` plugin is **external** — it
+The `nix` driver is opt-in per target
+(`driver = "nix"`) and needs no entry here. The `go` plugin is **external** — it
 is not compiled into the heph binary and must be loaded via `path:` or `url:`.
 Each plugin page states which.
 

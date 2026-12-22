@@ -68,7 +68,7 @@ sandbox, so reading it by relative path fails.
 ## Sandbox
 
 Every target runs in a **sandbox**: its own directory, holding only its declared
-inputs, with a clean environment.
+inputs, with only the environment it declares.
 
 Why isolate: it keeps the input hash *honest*. If a target could read an
 undeclared file, that file would change the output without changing the hash —
@@ -188,7 +188,8 @@ it runs:
 
 1. **Inputs hashed before anything runs** — sources, tool versions, env, and
    target definition all fold into one digest.
-2. **Commands start clean** — own sandbox, without the caller's environment.
+2. **Every run gets the same things** — own sandbox, with what the repo declares
+   and not what the caller's shell has, so a CI run can be repeated locally.
 3. **Results are reused** — the same digest returns the stored output.
 
 heph does not make a command deterministic: a timestamp or random value differs

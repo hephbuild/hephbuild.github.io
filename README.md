@@ -1,7 +1,7 @@
 # hephbuild.github.io
 
 Marketing site **+** documentation for **heph** — the runtime for
-your repo. Built from the *Blueprint* design system: a light,
+your repo: the same commands and tools for people, agents and CI. Built from the *Blueprint* design system: a light,
 technical, hairline-and-cobalt aesthetic.
 
 ## Layout

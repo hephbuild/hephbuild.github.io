@@ -17,8 +17,8 @@ version: 0.1.2
 
 # heph
 
-heph is the runtime for your repo: one way for people, agents and CI to run
-everything. You define
+heph is the runtime for your repo: the same commands and the same pinned tools
+for people, agents and CI. You define
 **targets**; heph hashes their inputs, runs each action in parallel inside a
 **sandbox**, and caches the output. Same declared inputs ⇒ the stored
 result is reused, on a laptop or in CI.

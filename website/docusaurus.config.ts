@@ -72,7 +72,7 @@ const config: Config = {
         // as an LLM corpus.
         includeBlog: false,
         title: 'heph',
-        description: 'heph is the runtime for your repo: one way for people, agents and CI to run everything.',
+        description: 'heph is the runtime for your repo: the same commands and the same tools for people, agents and CI.',
         // Also emit a per-page .md alongside each route (e.g. /docs/intro.md),
         // so an LLM (or a human) can fetch the raw markdown of any single page.
         generateMarkdownFiles: true,

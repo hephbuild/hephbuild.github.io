@@ -7,7 +7,8 @@ description: The isolated directory a target runs in, why isolation matters, and
 # Sandbox
 
 Every target runs in a **sandbox**: its own directory, holding only its declared
-inputs, with a clean environment. If a target needs a file, declare it.
+inputs, with only the environment it declares. That is what makes a run
+[reproducible](/docs/concepts/reproducibility): if a target needs a file, declare it.
 
 ## Why isolate
 
