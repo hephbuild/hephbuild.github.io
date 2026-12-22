@@ -2,6 +2,8 @@ import { useState } from 'react';
 import Link from '@docusaurus/Link';
 import { Icon } from '@heph/uikit';
 import { RunAnywhere } from './RunAnywhere';
+import { Field } from './Field';
+import { Corners, Rules } from './Blueprint';
 
 const INSTALL_CMD = 'curl -fsSL https://hephbuild.github.io/install.sh | sh';
 
@@ -29,6 +31,8 @@ function InstallBar() {
 export function Hero() {
   return (
     <header className="heph-band heph-hero">
+      <Field />
+      <Rules />
       <div className="heph-in">
         <div className="heph-hero-say">
           <h1>The runtime for your repo.</h1>
@@ -43,7 +47,10 @@ export function Hero() {
             </div>
           </div>
         </div>
-        <RunAnywhere />
+        <div className="heph-panel">
+          <Corners />
+          <RunAnywhere />
+        </div>
         <InstallBar />
       </div>
     </header>

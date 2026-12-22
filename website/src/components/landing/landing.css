@@ -6,6 +6,10 @@
   --field: var(--ac-600);
   --soft: #4b4f58;
   --gutter: max(5vw, 20px);
+  /* Hairlines and crosses. The blue bands swap in white ones. */
+  --rule: rgba(36, 71, 214, 0.16);
+  --x: var(--ac-300);
+  --x-near: var(--field);
   color: var(--ink);
   background: var(--paper);
   font-size: 17px;
@@ -14,7 +18,7 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.heph-band { padding: clamp(48px, 7vw, 96px) var(--gutter); }
+.heph-band { position: relative; isolation: isolate; padding: clamp(48px, 7vw, 96px) var(--gutter); }
 .heph-in { max-width: 1200px; margin: 0 auto; }
 .heph-tint { background: var(--ac-tint); }
 
@@ -35,7 +39,7 @@
 
 /* --- Blue bands ---------------------------------------------------------- */
 .heph-hero,
-.heph-close { background: var(--field); color: #fff; }
+.heph-close { --rule: rgba(255, 255, 255, 0.2); --x-near: #fff; background: var(--field); color: #fff; }
 .heph-hero { padding-top: clamp(36px, 5vw, 64px); }
 .heph-hero :is(a, button):focus-visible,
 .heph-close a:focus-visible { outline-color: #fff; }
@@ -297,3 +301,123 @@
 /* Underline the nav "Source" button label on hover, as the docs navbar does. */
 .heph-nav-source a { text-decoration: none; text-underline-offset: 0.22em; }
 .heph-nav-source a:hover { text-decoration: underline; text-decoration-color: var(--ink); }
+
+/* --- Ambient field and blueprint marks: decoration, never in the way ------ */
+.heph-field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+/* The edges of the measure, drawn a little outside it so headings have air. */
+.heph-rules {
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(max(var(--gutter), 50% - 600px) - clamp(9px, 2vw, 28px));
+  border-inline: 1px solid var(--rule);
+  pointer-events: none;
+}
+.heph-band:not(.heph-hero, .heph-close) { box-shadow: inset 0 1px var(--rule); }
+/* Above the nav, so the crosses on its bottom edge show whole. */
+.heph-hero { z-index: 2; }
+
+/* 11px with 1px arms: the centre pixel sits on the line it marks. */
+.heph-x {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  color: color-mix(in srgb, var(--x), var(--x-near) calc(var(--near, 0) * 100%));
+  background:
+    linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+  rotate: calc(var(--near, 0) * 90deg);
+  scale: calc(1 + var(--near, 0) * 0.55);
+  transition: rotate 0.3s ease-out, scale 0.3s ease-out, color 0.3s;
+  pointer-events: none;
+}
+.heph-x-tl { top: var(--yt, -6px); left: var(--xl, -6px); }
+.heph-x-tr { top: var(--yt, -6px); right: var(--xr, -6px); }
+.heph-x-bl { bottom: var(--yb, -6px); left: var(--xl, -6px); }
+.heph-x-br { bottom: var(--yb, -6px); right: var(--xr, -6px); }
+.heph-rules > .heph-x { --yt: -5px; }
+
+/* The demo panel: its top and bottom edges run on to the edge of the page. */
+.heph-panel { position: relative; margin-top: clamp(28px, 4vw, 48px); }
+.heph-panel .heph-demo { margin-top: 0; }
+.heph-panel::before,
+.heph-panel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1px -100vw auto;
+  height: 1px;
+  background: var(--rule);
+}
+.heph-panel::after { inset: auto -100vw -1px; }
+
+/* The card grid: a hairline down the middle of each gap, a cross where they
+   meet and on every outer corner. Each lattice point is drawn by one card. */
+.heph-cards { background: linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat; }
+.heph-card { --xl: -16px; --xr: -16px; --yt: -16px; --yb: -16px; position: relative; }
+.heph-card:nth-child(odd) { --xl: -6px; }
+.heph-card:nth-child(even) { --xr: -6px; }
+.heph-card:nth-child(-n + 2) { --yt: -6px; }
+.heph-card:nth-last-child(-n + 2) { --yb: -6px; }
+.heph-card:nth-child(odd) > .heph-x-tr,
+.heph-card:not(:nth-last-child(-n + 2)) > :is(.heph-x-bl, .heph-x-br),
+.heph-card:nth-child(odd) > .heph-x-br { display: none; }
+.heph-card:nth-child(n + 3)::before {
+  content: '';
+  position: absolute;
+  inset: -11px calc(var(--xr) + 5px) auto calc(var(--xl) + 5px);
+  height: 1px;
+  background: var(--rule);
+}
+/* Hover: corner brackets close in on the card. */
+.heph-card::after {
+  --b: linear-gradient(var(--field), var(--field)) no-repeat;
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background:
+    var(--b) 0 0 / 12px 1px, var(--b) 0 0 / 1px 12px,
+    var(--b) 100% 0 / 12px 1px, var(--b) 100% 0 / 1px 12px,
+    var(--b) 0 100% / 12px 1px, var(--b) 0 100% / 1px 12px,
+    var(--b) 100% 100% / 12px 1px, var(--b) 100% 100% / 1px 12px;
+  opacity: 0;
+  transition: inset 0.25s ease-out, opacity 0.25s;
+  pointer-events: none;
+}
+.heph-card:hover::after { inset: 10px; opacity: 1; }
+
+/* Footer: a hairline between the link columns, crossed at both ends. */
+.heph-foot { position: relative; isolation: isolate; padding: 0 var(--gutter); }
+.heph-links > div,
+.heph-legal { position: relative; }
+.heph-links > div { --xl: -22px; --yt: -49px; --yb: -46px; }
+.heph-links > div + div::before {
+  content: '';
+  position: absolute;
+  inset: -44px auto -40px -17px;
+  width: 1px;
+  background: var(--rule);
+}
+.heph-legal { --yt: -6px; }
+
+@media (max-width: 960px) {
+  .heph-links > div::before,
+  .heph-links > div > .heph-x { display: none; }
+}
+@media (max-width: 860px) {
+  .heph-cards { background: none; }
+  .heph-card { --xl: -6px; --xr: -6px; }
+  .heph-card:first-child { --yt: -6px; }
+  .heph-card:nth-child(n) { --yb: -16px; }
+  .heph-card:last-child { --yb: -6px; }
+  .heph-card:nth-child(2) { --yt: -16px; }
+  .heph-card:nth-child(n) > .heph-x-tr { display: block; }
+  .heph-card:nth-child(n) > :is(.heph-x-bl, .heph-x-br) { display: none; }
+  .heph-card:last-child > :is(.heph-x-bl, .heph-x-br) { display: block; }
+  .heph-card:nth-child(n + 2)::before { content: ''; position: absolute; inset: -11px -1px auto; height: 1px; background: var(--rule); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heph-x,
+  .heph-card::after { transition: none; }
+  .heph-x { rotate: none; }
+}

@@ -1,5 +1,7 @@
 import Link from '@docusaurus/Link';
 import { Logo } from '@heph/uikit';
+import { Field } from './Field';
+import { Cross, Rules } from './Blueprint';
 import { GITHUB_URL, GITHUB_LABEL } from '../../constants';
 
 interface FooterLink { label: string; href: string; }
@@ -38,6 +40,8 @@ export function Footer() {
   return (
     <footer>
       <div className="heph-band heph-close">
+        <Field />
+        <Rules />
         <div className="heph-in">
           <h2>Run everything one way.</h2>
           <p>
@@ -50,7 +54,8 @@ export function Footer() {
           </div>
         </div>
       </div>
-      <div style={{ padding: '0 var(--gutter)' }}>
+      <div className="heph-foot">
+        <Rules />
         <div className="heph-in heph-links">
           <div>
             <Logo height={24} />
@@ -58,6 +63,8 @@ export function Footer() {
           </div>
           {COLS.map((c) => (
             <div key={c.h}>
+              <Cross at="tl" />
+              <Cross at="bl" />
               <h3>{c.h}</h3>
               <ul>
                 {c.items.map((item) => (
@@ -68,6 +75,8 @@ export function Footer() {
           ))}
         </div>
         <div className="heph-legal">
+          <Cross at="tl" />
+          <Cross at="tr" />
           <span>{`© ${new Date().getFullYear()} heph`}</span>
           <span>{GITHUB_LABEL}</span>
         </div>
