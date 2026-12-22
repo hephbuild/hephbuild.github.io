@@ -1,7 +1,7 @@
 import Link from '@docusaurus/Link';
 import { Logo } from '@heph/uikit';
 import { Field } from './Field';
-import { Cross, Rules } from './Blueprint';
+import { Cross, EdgeCrosses } from './Blueprint';
 import { GITHUB_URL, GITHUB_LABEL } from '../../constants';
 
 interface FooterLink { label: string; href: string; }
@@ -41,7 +41,7 @@ export function Footer() {
     <footer>
       <div className="heph-band heph-close">
         <Field />
-        <Rules />
+        <EdgeCrosses />
         <div className="heph-in">
           <h2>Run everything one way.</h2>
           <p>
@@ -55,7 +55,7 @@ export function Footer() {
         </div>
       </div>
       <div className="heph-foot">
-        <Rules />
+        <EdgeCrosses />
         <div className="heph-in heph-links">
           <div>
             <Logo height={24} />

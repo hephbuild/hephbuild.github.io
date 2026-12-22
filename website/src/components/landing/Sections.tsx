@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import Link from '@docusaurus/Link';
-import { Corners, Rules } from './Blueprint';
+import { Corners, EdgeCrosses } from './Blueprint';
 
 /** Why it matters now, in the words of the launch speech. */
 export function Story() {
   return (
     <section className="heph-band">
-      <Rules />
+      <EdgeCrosses />
       <div className="heph-in heph-split">
         <h2>Your agents will only ever be as good as the checks behind them.</h2>
         <div className="heph-prose">
@@ -66,7 +66,7 @@ const PROMISES: PromiseCard[] = [
 export function Promises() {
   return (
     <section className="heph-band heph-tint">
-      <Rules />
+      <EdgeCrosses />
       <div className="heph-in">
         <h2>One way to run everything, four promises</h2>
         <div className="heph-cards">
@@ -108,7 +108,7 @@ target(
 export function Toolchain() {
   return (
     <section className="heph-band">
-      <Rules />
+      <EdgeCrosses />
       <div className="heph-in heph-split heph-split-code">
         <div>
           <h2>The tools come with the code</h2>
@@ -164,7 +164,7 @@ const MORE: { title: string; body: string }[] = [
 export function More() {
   return (
     <section className="heph-band heph-tint">
-      <Rules />
+      <EdgeCrosses />
       <div className="heph-in">
         <h2>It doesn’t care whether you’d call it a build</h2>
         <div className="heph-more">
@@ -238,7 +238,7 @@ const QUESTIONS: { id: string; q: ReactNode; a: ReactNode }[] = [
 export function Questions() {
   return (
     <section className="heph-band">
-      <Rules />
+      <EdgeCrosses />
       <div className="heph-in">
         <h2>Straight answers</h2>
         <dl className="heph-faq">

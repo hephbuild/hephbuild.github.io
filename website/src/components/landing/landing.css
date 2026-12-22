@@ -305,12 +305,11 @@
 /* --- Ambient field and blueprint marks: decoration, never in the way ------ */
 .heph-field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 
-/* The edges of the measure, drawn a little outside it so headings have air. */
-.heph-rules {
+/* The edges of the measure: only there to place the crosses. */
+.heph-edges {
   position: absolute;
   z-index: -1;
-  inset: 0 calc(max(var(--gutter), 50% - 600px) - clamp(9px, 2vw, 28px));
-  border-inline: 1px solid var(--rule);
+  inset: 0 max(var(--gutter), 50% - 600px);
   pointer-events: none;
 }
 .heph-band:not(.heph-hero, .heph-close) { box-shadow: inset 0 1px var(--rule); }
@@ -335,7 +334,7 @@
 .heph-x-tr { top: var(--yt, -6px); right: var(--xr, -6px); }
 .heph-x-bl { bottom: var(--yb, -6px); left: var(--xl, -6px); }
 .heph-x-br { bottom: var(--yb, -6px); right: var(--xr, -6px); }
-.heph-rules > .heph-x { --yt: -5px; }
+.heph-edges > .heph-x { --yt: -5px; }
 
 /* The demo panel: its top and bottom edges run on to the edge of the page. */
 .heph-panel { position: relative; margin-top: clamp(28px, 4vw, 48px); }

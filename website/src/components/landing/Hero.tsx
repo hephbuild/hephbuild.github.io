@@ -3,7 +3,7 @@ import Link from '@docusaurus/Link';
 import { Icon } from '@heph/uikit';
 import { RunAnywhere } from './RunAnywhere';
 import { Field } from './Field';
-import { Corners, Rules } from './Blueprint';
+import { Corners, EdgeCrosses } from './Blueprint';
 
 const INSTALL_CMD = 'curl -fsSL https://hephbuild.github.io/install.sh | sh';
 
@@ -32,7 +32,7 @@ export function Hero() {
   return (
     <header className="heph-band heph-hero">
       <Field />
-      <Rules />
+      <EdgeCrosses />
       <div className="heph-in">
         <div className="heph-hero-say">
           <h1>The runtime for your repo.</h1>

@@ -21,12 +21,12 @@ export function Corners() {
 }
 
 /**
- * The two hairlines down the edges of the 1200px measure, with a cross where
- * each meets the top of its band. Goes first inside a band.
+ * A cross where each edge of the 1200px measure meets the top of its band.
+ * Goes first inside a band.
  */
-export function Rules() {
+export function EdgeCrosses() {
   return (
-    <span className="heph-rules" aria-hidden="true">
+    <span className="heph-edges" aria-hidden="true">
       <Cross at="tl" />
       <Cross at="tr" />
     </span>
