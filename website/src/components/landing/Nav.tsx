@@ -86,6 +86,7 @@ export function Nav() {
         }}
       >
         <div
+          className="heph-nav-logo"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -125,7 +126,7 @@ export function Nav() {
           <span className="heph-nav-source">
             <Button variant="secondary" size="sm" icon="github" href={GITHUB_URL}>Source</Button>
           </span>
-          <Button variant="primary" size="sm" iconRight="arrow-right" href="/docs">Get started</Button>
+          <Button variant="primary" size="sm" iconRight="arrow-right" href="/docs/getting-started">Get started</Button>
         </Flex>
       </nav>
     </div>

@@ -6,20 +6,37 @@ description: The isolated directory a target runs in, why isolation matters, and
 
 # Sandbox
 
-Every target runs in a **sandbox**: an isolated directory containing only its
-declared inputs. No ambient filesystem access, no implicit dependencies — if a
-target needs a file, it must declare it.
+Every target runs in a **sandbox**: its own directory, holding only its declared
+inputs, with only the environment it declares. That is what makes a run
+[reproducible](/docs/concepts/reproducibility): if a target needs a file, declare it.
 
 ## Why isolate
 
 Isolation is what makes the [input hash](/docs/concepts/caching) honest. If a
 target could read a file it never declared, that file would change its output
 without changing its hash — and the cache would hand back a stale, wrong
-artifact. The sandbox makes undeclared reads impossible: a missing dependency
-fails the build immediately instead of corrupting the cache.
+artifact. In the sandbox, a workspace file you forgot to declare isn't there, so a
+command that looks for it by its relative path fails instead of quietly using it.
 
-This is also what guarantees [reproducibility](/docs/concepts/reproducibility) —
-two machines with the same declared inputs assemble byte-identical sandboxes.
+## Reading files from the host
+
+heph reuses a result until a declared input changes. For a command that reads
+from the host, set `cache = False` so it runs every time and picks up the
+current file:
+
+```python title="BUILD"
+target(
+    name = "config",
+    driver = "bash",
+    run = "cp /etc/app.conf $OUT",
+    out = "app.conf",
+    cache = False,
+)
+```
+
+:::note
+OS-level isolation is on the roadmap.
+:::
 
 ## Assembly mode
 

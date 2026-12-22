@@ -17,7 +17,7 @@ plugins:
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `version` | semver string | — | Pins the heph release that runs this workspace, so every machine/CI job resolves the same toolchain. Set it once at the top. Look up the tag of the latest release at <https://github.com/hephbuild/heph-artifacts-v1/releases/latest> (`tag_name` in <https://api.github.com/repos/hephbuild/heph-artifacts-v1/releases/latest>); never guess it. The literal `latest` is invalid and ignored with a warning. |
+| `version` | semver string | — | Pins the heph release that runs this workspace, so every machine/CI job resolves the same toolchain. Set it once at the top. Look up the tag of the latest release at <https://github.com/hephbuild/heph-artifacts-v1/releases/latest> (`tag_name` in <https://api.github.com/repos/hephbuild/heph-artifacts-v1/releases/latest>). |
 | `versionFlavour` | string | `""` (std) | Which release flavour self-upgrade downloads: `""` for the default stripped "std" build, or `debug` for the unstripped build (symbolicated backtraces). |
 | `plugins` | list of plugin entries | `[]` | Plugins to register. Each entry sets exactly one of `builtin`, `path`, or `url`, plus an optional `options` map. |
 | `homeDir` | path | `.heph` | Where heph keeps its home and cache. Relative = under workspace root; absolute used as written; no `~`/`$VAR` expansion; the root itself or a parent is refused. Directories named `.heph*` are reserved and never walked as source. |
@@ -47,7 +47,6 @@ plugins:
       patterns: [BUILD, "*.BUILD"]
       skip: [vendor, "third_party/**"]
   - builtin: bash
-  - builtin: nix
   - path: tools/heph-go-plugin.json
     options:
       gotool: "//@heph/bin:go"
@@ -56,7 +55,8 @@ plugins:
 **Built-in vs opt-in.** Some plugins are always available and need no
 registration: `group`, `fs`, `hostbin`, `query`. The exec drivers (`exec`,
 `bash`) are built-in but should be listed under `plugins:` to use them.
-The `nix` driver must also be registered. The `go` plugin is **external** — it
+The `nix` driver is opt-in per target,
+with `driver = "nix"`. The `go` plugin is **external** — it
 is not compiled into the heph binary and must be loaded via `path:` or `url:`.
 Each plugin page states which.
 

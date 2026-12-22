@@ -17,7 +17,7 @@ output — mutable, and never hashed.
 > warm, cold, or absent. Losing one is always a slowdown, never a wrong
 > answer.
 
-heph gives every other part of a target's inputs and outputs the hermetic
+heph gives every other part of a target's inputs and outputs the same
 treatment: declared in, declared out, sandbox thrown away. A scratch is the
 deliberate exception, for a tool that already maintains its own
 content-addressed cache — a compiler cache, a package download cache, a

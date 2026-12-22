@@ -1,26 +1,45 @@
 ---
 sidebar_position: 2
 title: Reproducibility
-description: What byte-identical outputs guarantee, and how heph gets there.
+description: How heph makes results repeatable, and how to write commands that stay that way.
 ---
 
 # Reproducibility
 
-heph's central promise is **byte-identical outputs**: the same inputs produce
-the same artifact, on every machine, every time. This is what makes the cache
-trustworthy — a cache hit is provably the artifact you would have built.
+A target is **reproducible** when running it again with the same inputs gives the
+same result. heph helps by controlling what goes in: it gives each command the
+same declared inputs, tools and environment, wherever it runs.
 
-## How it's enforced
+## What heph does
 
 1. **Inputs are hashed before anything runs.** Sources, tool versions,
-   environment and rule definition all fold into one digest.
-2. **Actions run hermetically.** A sandbox exposes only the declared inputs.
-3. **Outputs are content-addressed.** The digest of the inputs is the key; the
-   bytes of the output are the value.
+   environment and target definition all fold into one digest.
+2. **Every run gets the same things.** A command runs in its own
+   [sandbox](/docs/concepts/sandbox) with the tools and settings the repo
+   declares. That lets you repeat a CI run at your desk.
+3. **Results are reused.** The same digest returns the stored output instead of
+   running the command again.
 
-:::warning
-Non-hermetic targets opt out of caching guarantees. Use them sparingly.
-:::
+## Keeping commands repeatable
+
+heph keeps the inputs the same. To get the same output too:
+
+- Declare everything a command reads, so heph runs it again when any of it
+  changes.
+- Pin your tools, for example with [Nix](/docs/plugins/nix).
+- Keep timestamps and random values out of outputs.
+
+Set `cache = False` on a target that should run every time:
+
+```python title="BUILD"
+target(
+    name = "stamp",
+    driver = "bash",
+    run = "date > $OUT",
+    out = "stamp.txt",
+    cache = False,
+)
+```
 
 ## Path names must be UTF-8
 

@@ -37,8 +37,8 @@ A good heph CI run rests on three guarantees, plus cache reuse:
    heph run test //... -e //vendor/...  # run everything labelled "test"
    ```
 
-**Warm cache.** Pin `version:` in `.hephconfig` so every CI job resolves the
-same toolchain byte-for-byte. Persist/restore heph's cache directory between
+**Warm cache.** Pin `version:` in `.hephconfig` so every CI job runs the
+same heph release. Persist/restore heph's cache directory between
 runs (its home/cache location follows `homeDir`; the local cache lives under
 `.heph/cache`) using your CI's cache action keyed on the lockfiles/inputs.
 Enable remote cache on targets (`cache = {remote: True}`) where the runners can

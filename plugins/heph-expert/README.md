@@ -1,8 +1,8 @@
 # heph-expert
 
 A Claude Code plugin that makes Claude an expert on the
-[heph](https://hephbuild.github.io/) build system — a content-addressed build
-system and task orchestrator ("Build once. Trust the cache.").
+[heph](https://hephbuild.github.io/), the runtime for your repo: the same
+commands and the same tools for people, agents and CI.
 
 ## What's inside
 

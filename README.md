@@ -1,7 +1,7 @@
 # hephbuild.github.io
 
-Marketing site **+** documentation for **heph** — a build system &
-task orchestrator. Built from the *Blueprint* design system: a light,
+Marketing site **+** documentation for **heph** — the runtime for
+your repo: the same commands and tools for people, agents and CI. Built from the *Blueprint* design system: a light,
 technical, hairline-and-cobalt aesthetic.
 
 ## Layout
@@ -70,7 +70,7 @@ npm run build          # uikit + website
 
 This repo also serves a [Claude Code](https://claude.com/claude-code) plugin
 marketplace. `.claude-plugin/marketplace.json` lists **`heph-expert`** — a
-skill + agent + commands that make Claude an expert on the heph build system —
+skill + agent + commands that make Claude an expert on heph —
 via a relative `./plugins/heph-expert` source.
 
 ```bash
