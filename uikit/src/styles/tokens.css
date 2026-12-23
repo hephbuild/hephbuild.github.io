@@ -1,6 +1,6 @@
 /* ============================================================================
    heph — Design Tokens : Color & Type
-   Unified "Blueprint" system — minimal, light-first, a single cobalt accent.
+   Unified "Blueprint" system — minimal, light and dark, a single cobalt accent.
    Ported verbatim from the design bundle (colors_and_type.css) plus the
    website-local additions that the marketing surface relies on.
    Owned by @heph/uikit — every surface inherits the brand by importing this.
@@ -121,6 +121,54 @@
   --dur-fast: 120ms; --dur-med: 200ms; --dur-slow: 360ms;
 
   color-scheme: light;
+}
+
+/* ======================================================================== */
+/* SEMANTIC TOKENS — dark "Blueprint"                                        */
+/* ------------------------------------------------------------------------ */
+/* Switched by `data-theme="dark"` on <html>. Only the semantic layer moves; */
+/* the raw ramps stay put, except the one tint that is used as a surface.    */
+/* The accent steps up to ac-400 so that it stays legible as text.           */
+/* ======================================================================== */
+[data-theme='dark'] {
+  --ac-tint: #161b2c;
+
+  --paper: #111317;
+  --bg-0: #111317;
+  --bg-1: #15181d;
+  --bg-2: #15181d;
+  --bg-3: #1a1d23;
+  --bg-4: #20242b;
+  --bg-inset: #0a0b0e;
+  --grid: #1a1d23;
+
+  --hair: #252930;
+  --hair-2: #343943;
+  --hair-strong: #3b414c;
+  --border-strong: #5b616d;
+
+  --ink: #ecedf0;  --ink-2: #c4c6cc;  --muted: #9a9ea8;  --faint: #7f838d;
+
+  --accent: var(--ac-400);
+  --accent-hover: var(--ac-300);
+  --accent-press: var(--ac-500);
+  --accent-fg: var(--paper);
+  --ac: var(--ac-400);
+  --ac-soft: rgba(90, 125, 255, 0.14);
+  --ac-line: rgba(90, 125, 255, 0.40);
+
+  --success: var(--verify-400); --success-quiet: rgba(43, 189, 132, 0.11);
+  --warning: #e0ad3a;           --warning-quiet: rgba(224, 173, 58, 0.11);
+  --danger: #f0777c;            --danger-quiet: rgba(240, 119, 124, 0.11);
+  --info: var(--ac-400);
+
+  --focus-ring: rgba(90, 125, 255, 0.40);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.55);
+
+  color-scheme: dark;
 }
 
 /* ======================================================================== */
