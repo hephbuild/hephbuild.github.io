@@ -112,17 +112,18 @@ const config: Config = {
   ],
 
   themeConfig: {
-    // The brand is a single light "Blueprint" language — no dark mode toggle.
+    // Follows the system until the reader picks a theme. The dark palette is in
+    // @heph/uikit's tokens.css.
     colorMode: {
       defaultMode: 'light',
-      disableSwitch: true,
-      respectPrefersColorScheme: false,
+      respectPrefersColorScheme: true,
     },
     navbar: {
       title: 'heph',
       logo: {
         alt: 'heph',
         src: 'img/logo.svg',
+        srcDark: 'img/logo-dark.svg',
       },
       items: [
         { to: '/docs', label: 'Docs', position: 'left' },

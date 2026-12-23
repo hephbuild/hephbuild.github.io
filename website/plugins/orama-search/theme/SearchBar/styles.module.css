@@ -139,7 +139,7 @@
 
 /* The semantic half's state is secondary to how the shown results were ranked. */
 .pending {
-  color: var(--steel-300);
+  color: var(--border-strong);
 }
 
 .keys {

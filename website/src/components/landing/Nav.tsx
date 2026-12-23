@@ -1,4 +1,5 @@
 import Link from '@docusaurus/Link';
+import ColorModeToggle from '@theme/Navbar/ColorModeToggle';
 import {
   Logo, Button, Flex,
 } from '@heph/uikit';
@@ -122,7 +123,8 @@ export function Nav() {
             </Link>
           ))}
         </div>
-        <Flex className="heph-nav-actions" align="center" gap={16} style={{ marginLeft: 'auto', paddingRight: 18 }}>
+        <div className="heph-nav-theme"><ColorModeToggle /></div>
+        <Flex className="heph-nav-actions" align="center" gap={16} style={{ marginLeft: 16, paddingRight: 18 }}>
           <span className="heph-nav-source">
             <Button variant="secondary" size="sm" icon="github" href={GITHUB_URL}>Source</Button>
           </span>

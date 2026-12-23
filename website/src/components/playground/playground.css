@@ -247,6 +247,11 @@
   background: transparent;
 }
 
+/* Outside the terminal the error sits on paper, which is dark here too. */
+[data-theme='dark'] .pg > .pg-error {
+  color: var(--danger);
+}
+
 .pg-offline {
   margin: 10px 0 0;
   padding: 8px 10px;
