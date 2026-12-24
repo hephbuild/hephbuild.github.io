@@ -84,7 +84,9 @@ Without the plugin, a cloud cache stops the commands that would use it. `heph
 tool plugins` lists each configured plugin and the schemes it serves.
 
 The credential is acquired only when a target misses locally and looks in the
-remote cache. If it can't be acquired, the cache is off for that run and the
+remote cache, or when a cold
+[scratch cache](/docs/concepts/scratch#caches-that-need-a-credential) is
+restored from it. If it can't be acquired, the cache is off for that run and the
 build goes on without it.
 
 ### A cache that writes needs a credential
