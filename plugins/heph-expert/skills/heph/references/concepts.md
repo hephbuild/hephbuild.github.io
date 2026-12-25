@@ -173,6 +173,11 @@ starts unexpectedly cold. `.hephconfig`'s `scratch.scope` /
 automatically); `heph tool gc --scratch-max-size` / `--scratch-max-age-days`
 sweeps by size and age.
 
+`push` uploads to every writable remote cache. A failed upload doesn't stop the
+others: `push` exits 1 and names each cache that didn't get the snapshot. After a
+partial or interrupted push, the next `push` publishes to every cache again, even
+with unchanged contents.
+
 A mounted scratch (`path` set) must not sit under a broad output glob in the
 same package — `out = "**/*"` beside a mount fails at pack time, naming the
 mount. The env-var-only form (no `path`) has no such hazard.

@@ -132,6 +132,11 @@ heph tool scratch push --all --producer "$CI_RUN_ID"   # publish every remote = 
 heph tool scratch pull --all                            # warm a machine ahead of time
 ```
 
+`push` uploads to every writable remote cache. If one upload fails, the others
+still go ahead; `push` then exits 1 and names each cache that didn't get the
+snapshot, and why. After a partial or interrupted push, run `push` again: it
+publishes to every cache, even if the contents haven't changed.
+
 Which lineage a run reads and writes is controlled by `scratch.scope` in
 `.hephconfig` — see
 [`scratch` — branch-lineage policy](/docs/reference/configuration#scratch--branch-lineage-policy).
