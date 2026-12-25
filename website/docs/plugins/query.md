@@ -217,6 +217,45 @@ target(
 )
 ```
 
+### Targets that depend back on the query
+
+A query can match a target that itself depends on the target holding the query.
+Taking it would create a dependency cycle, so when heph meets the cycle while
+resolving the query, it leaves the target out and prints a warning.
+
+```python title="tools/BUILD"
+target(
+    name = "dep",
+    driver = "bash",
+    deps = [query("tree_output(inner)")],
+    run = "cat $SRC > $OUT",
+    out = "dep.txt",
+)
+```
+
+```python title="inner/BUILD"
+target(
+    name = "c",
+    driver = "bash",
+    deps = ["//tools:dep"],     # leads back to the query
+    codegen = "copy",
+    run = "cat $SRC > $OUT",
+    out = "c.txt",
+)
+```
+
+```text
+//tools:dep: query `tree_output(inner)` skips //inner:c, which would create a dependency cycle: //tools:dep → //inner:c → //tools:dep. If unintended, break the cycle; to silence this, exclude the target in the query
+```
+
+- **You need the target:** break the cycle, by removing one of the dependencies
+  the warning lists.
+- **You don't:** exclude it, and the warning goes away:
+  `query("tree_output(inner) && !//inner:c")`.
+
+A query that skips several targets prints one warning naming them, with the
+first cycle.
+
 ## `@heph/query` addresses
 
 Under the hood, `query()` and `-e` both produce `@heph/query` addresses. The

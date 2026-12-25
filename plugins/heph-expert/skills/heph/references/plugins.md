@@ -179,6 +179,10 @@ logic. Returns a `group` target.
 //@heph/query:cmd@package_prefix=cmd,exclude_provider=go
 //@heph/query:fast-tests@package_prefix=tests,label=fast
 ```
+A match that depends back on the target holding the query is left out when heph
+meets the cycle resolving the query, with a warning: ``query `…` skips //x:y,
+which would create a dependency cycle``. Break the cycle if the target is
+needed, else exclude it (`… && !//x:y`) to silence the warning.
 
 ### Archive (`archive.extract` / `archive.create`)
 - **`archive.extract`:** `src` = a target with exactly one output file (the
