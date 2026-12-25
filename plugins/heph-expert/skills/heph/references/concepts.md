@@ -173,6 +173,11 @@ starts unexpectedly cold. `.hephconfig`'s `scratch.scope` /
 automatically); `heph tool gc --scratch-max-size` / `--scratch-max-age-days`
 sweeps by size and age.
 
+`push` uploads to every writable remote cache. A failed upload doesn't stop the
+others: `push` exits 1 and names each cache that didn't get the snapshot. After a
+partial or interrupted push, the next `push` publishes to every cache again, even
+with unchanged contents.
+
 `push`, `pull` and `head` acquire a remote cache's `credential:` themselves; a
 build acquires it for a cold `remote = True` scratch even when the target uses
 no remote cache (`cache = False`, `--force`), and starts cold if that fails.
