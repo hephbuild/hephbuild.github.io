@@ -26,11 +26,17 @@ runs:
         restore-prefixes-first-match: nix-${{ runner.os }}-
         gc-max-store-size-linux: 1G
 
-    # Runs before devenv exists, so it can't use the devenv shell yet. devenv
-    # itself is fetched from devenv.cachix.org (substituter above), no compile.
+    # Runs before devenv exists, so it can't use the devenv shell yet. Installs
+    # from the upstream nixpkgs that devenv.lock pins, which has a prebuilt
+    # devenv. `nixpkgs#devenv` follows the nixpkgs-unstable channel instead, and
+    # compiles devenv from source (or fails to) whenever the channel has no
+    # build of it.
     - name: Install devenv.sh
       shell: bash
-      run: nix profile add nixpkgs#devenv
+      run: |
+        ref=$(jq -er '.nodes[.nodes[.nodes.root.inputs.nixpkgs].inputs["nixpkgs-src"]].locked
+          | "github:\(.owner)/\(.repo)/\(.rev)?narHash=\(.narHash | @uri)"' devenv.lock)
+        nix profile add "$ref#devenv"
 
     # Cache the npm download cache so `npm ci` installs offline.
     - name: Cache npm
