@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin.json",
   "name": "heph-expert",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": "Expert assistance for heph, the runtime for your repo: author BUILD files, debug caching and sandbox issues, wire up CI, and explain the target graph.",
   "author": {
     "name": "hephbuild"

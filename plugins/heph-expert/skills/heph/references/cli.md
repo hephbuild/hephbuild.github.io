@@ -151,7 +151,7 @@ clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
 | Subcommand | Does | Exit |
 |---|---|---|
 | `heph session list [--all] [--json]` | One row per session of this workspace (`--all`: every workspace), live first: ID, WORKTREE, COMMAND, STATE, EXIT, PROGRESS, NOW. | 0 |
-| `heph session show <id> [--json]` | The progress view printed once, then "Stuck on": lock waits naming the holding session, resource waits, targets running over 30s, and a `Next:` command. | 0 |
+| `heph session show <id> [--json]` | The progress view printed once, then "Stuck on": lock waits naming the holding session, resource waits, waits for a remote cache's credential, targets running over 30s, and a `Next:` command. | 0 |
 | `heph session attach <id>` | Follow the session live, always on the dashboard (no line view, Esc does not leave it, `-D` not accepted; a `gc` session, which has no dashboard, shows its line); `q`/Ctrl-C detaches without cancelling it. After the session ends the view holds with an ended notice (how, and how long ago) until `q`/Ctrl-C. Line form without a terminal, which exits at the end. | the session's end (0, 1 or 130), on quit after the end; 0 on detach |
 | `heph session inflight <id> [--json]` | Ask a running session for its in-flight report (open work); waits 5s. | 0 |
 
@@ -159,7 +159,8 @@ clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
   last 4–5 characters or the pid — ids start with the start time.
 - The line backend prints `heph: session <id> (heph session attach <id>)` on
   stderr at start.
-- STATE: `running`, `waiting` (every open target on a lock/resource wait),
+- STATE: `running`, `waiting` (every open target on a lock, resource or
+  cache-credential wait),
   `quiet` (no event past `--stall-notice`, 60s when off — not a verdict),
   `ok`/`failed`, `lost` (died without recording its end), `unknown` (newer
   format).
@@ -168,7 +169,8 @@ clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
   other recorded code (an older heph's) mirrors as 1 and is named on stderr
   (`heph: session <id> exited N; exiting 1`).
 - Agents: read `list --json` / `show --json`. Use `blocked_on` and `progress`,
-  not `now` (human text); `last_event_unix_ms` is the stable "gone silent"
+  not `now` (human text); `blocked_on[].kind` is `lock`, `admission` or
+  `credential` (waiting for a remote cache's credential); `last_event_unix_ms` is the stable "gone silent"
   signal. `show --json` has `next: {kind, command, argv, cwd, reason}` — run
   `argv` in `cwd`; `command` is display text.
 - A run waiting on another run's lock names it: `held by session <id> (pid N)`.
