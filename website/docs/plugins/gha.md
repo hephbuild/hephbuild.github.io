@@ -10,8 +10,9 @@ The `gha` hook observes the engine's build-event stream and surfaces build
 progress in GitHub Actions:
 
 - **Live PR comment** — a sticky comment on the current pull request is created
-  at job start and patched on a timer. It shows targets matched, built, cached,
-  and failed, plus any targets running longer than 10 seconds. One comment per
+  at job start and patched on a timer. It shows how many targets are done,
+  cached, executed, and failed, plus any targets running longer than 30 seconds.
+  See [What the comment looks like](#what-the-comment-looks-like). One comment per
   CI job; a job's multiple heph steps each get their own collapsible section, so
   earlier steps' results are preserved as later steps update. A new failing
   target patches the comment immediately instead of waiting for the next timer
@@ -126,25 +127,52 @@ plugins:
 
 While the build runs the comment shows live progress:
 
-```markdown
-## ⏳ heph: run //...
+````markdown
+## ⏳ heph run `//...` · 6m12s
 
-**Targets:** 12 / ~40 &nbsp;•&nbsp; **built:** 3 &nbsp;•&nbsp; **cached:** 9 &nbsp;•&nbsp; **failed:** 0
+**8,412 / 20,140** done · 7,901 cached · 511 executed · **0 failed**
+`████████░░░░░░░░░░░░` 41% · updated 14:02:10Z
+<sub>↑ cache uploads `█░░░░░░░░░` 1,203 / 6,998</sub>
 
-<details><summary>🐢 Slow targets (1)</summary>
+1 target waiting for resources:
 
-| target | phase | running for |
+- ⧗ `//services/api:test` waits for cpu 4 (2 free, 41s)
+
+<details><summary>Running longest (1 of 1 over 30s)</summary>
+
+| target | phase | for |
 | --- | --- | --- |
-| `//heavy:compile` | execute | 23s |
+| `//heavy:compile` | execute | 1m12s |
 
 </details>
-```
+
+<details><summary>Scratch contention (1 cache, 41s waited)</summary>
+
+| cache | targets waiting | total wait |
+|---|--:|--:|
+| `//build:gocache` | 1 | 41s |
+
+</details>
+````
 
 The heading emoji reflects the current state: ⏳ while the command is running,
 ✅ once the command finishes without error, ❌ if any target failed.
 
-A total shown as `~40` means the matcher hasn't resolved all targets yet; the
-tilde drops once resolution is complete.
+Each part answers a different question:
+
+| Part | What it tells you |
+|------|-------------------|
+| Counts | Matched targets done out of the total. A total shown as `~20,140` means the matcher hasn't resolved all targets yet; the tilde drops once resolution is complete. |
+| Progress bar | Percentage done, and when the comment was last refreshed (UTC). |
+| Cache uploads | Uploads to the [remote cache](/docs/guides/remote-cache) finished out of those queued so far. Shown only while some are pending. The bar can move back as more targets finish and queue uploads. |
+| Waiting on the result lock | Targets blocked because another heph process holds their lock, with its process ID when known. |
+| Waiting for resources | Targets that can't start until enough of a [resource pool](/docs/concepts/resources) is free. |
+| Running longest | The targets that have been running for over 30 seconds, longest first. |
+| Scratch contention | Time targets spent waiting for a [scratch](/docs/concepts/scratch) that was in use. Collapsed, with the totals in its title. The step summary has it too. |
+
+Parts with nothing to report are left out. When the command finishes, the last
+update keeps the counts, failures, and scratch contention, and drops everything
+that describes work in progress.
 
 When failures occur, the comment lists the targets that failed on their own (the
 first few, then a count of the rest), each with

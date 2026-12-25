@@ -91,6 +91,10 @@ caches:
 - Such a cache with `write: true` (the default) and no `credential:` is refused
   before any target runs. Name a credential, or set `write: false` (enough for a
   public bucket). An `https://` cache may write without one.
+- Lookups wait for the credential with no time limit (`⧗ //auth:cache cache
+  credential, 3 targets waiting 8s`). Targets the credential itself needs skip
+  the remote cache, as can targets a provider needs built while heph works out
+  what the credential needs.
 - GCS: `heph.gcp.access_token(tools = "//@heph/bin:gcloud")` with
   `present = heph.gcp.token_env()`. On GitHub Actions,
   `google-github-actions/auth` is enough; no `gcloud auth login` step.

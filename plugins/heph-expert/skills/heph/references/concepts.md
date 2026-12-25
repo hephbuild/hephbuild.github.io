@@ -178,6 +178,14 @@ others: `push` exits 1 and names each cache that didn't get the snapshot. After 
 partial or interrupted push, the next `push` publishes to every cache again, even
 with unchanged contents.
 
+`push`, `pull` and `head` acquire a remote cache's `credential:` themselves; a
+build acquires it for a cold `remote = True` scratch even when the target uses
+no remote cache (`cache = False`, `--force`), and starts cold if that fails.
+When a credential fails: `push` uploads to the other writable caches, then exits
+1; `pull` reports `failed` if no other cache has a snapshot but exits 0 (check
+`outcome` with `--json`); `head` lists the cache as `not consulted`
+(`caches_off` with `--json`).
+
 A mounted scratch (`path` set) must not sit under a broad output glob in the
 same package — `out = "**/*"` beside a mount fails at pack time, naming the
 mount. The env-var-only form (no `path`) has no such hazard.

@@ -84,8 +84,32 @@ Without the plugin, a cloud cache stops the commands that would use it. `heph
 tool plugins` lists each configured plugin and the schemes it serves.
 
 The credential is acquired only when a target misses locally and looks in the
-remote cache. If it can't be acquired, the cache is off for that run and the
+remote cache, or when a cold
+[scratch cache](/docs/concepts/scratch#caches-that-need-a-credential) is
+restored from it. If it can't be acquired, the cache is off for that run and the
 build goes on without it.
+
+### Waiting for the credential
+
+Targets that look in the cache before its credential is ready wait for it, with
+no time limit, rather than rebuild what the cache may already hold. When nothing
+else is running and the wait passes 5 seconds, the progress output names the
+credential:
+
+```text
+⧗ //auth:cache cache credential, 3 targets waiting 8s
+```
+
+[`heph session show`](/docs/guides/sessions) lists the waiting targets from
+another terminal.
+
+A few targets don't wait. They skip the remote cache and use the local cache or
+build locally:
+
+- Targets the credential itself needs, such as a tool one of its sources runs.
+- Targets a provider needs built while heph is still working out what the
+  credential needs. Waiting there could hang the build. If another heph run is
+  holding up one of those targets, the other waiting targets stop waiting too.
 
 ### A cache that writes needs a credential
 

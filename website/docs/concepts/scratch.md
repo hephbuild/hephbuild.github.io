@@ -144,6 +144,26 @@ By default every run shares one lineage; scope it per branch so work on one
 branch doesn't overwrite another's cache, and a fresh branch starts from its
 base instead of from nothing.
 
+### Caches that need a credential
+
+When a remote cache names a [credential](/docs/guides/remote-cache#setting-up-a-cloud-cache),
+a build acquires it to restore a cold `remote = True` scratch, even for a
+target that doesn't use the remote cache itself (`cache = False`, `--force`).
+If that fails, the scratch starts cold and the build goes on.
+
+`heph tool scratch push`, `pull` and `head` acquire the credential themselves.
+When they can't, they name the cache, the credential, what went wrong and,
+when signing in would help, the command to run:
+
+| Command | When a cache's credential fails | Exit code |
+|---|---|---|
+| `push` | Uploads to the other writable caches, then reports the scratch as failed. The next `push` tries every cache again. Contents that haven't changed since the last `push` are skipped without an error. | 1 |
+| `pull` | Uses a snapshot from another cache if there is one, otherwise reports the scratch as `failed`. | 0 |
+| `head` | Lists the cache as `not consulted`, or under `caches_off` with `--json`. | 0 |
+
+`pull` exits 0 because the next build only starts cold. In a script, check each
+row's `outcome` from `heph tool scratch pull --all --json`.
+
 ## Inspecting and reclaiming
 
 ```bash title="terminal"
