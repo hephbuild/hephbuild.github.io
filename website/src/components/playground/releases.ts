@@ -31,6 +31,7 @@ export interface PluginAsset {
 interface GhRelease {
   tag_name: string;
   draft: boolean;
+  published_at: string | null;
   assets: { name: string; size: number }[];
 }
 
@@ -70,6 +71,9 @@ async function gh<T>(path: string, signal?: AbortSignal): Promise<T> {
  * Recent releases that ship a linux/arm64 binary, newest first, with the
  * release GitHub marks as latest always included. The releases API answers
  * CORS requests directly; only the asset downloads need the proxy.
+ *
+ * Sorted here: every release has the same `created_at` (they all tag one
+ * commit), so GitHub falls back to the tag name, which puts build.98 first.
  */
 export async function listReleases(signal?: AbortSignal): Promise<Release[]> {
   const [recent, latest] = await Promise.all([
@@ -79,6 +83,7 @@ export async function listReleases(signal?: AbortSignal): Promise<Release[]> {
   const all = recent.some((r) => r.tag_name === latest.tag_name) ? recent : [latest, ...recent];
   return all
     .filter((r) => !r.draft && r.assets.some((a) => a.name === BINARY_ASSET))
+    .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))
     .map((r) => toRelease(r, latest.tag_name));
 }
 

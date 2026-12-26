@@ -247,7 +247,7 @@ const CODEGEN: Example = {
     },
     {
       label: 'Keep it out of git',
-      run: 'heph tool gen-gitignore && cat .gitignore',
+      run: 'heph tool codegen gitignore && cat .gitignore',
       expect: '.gitignore lists every generated file, with the target that makes it.',
     },
     {
@@ -444,7 +444,7 @@ const RELEASE: Example = {
     {
       label: 'Package the outputs',
       run: 'heph run //:dist --list-out',
-      expect: 'The binary and its usage text, re-exported under dist/.',
+      expect: '`dist` groups the binary, its usage text and VERSION: one target to depend on.',
     },
     {
       label: 'Deploy',
@@ -496,9 +496,7 @@ $OUT_BIN --help > $OUT_DOC
 target(
     name = "dist",
     driver = "group",
-    deps = [":build"],
-    strip_prefix = "build",
-    prefix = "dist",
+    deps = [":build", file("VERSION")],
 )
 
 target(
@@ -507,7 +505,7 @@ target(
     approval = True,
     cache = False,
     deps = {"dist": ":dist"},
-    run = 'sleep 1 && echo "Deployed hello \${read://:version}:" > $OUT; basename -a $SRC_DIST | sed "s|^|  dist/|" >> $OUT',
+    run = 'sleep 1 && echo "Deployed hello \${read://:version}:" > $OUT; basename -a $SRC_DIST | sed "s|^|  |" >> $OUT',
     out = "deploy.log",
 )
 `,
