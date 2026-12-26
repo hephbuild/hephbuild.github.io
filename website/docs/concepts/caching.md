@@ -74,7 +74,29 @@ compressed artifact counts its compressed size.
 A cache written by an older heph stays readable locally, so upgrading keeps
 the local cache warm. The remote cache is not: entries an older heph uploaded
 are not read, and the first builds after the upgrade repopulate it. Older and
-newer heph versions can share one cache directory or bucket.
+newer heph versions can share one bucket. Upgrade every heph that shares a cache
+directory together: see [Several runs at once](#several-runs-at-once).
+:::
+
+## Several runs at once
+
+Several heph processes can use one cache directory at the same time. Each target
+is built by one of them at a time; the others wait for that build, and their
+progress output [names the run they wait on](/docs/guides/sessions#who-is-holding-the-lock).
+
+Rebuilding a target, with `--force` for example, doesn't wait for the runs that
+are using its previous output. Each run keeps the output it started with. If
+that output is deleted before the run is done with it, the run fails instead of
+switching to another one:
+
+```text
+//app:bin: its cached output (revision …) changed or was removed by another heph process while this build was using it; re-run
+```
+
+:::warning
+Upgrade every heph that shares a cache directory together. Beside an older
+version, runs can still wait on each other forever, or fail because an output
+they need is gone.
 :::
 
 ## Remote shared cache
@@ -138,6 +160,23 @@ that's no longer reachable (removed targets, orphaned entries):
 heph tool gc
 ```
 
+### Replaced outputs
+
+Rebuilding a target whose inputs haven't changed, with `--force` for example,
+replaces its cached output. heph deletes the replaced one at the end of that
+run, unless another heph is running on the same cache directory. `heph tool gc`
+deletes the ones left behind.
+
+While another heph is running, `gc` deletes only those of cache entries last
+rebuilt over a day ago. A server started with `heph run` counts as running until
+it exits. The summary says how many it freed, and whether it left some:
+
+```text
+3 replaced outputs, 2.0 GiB freed (more left in 1 cache entry: in use, or replaced under a day ago while another heph runs)
+```
+
+To free the rest, run `heph tool gc` again once the other heph has ended.
+
 ### The cache database
 
 Removing entries leaves free space inside the cache database, `cache.db` under
@@ -189,6 +228,11 @@ heph tool clean all //...             # clear the entire local cache
 The selection is required — a bare `heph tool clean` prints help instead of
 wiping the cache. `all` selects a package without naming a label, the same way
 it does for [`query`](/docs/plugins/query).
+
+`clean` waits for runs that are using an entry before deleting it. When an entry
+can't be deleted, `clean` still deletes the others, then exits with code 1. An
+entry written by a newer heph version is one such case: clean it with that
+version.
 
 :::tip
 Reaching for `clean` regularly on a target that hasn't changed is usually a

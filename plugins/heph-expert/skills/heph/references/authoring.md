@@ -272,6 +272,9 @@ the most common "why did/didn't it rebuild" gotcha:
 | `hash_deps` | yes | no | Inputs that must invalidate the cache but the command never reads. |
 | `runtime_deps` | no | yes (run only) | Things needed to *run* an output, not build it — changing them is still a cache hit. |
 
+A dependency loop fails with `cyclic dependency detected: //a:x → //a:y → //a:x`,
+through any of the three kinds or a credential the target uses. Remove an edge.
+
 `deps` (and `out`) accept either a **list** (lands in the default group, exposed
 as `$SRC` / `$OUT`) or a **dict** (named groups, exposed as `$SRC_<GROUP>` /
 `$OUT_<GROUP>`). `$LIST_SRC` / `$LIST_SRC_<GROUP>` is a file listing every path
