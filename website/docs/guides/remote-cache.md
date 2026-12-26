@@ -412,6 +412,15 @@ Every machine builds its own copy and caches it locally. Targets that depend
 on it get a local hit on the same machine; other machines build their own copy
 on first use.
 
+## Keeping the bucket small
+
+heph never deletes anything from a remote cache, so the bucket grows until you
+expire old objects. Set a lifecycle rule on it that deletes objects by age. This
+is safe: an object that is gone is a cache miss, and the target is built again.
+
+Targets whose output differs from build to build with the same inputs fill the
+bucket faster, because every version uploaded stays there.
+
 ## In CI
 
 A typical CI setup: grant write access to CI runners and read access

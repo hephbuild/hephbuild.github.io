@@ -127,6 +127,19 @@ hourly, sooner when free space is large, a few seconds per run). A cache from
 an older heph version only does so once converted: the first `heph tool gc`
 rewrites the whole database (minutes on a large one; other heph processes'
 cache writes wait), and skips it when the disk lacks room for the copy.
+`gc` also deletes outputs a rebuild (e.g. `--force`) replaced; while another heph
+runs on the cache directory (a `heph run` server included), only those of entries
+last rebuilt over a day ago. Re-run it once that heph has ended to free the rest.
+
+**Several runs at once:** processes can share one cache directory. One target is
+built by one process at a time; a rebuild never waits for runs using the previous
+output, and each run keeps the output it started with. If that is deleted
+meanwhile the run fails with `changed or was removed by another heph process …
+re-run`: re-run it. Upgrade every heph sharing a cache directory together: beside
+an older one, runs can still wait on each other forever.
+
+**Remote buckets:** heph never deletes remote objects. Bound the size with a
+lifecycle rule that expires by age; a missing object is just a miss.
 
 ## Scratch caches
 

@@ -31,6 +31,23 @@ target(
 Independent targets run concurrently; only a real edge forces ordering. The
 finer you split targets, the more heph can cache and parallelize.
 
+## Dependency loops
+
+A target can't depend on itself, directly or through other targets. heph won't build
+one that does, and the error names the targets in the loop:
+
+```text
+cyclic dependency detected: //app:a → //app:b → //app:a
+```
+
+This covers every kind of edge, including those that don't affect the cache key:
+[`runtime_deps`](/docs/plugins/exec#dependencies), and the targets a
+[credential](/docs/concepts/credentials) needs. A credential source that isn't
+the one used on this machine doesn't count. Remove one of the edges to fix it.
+
+A [query](/docs/plugins/query) used as a dependency can skip a target that would
+create a loop, with a warning, instead of failing.
+
 ## Outputs and groups
 
 A target's outputs are its product. A target may split them into named **output
