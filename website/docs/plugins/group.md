@@ -61,6 +61,26 @@ target(
 
 `:g` still takes every dep. A name the group doesn't declare is an error.
 
+## Running a group
+
+What `heph run` downloads from a [remote cache](/docs/guides/remote-cache)
+depends on how you select the group:
+
+```bash title="terminal"
+heph run //app:g             # members' output files are downloaded
+heph run //...               # cached members stay in the remote cache
+heph run //... --list-out    # output files are downloaded
+```
+
+When a pattern such as `//...`, or a label, matches a group, its members are
+treated as if the pattern had matched them. Members that aren't cached are
+built, and [generated files](/docs/concepts/codegen) are still written to your
+tree.
+
+To get the files, name the group, or ask for output with `--list-out`,
+`--cat-out` or `--copy-out`. A member with
+[`support_files`](/docs/plugins/exec) and no outputs is always downloaded.
+
 ## Upgrading from a group that moved files
 
 `include`, `exclude`, `strip_prefix`, `prefix`, `rename` and `resources` are no
