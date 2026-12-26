@@ -410,7 +410,18 @@ target(
 
 Every machine builds its own copy and caches it locally. Targets that depend
 on it get a local hit on the same machine; other machines build their own copy
-on first use.
+on first use, even when everything that depends on it is in the remote cache.
+
+If the output is fully decided by the target's hashed inputs, add
+`"key_on": "inputs"`. Other machines then build their copy only when something
+needs its files:
+
+```python title="BUILD"
+    cache = {"remote": False, "key_on": "inputs"},
+```
+
+See [What dependents are keyed on](/docs/concepts/caching#what-dependents-are-keyed-on)
+for when this is safe.
 
 ## In CI
 

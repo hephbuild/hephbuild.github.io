@@ -40,8 +40,75 @@ say) free to re-run — once the tree is formatted, the formatter is a no-op hit
 
 Whether a target caches, and how aggressively, is a property of the
 [driver](/docs/plugins) that runs it. The [exec](/docs/plugins/exec) driver
-exposes a `cache` field — a bool, or a map of `{enabled, remote, history}` — to
+exposes a `cache` field — a bool, or a map of `{enabled, remote, key_on, history}` — to
 opt a target out or tune retention. See the driver's page for the exact shape.
+
+## What dependents are keyed on
+
+By default a target's key holds the hashes of its dependencies' real outputs, so
+each dependency must have run, or be in a cache, before heph can look the target
+up. That is costly for a dependency whose files only work on the machine that
+made them: it can't go to the remote cache, so every machine runs it, even when
+everything that depends on it is already there.
+
+`key_on`, in a target's `cache`, changes what its **dependents** are keyed on:
+
+| `key_on` | Dependents are keyed on |
+|---|---|
+| `"output"` (default) | The target's real output. |
+| `"inputs"` | The target's own input hash, which heph knows without running it. |
+
+It is independent of `remote`, which says whether the target's own files are
+shared. On a machine with an empty cache, whose dependents are in the remote
+cache:
+
+| | `"key_on": "output"` | `"key_on": "inputs"` |
+|---|---|---|
+| `"remote": True` | The target is a remote hit, for its hashes only | The target is not looked at |
+| `"remote": False` | The target **runs** | The target is not looked at |
+
+So a target whose files only work on one machine wants both settings:
+
+```python title="BUILD"
+target(
+    name = "wrapper",
+    driver = "exec",
+    deps = [file("gen-wrapper.sh")],
+    run = ["./gen-wrapper.sh"],
+    out = "wrapper.sh",
+    cache = {"remote": False, "key_on": "inputs"},
+)
+```
+
+A [`nix`](/docs/plugins/nix#caching) target pinned to a full commit does this by
+default.
+
+:::warning
+Use `"inputs"` only on a target whose output is fully decided by its hashed
+inputs. heph does not check that it is. A target that fetches "latest", reads the
+clock, or depends on something installed on the machine must keep `"output"`, or
+its dependents will keep results built from an old output.
+:::
+
+The target still runs, or is found in a cache, when its files are needed: before
+a dependent that isn't cached runs, before a cached dependent's files are used,
+or when you ask for it by name. Writing a cached `codegen = "copy"` output to the
+tree does not run it.
+
+With `"inputs"`, any change to the target's inputs reruns its dependents, even
+when its new output is identical.
+
+heph refuses `"inputs"`:
+
+- with local caching off (`"enabled": False`);
+- on a target with a [codegen](/docs/concepts/codegen) output;
+- on a target whose run reads a value no key holds, such as an `exec` or `bash`
+  target with `runtime_deps`, `runtime_env` or `runtime_pass_env`;
+- on a target used as a [runner](/docs/concepts/runners), or one that runs under
+  a runner whose config sets `runtime_pass_env`.
+
+`heph inspect hashin --inputs <addr>` shows `keyed_on=inputs` on each dependency
+keyed this way.
 
 ## In-memory cache
 
