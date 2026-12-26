@@ -57,6 +57,7 @@ const sidebars: SidebarsConfig = {
         'plugins/nix',
         'plugins/oci',
         'plugins/query',
+        'plugins/relocate',
         'plugins/textfile',
         'plugins/template',
         'plugins/gha',

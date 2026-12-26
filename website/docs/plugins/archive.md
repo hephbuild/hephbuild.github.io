@@ -157,20 +157,18 @@ differ from Linux.
 ### Picking one file from a larger output
 
 To pick one file out of a target that is not an extract, use a
-[`group`](./group.md):
+[`relocate`](./relocate.md):
 
 ```python title="tool/BUILD"
-target(name = "tool", driver = "group", deps = [":unpacked"],
+target(name = "tool", driver = "relocate", dep = ":unpacked",
        include = ["tool/unpacked/bin/tool"])
 ```
 
-A `group`'s `include` matches a dep's paths either workspace-relative,
-`<package>/<out>/…` (here package `tool`, directory `unpacked`), or as the
-dep's own `BUILD` file writes them (`unpacked/bin/tool`). Run
+Its `include` matches the dep's paths from the workspace root,
+`<package>/<out>/…` (here package `tool`, directory `unpacked`). Run
 `heph inspect outputs //tool:unpacked` to list them.
 
-A filter on the tool reference does the same without a group, and takes the
-workspace-relative form only:
+A filter on the tool reference does the same without another target:
 
 ```python title="tool/BUILD"
 tools = ["//tool:unpacked[tool/unpacked/bin/tool]"]
@@ -178,8 +176,8 @@ tools = ["//tool:unpacked[tool/unpacked/bin/tool]"]
 
 :::note
 The one-file rule is checked when the consumer runs, not by `heph query` or
-`heph validate`. An `include` that matches two files, or none, fails the
-consumer with an error naming the tool and the files it found.
+`heph validate`. A tool that holds two files fails the consumer with an error
+naming the tool and the files it found.
 :::
 
 ## Extracting
@@ -204,7 +202,7 @@ nothing remains, the run fails and lists the archive's first entries.
 ### Picking entries
 
 `include` extracts only the entries you name. Patterns use the same syntax as a
-[`group`](./group.md)'s `include` (`*` within a path component, `**` across
+[`relocate`](./relocate.md)'s `include` (`*` within a path component, `**` across
 them, `{a,b}`, `[…]`), and see each entry's path below `out`, after
 `strip_components`, with `.` and empty components dropped:
 
@@ -366,7 +364,7 @@ a change.
 | `nothing to extract: strip_components = N removed every entry` | Count the leading directories of the listed entries and lower `strip_components`. |
 | `raise max_bytes` / `raise max_entries` | The archive is larger than the default bounds; set the option if that is expected. |
 | `set format` | The archive's name has no known suffix and its bytes match no format; set `format`. |
-| `tool target '…' must produce exactly 1 file, found N` | A tool is one file. Narrow it with a `group`'s `include` or a `[filter]`; see [Using an unpacked binary as a tool](#using-an-unpacked-binary-as-a-tool). |
+| `tool target '…' must produce exactly 1 file, found N` | A tool is one file. Narrow it with a [`relocate`](./relocate.md)'s `include` or a `[filter]`; see [Using an unpacked binary as a tool](#using-an-unpacked-binary-as-a-tool). |
 | `must produce exactly one file` | `src` has several outputs; point it at one file, with `\|group` if needed. |
 | `… not under strip_prefix …` | Use the suggested `strip_prefix`, narrow `deps`, or shorten `strip_prefix`. |
 | `` `format` is "zip" but `out` "x.tar.gz" names a "tar.gz" `` | Drop `format`, or rename `out`. |

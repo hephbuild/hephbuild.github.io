@@ -53,7 +53,7 @@ plugins:
 ```
 
 **Built-in vs opt-in.** Some plugins are always available and need no
-registration: `group`, `fs`, `hostbin`, `query`. The exec drivers (`exec`,
+registration: `group`, `relocate`, `fs`, `hostbin`, `query`. The exec drivers (`exec`,
 `bash`) are built-in but should be listed under `plugins:` to use them.
 The `nix` driver is opt-in per target,
 with `driver = "nix"`. The `go` plugin is **external** — it

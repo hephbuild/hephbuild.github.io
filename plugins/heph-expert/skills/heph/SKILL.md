@@ -65,7 +65,7 @@ is self-contained and mirrors the official docs.
 | Writing/editing BUILD files: `target()`, `file()`, `glob()`, `load()`, `heph.core`, exec driver fields, env vars, dep kinds, output groups, codegen modes | `references/authoring.md` |
 | Running heph: every CLI command and flag (`run`, `inspect …`, `query`, `validate`, `tool gc/codegen/completions`) | `references/cli.md` |
 | `.hephconfig`: registering plugins, `version`, `homeDir`, `memCache`, `fuse`, `lock` | `references/configuration.md` |
-| Which plugin/driver/provider does what (exec, fs, group, hostbin, nix, textfile, go, buildfile, query) and addresses | `references/plugins.md` |
+| Which plugin/driver/provider does what (exec, fs, group, relocate, hostbin, nix, textfile, go, buildfile, query) and addresses | `references/plugins.md` |
 
 > **Go is its own plugin.** Setting up or debugging Go under heph — enabling the
 > `go` provider and its drivers, `gotool`/`skip`, and wiring generated code

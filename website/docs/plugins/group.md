@@ -1,18 +1,17 @@
 ---
 title: "Group"
 sidebar_position: 6
-description: Bundle targets under one address, or re-export their outputs filtered and relocated to new paths.
+description: Bundle targets under one address.
 ---
 
 # Group
 
-Groups multiple targets under one address. In its plain form a group is
-**transparent**: it stays invisible to the build graph at run time and is
-just a convenient handle for a set of targets.
+Groups multiple targets under one address. A group is **transparent**: it never
+runs and has no outputs of its own. A target that depends on it gets its
+members instead.
 
-Add `include`, `exclude`, `strip_prefix`, `prefix`, or `rename` and a group
-does more: it re-exports its deps' outputs **filtered and relocated to new
-paths**, without copying any bytes.
+To give files other paths or leave some out, use
+[`relocate`](./relocate.md).
 
 ## Driver
 
@@ -31,110 +30,71 @@ builds.
 target(
     name = "g",
     driver = "group",
-    deps = ["t1", "t2"],
+    deps = [":t1", ":t2"],
 )
 ```
 
-## Filtering and relocating outputs
+`deps` is the driver's only option.
 
-Set any of `include`, `exclude`, `strip_prefix`, `prefix`, or `rename` to turn
-a group into a re-export with a new path layout:
+## Naming deps
+
+Give `deps` a dict to let consumers take part of the group:
 
 ```python title="BUILD"
 target(
-    name = "dist",
+    name = "g",
     driver = "group",
-    deps = [":lib", ":assets"],
-    include = ["**/*.txt"],
-    strip_prefix = "build/out",
-    prefix = "release",
-    rename = {"assets/notice.txt": "release/NOTICE.txt"},
+    deps = {
+        "lib": [":a", ":b"],
+        "data": [":c"],
+    },
+)
+
+target(
+    name = "app",
+    driver = "bash",
+    deps = [":g|lib"],   # :a and :b only; a change to :c keeps app cached
+    run = "cat $SRC > $OUT",
+    out = "app.txt",
 )
 ```
 
-| Key | Type | Meaning |
-|-----|------|---------|
-| `include` | `string[]` | Glob patterns an output path must match to be re-exported. Empty re-exports everything. |
-| `exclude` | `string[]` | Glob patterns that drop an output path. Applied after `include`. |
-| `strip_prefix` | `string` | Leading directory removed from re-exported paths. |
-| `prefix` | `string` | Leading directory prepended to re-exported paths. |
-| `rename` | `string` or `map[string, string]` | Where selected outputs are placed — see below. |
+`:g` still takes every dep. A name the group doesn't declare is an error.
 
-`include`, `exclude`, and `strip_prefix` accept the path the *producing*
-target's own `BUILD` file uses (e.g. `build/out`) as well as the path heph
-emits once it lands in a consumer's sandbox (e.g. `app/build/out`) — either
-spelling matches the same file, so you don't need to know which layout a
-dependency was built with.
+## Upgrading from a group that moved files
 
-Rules apply in this order: `include`/`exclude` select which outputs survive,
-`rename` places the paths it names, then `strip_prefix`/`prefix` place
-whatever `rename` didn't claim. Two files landing on the same destination path
-is an error naming both; a pattern that matches nothing is an error naming
-what was available instead of silently doing nothing.
+`include`, `exclude`, `strip_prefix`, `prefix`, `rename` and `resources` are no
+longer accepted on a `group`: setting one is an error. Replace the group with:
 
-### `rename`
-
-`rename` has two forms:
+- **one dep:** `driver = "relocate"`, with `deps` changed to `dep`;
+- **several deps:** [`heph.relocate.files`](./relocate.md#relocating-several-targets).
 
 ```python title="BUILD"
-# String — the sole output surviving include/exclude, renamed with no source
-# path named at all. Keeps working if the dep changes where it writes.
-rename = "bin/server"
+# before
+target(
+    name = "etc",
+    driver = "group",
+    deps = ["//a:conf", "//b:conf"],
+    strip_prefix = "out",
+    prefix = "etc",
+)
 
-# Map — exact emitted paths to destinations. Leaves everything else to
-# strip_prefix/prefix.
-rename = {"app/build/out/x": "lib/x"}
+# after
+heph.relocate.files(
+    name = "etc",
+    deps = ["//a:conf", "//b:conf"],
+    strip_prefix = "{package}/out",
+    prefix = "etc",
+)
 ```
 
-The string form only works when exactly one output survives `include`/
-`exclude` — more than one is an error. It cannot be combined with
-`strip_prefix`/`prefix`, since it fixes the destination outright and there
-would be nothing left for a prefix to apply to. The map form can be combined
-with `strip_prefix`/`prefix`: it places the paths it names, and the prefixes
-place the rest.
+Check these when you move one over:
 
-### Cost and caching
-
-Re-exporting costs a few string operations — no sandbox, no subprocess, and no
-second copy of any byte in either the local or the remote cache. The
-dependencies stay cached exactly as they were; the group itself is never
-cached, since it owns none of the bytes it re-exports and is cheap to
-re-derive on every build.
-
-A group with no `include`/`exclude`/`strip_prefix`/`prefix`/`rename` stays
-transparent, exactly like the plain aggregate form above.
-
-:::note
-Relative symlinks whose target stays inside the re-exported tree survive
-`strip_prefix`/`prefix` (both shift every path equally), but can dangle if
-`include`/`exclude`/`rename` relocates only one end of the pair.
-:::
-
-### Using a group as a tool
-
-A filtering or relocating group whose result is **one file** can be used in
-`tools`, just like the target that produced the file. Use it to put one binary
-from a directory output, such as an [unpacked archive](./archive.md#using-an-unpacked-binary-as-a-tool),
-on a target's `PATH`, or to give a tool a new name:
-
-```python title="BUILD"
-target(name = "tool2", driver = "group", deps = [":bin"], rename = "tool2")
-
-target(name = "use", driver = "bash", run = ["tool2 > $OUT"], out = "out.txt",
-       tools = [":tool2"])
-```
-
-How many files the group holds is known only once it runs, so the one-file
-rule is checked when the consumer runs, not by `heph query` or `heph validate`.
-A group that re-exports two files, or none, fails the consumer with an error
-naming the group and the files it found.
-
-### Diagnosing the result
-
-`heph inspect outputs <addr>` prints the paths a target actually produces.
-Run it against a filtering group to see the effect of its transform, or
-compare it against a dependency's own outputs to see exactly what changed:
-
-```bash title="terminal"
-heph inspect outputs //app:dist
-```
+- **Paths start at the workspace root only.** Patterns relative to the dep's
+  package no longer match: `exclude = ["out/secret"]` on a dep in `app` becomes
+  `["app/out/secret"]`.
+- **`strip_prefix` must fit every file that is left.** It used to skip the
+  ones it didn't fit.
+- **An `exclude` pattern must match a file**, unless it starts with `**`.
+- **`resources`** moves to the `relocate`. On a group that only collects, drop
+  it.

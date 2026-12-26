@@ -23,7 +23,8 @@ own). Sources under `https://hephbuild.github.io/docs/plugins/` and
 | Archive | `archive.extract`, `archive.create` | Unpack a `tar`/`tar.gz`/`tar.xz`/`tar.zst`/`zip`/bare `gz` file into a directory; pack deps' outputs into a reproducible archive. No host `tar`/`unzip` needed. | Built-in, always on. |
 | Exec | `exec`, `bash` | Run shell commands in sandboxed builds; interactive `--shell` debugging. | Built-in; list under `plugins:` as `builtin: exec` (or `bash`). |
 | Filesystem | `fs` | Reference workspace files/globs as inputs. | Built-in, always on. |
-| Group | `group` | Bundle targets transparently (pass-through); add `include`/`exclude`/`strip_prefix`/`prefix`/`rename` to re-export deps' outputs filtered and relocated, without copying. | Built-in, always on. |
+| Group | `group` | Bundle targets transparently (pass-through). Collects deps only. | Built-in, always on. |
+| Relocate | `relocate` | Give one dep's files new paths or leave some out, without copying; `heph.relocate.files(...)` for many deps. | Built-in, always on. |
 | Hostbin | `hostbin` | Wrap a host `PATH` binary as a target. | Built-in, always on. |
 | Nix | `nix` | Build reproducible tool environments via Nix flakes. | Opt-in per target, with `driver = "nix"`. Needs `nix` on PATH with flakes. |
 | Textfile | `textfile` | Generate text files, optionally executable. | Built-in. |
@@ -189,7 +190,7 @@ needed, else exclude it (`… && !//x:y`) to silence the warning.
   archive). `format` (`tar`, `tar.gz`, `tar.xz`, `tar.zst`, `zip`, `gz`) is
   inferred from the file suffix (longest wins: `x.tar.gz` → `tar.gz`, `x.gz` →
   `gz`; `.tgz`/`.txz`/`.tzst` too), else its magic bytes. `strip_components`
-  (default 0; refused with `gz`), `include` (glob string/list, `group`
+  (default 0; refused with `gz`), `include` (glob string/list, `relocate`
   syntax, matched against the path after `strip_components`, e.g. `bin/tool`;
   only matching files/links extracted; each pattern must match something or
   the run fails listing the paths; a kept symlink/hard link whose target is
@@ -231,22 +232,32 @@ needed, else exclude it (`… && !//x:y`) to silence the warning.
   defaults to `{"cpu": 1}`. A `|group` dep contributes all its outputs to the
   key, and the group name is not in it.
 
-### Group / Filesystem / Hostbin / Textfile
+### Group / Relocate / Filesystem / Hostbin / Textfile
 - **Group:** bundle several targets as a single transparent, pass-through
-  dependency. Set `include`/`exclude` (glob path filters), `strip_prefix`/
-  `prefix` (path relocation), or `rename` (string = sole surviving output's
-  new path; map = exact emitted path → destination) to re-export deps'
-  outputs filtered/relocated with zero copying — this makes the group a real,
-  uncached target instead of a transparent one. `heph inspect outputs <addr>`
-  shows the resulting paths.
-- **Group as a tool:** a filtering/relocating group whose result is exactly
-  one file works in `tools` (e.g. `include = ["pkg/unpacked/bin/tool"]` on an
-  `archive.extract` dep, or `rename = "newname"`). A `[filter]` on the tool
-  reference also works (workspace-relative path only):
-  `tools = ["//pkg:unpacked[pkg/unpacked/bin/tool]"]`. `include` matches
-  workspace-relative (`<package>/<out>/…`) or the dep's own BUILD-relative
-  path. The one-file check runs when the consumer runs, not at `heph query` /
-  `heph validate`; 0 or 2+ files fail the consumer naming the tool and files.
+  dependency. `deps` is its only option: a list, or a dict naming deps so
+  `:g|lib` takes one name's. It cannot filter or move files: `include`/
+  `exclude`/`strip_prefix`/`prefix`/`rename`/`resources` are parse errors
+  (they moved to `relocate`).
+- **Relocate:** `driver = "relocate"` re-exports the files of one `dep` at
+  other paths, zero-copy and uncached. Options, in order: `include`/`exclude`
+  (globs), `rename` (string = new path of the one file left, not combinable
+  with the prefixes; map = exact path → new path), `strip_prefix`, `prefix`.
+  All paths are from the **workspace root** (`app/build/server`), never
+  package-relative. An option that applies to nothing is an error (except an
+  `exclude` starting with `**`), and so are a file outside `strip_prefix`, two
+  different files on one path, and new paths differing only by case.
+  `heph inspect outputs <addr>` shows paths before and after.
+- **Relocate many deps:** `heph.relocate.files(name, deps, …)` takes the same
+  options and returns the address. A `deps` dict makes one set per name
+  (`:etc|lib`); `{package}` in a path option is each dep's package
+  (`strip_prefix = "{package}/out"`, `prefix = "etc/{package}"`; refused for
+  `glob()`/`file()` deps). `rename` works with one set only.
+- **Relocate as a tool:** one whose result is exactly one file works in
+  `tools`, run by its new name (e.g. `include =
+  ["pkg/unpacked/bin/tool"]` on an `archive.extract` dep, or `rename =
+  "newname"`). A `[filter]` on the tool reference also works:
+  `tools = ["//pkg:unpacked[pkg/unpacked/bin/tool]"]`. The one-file check runs
+  when the consumer runs, not at `heph query` / `heph validate`.
 - **Filesystem:** the `fs` driver; surfaces workspace files/globs as inputs
   (the target side of `file()`/`glob()`).
 - **Hostbin:** wraps host binaries as targets via generated wrapper scripts —

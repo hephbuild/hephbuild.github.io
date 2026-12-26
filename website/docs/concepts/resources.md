@@ -38,7 +38,7 @@ An amount is a number or a string, read in its pool's unit:
 
 Pool names match `[a-z][a-z0-9_]{0,63}`, and a target names at most 16 pools. Naming a pool that isn't configured is an error, and `heph validate` reports it.
 
-A target that declares no `cpu` costs 1 CPU. HTTP downloads, OCI and Go module downloads cost 0.1 CPU (except a gzipped `oci.layer`, which costs 1); `fs` targets and relocating `group` targets cost nothing. Undeclared `memory` and custom pools cost 0.
+A target that declares no `cpu` costs 1 CPU. HTTP downloads, OCI and Go module downloads cost 0.1 CPU (except a gzipped `oci.layer`, which costs 1); `fs` and `relocate` targets cost nothing. Undeclared `memory` and custom pools cost 0.
 
 :::note
 A target that costs nothing on any bounded pool starts immediately and is never queued, so nothing limits how many run together. Don't declare `cpu: 0` on a target that spawns heavy processes. An `exec` or `bash` target always takes one [`sandbox`](#the-sandbox-pool) slot, so even at `cpu: 0` it queues.
@@ -88,7 +88,7 @@ Precedence: flag, then environment, then config, then default.
 
 - Every `exec` or `bash` run (any driver that runs in a build sandbox) takes `sandbox: 1` on top of what it declares, admitted together with its CPUs.
 - Its CPUs and other pools come back when the run ends; its `sandbox` slot only once the sandbox directory has been removed.
-- Cache hits, `fs`, `group`, `template` and other drivers that don't use a build sandbox, and `heph run` entrypoints take no slot. A failed target's sandbox, kept for inspection, gives its slot back at once.
+- Cache hits, `fs`, `group`, `relocate`, `template` and other drivers that don't use a build sandbox, and `heph run` entrypoints take no slot. A failed target's sandbox, kept for inspection, gives its slot back at once.
 - It is always bounded and always a `count`. Size it with `--resource sandbox=<n>`, `HEPH_RESOURCE_SANDBOX=<n>` or `resources: {sandbox: <n>}`. Like any pool, `.hephconfig` may set it to `0` ("the run sets it"), but a run may not.
 - A run waiting for a `sandbox` slot doesn't hold back a target that takes none: a `template` target, for example, still starts in the free CPUs.
 - It belongs to heph: a target can't declare it in `resources` or read `${resource:sandbox}`. If you had your own pool named `sandbox`, rename it.
