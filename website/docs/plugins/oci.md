@@ -806,12 +806,13 @@ docker's defaults rather than your terminal's settings.
 ## Cache control
 
 `oci.docker_build`, `oci.image`, `oci.layer`, `oci.index`, and `oci.pull` all
-accept `cache` as a bare bool or a dict with up to three keys:
+accept `cache` as a bare bool or a dict with these keys:
 
 | Key | Type | Default | Meaning |
 |-----|------|---------|--------|
 | `enabled` | bool | `true` | Enable local caching for this target. |
 | `remote` | bool | `true` | Enable remote caching for this target. |
+| `key_on` | `"output"` or `"inputs"` | `"output"` | What the target's dependents are keyed on. See [What dependents are keyed on](/docs/concepts/caching#what-dependents-are-keyed-on). |
 | `history` | int | `1` | Number of past revisions to retain in the local cache (minimum `1`). |
 
 A bare `True` sets both `enabled` and `remote` to `true`. A bare `False`

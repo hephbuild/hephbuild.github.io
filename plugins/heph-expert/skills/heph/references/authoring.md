@@ -242,7 +242,7 @@ The `exec` plugin registers two drivers: `exec` (direct execution), `bash`
 | `pass_env` | Pass-through vars from the parent, captured at **hash** time. |
 | `runtime_pass_env` | Pass-through vars at runtime only. |
 | `runtime_env` | Literal runtime-only env vars, a map only. |
-| `cache` | Bool, or `{enabled, remote, history}`. |
+| `cache` | Bool, or `{enabled, remote, key_on, history}`. `key_on = "inputs"` keys dependents on this target's input hash instead of its output — see `concepts.md` → *What dependents are keyed on*. |
 | `codegen` | `"copy"`, `"in_place"` or `"in_place_on_success"` — write outputs into the source tree. |
 | `failure_out` | Files to keep in the failure slot when the run fails; same shape as `out`, never hashed. See `concepts.md` → *Failed targets*. |
 | `runner` | Exec runner this command runs under: a target address producing a `runner.json`, or `"local"` to opt out of a workspace-wide default (the driver's own `runner:` option). See `concepts.md` → *Runners*. |
