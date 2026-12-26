@@ -73,6 +73,7 @@ So a target whose files only work on one machine wants both settings:
 target(
     name = "wrapper",
     driver = "exec",
+    deps = [file("gen-wrapper.sh")],
     run = ["./gen-wrapper.sh"],
     out = "wrapper.sh",
     cache = {"remote": False, "key_on": "inputs"},
