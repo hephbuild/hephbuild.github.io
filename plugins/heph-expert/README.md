@@ -16,7 +16,7 @@ commands and the same tools for people, agents and CI.
   - `cli.md` — every command and flag (`run`, `inspect …`, `query`, `validate`,
     `tool gc`/`codegen`/`completions`)
   - `configuration.md` — `.hephconfig` keys and plugin registration
-  - `plugins.md` — exec/fs/group/hostbin/nix/textfile/go/buildfile/query and the
+  - `plugins.md` — exec/fs/group/relocate/hostbin/nix/textfile/go/buildfile/query and the
     `@heph/*` address families
 - **Agent `heph-expert`** — a specialist subagent for non-trivial work:
   designing/refactoring a target graph, diagnosing rebuilds, debugging sandboxes,

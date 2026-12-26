@@ -252,9 +252,9 @@ target(
 
 - **It is set only for a target with tools.** It is unset when none of the
   tools staged a file (an empty `group`).
-- **Some tools have no package directory.** A relocating `group` (`prefix`,
-  `strip_prefix`, `rename`), a workspace source file and a host binary are not
-  under a package directory of their own.
+- **Some tools have no package directory.** The files of a
+  [`relocate`](./relocate.md) that moves them, a workspace source file and a
+  host binary are not under a package directory of their own.
 - **The path is absolute and machine-specific.** It is not hashed.
 - **heph owns the name on a target with tools.** Setting `HEPH_TOOLS_DIR`
   through `env`, `runtime_env`, `pass_env`, `runtime_pass_env` or a

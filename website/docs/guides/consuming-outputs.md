@@ -40,6 +40,11 @@ Relative paths resolve against the current directory; absolute paths are used
 as-is. The copied tree mirrors the workspace-relative artifact paths — the
 same layout `--list-out` prints.
 
+If two targets, members of a `group` included, output different files at the
+same path, the command fails, names both, and copies nothing. Copy each into its own
+directory, or give one new paths with [`relocate`](/docs/plugins/relocate).
+Identical files at one path are fine.
+
 ## Selecting specific output groups
 
 When a target declares multiple named [output groups](/docs/plugins/exec#output-groups),
