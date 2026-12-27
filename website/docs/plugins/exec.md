@@ -94,7 +94,7 @@ The following target config keys are available:
 | `pass_env`         | Host vars passed at parse time and hashed into the cache key. Accepts `["*"]` to pass all. |
 | `runtime_pass_env` | Host vars passed at run time only, not hashed. Accepts `["*"]` to pass all. |
 | `runtime_env`      | Runtime literal environment variables, as a map.     |
-| `cache`            | `True`/`False` toggles local + remote together; dict: `{enabled, remote, history}`. |
+| `cache`            | `True`/`False` toggles local + remote together; dict: `{enabled, remote, key_on, history}`. |
 | `codegen`          | Write generated outputs into the source tree (`copy`, `in_place` or `in_place_on_success`). |
 | `failure_out`      | Files to keep when the run fails, same shape as `out`. Not hashed. See [Failed targets](/docs/guides/failure-outputs). |
 | `runner`           | Exec runner this command runs under — a target address producing a `runner.json`, or `"local"` to opt out of a workspace-wide default. See [Runners](/docs/concepts/runners). |
@@ -378,12 +378,13 @@ target(
 
 ## Cache control
 
-`cache` accepts a bare bool or a dict with up to three keys:
+`cache` accepts a bare bool or a dict with these keys:
 
 | Key | Type | Default | Meaning |
 |-----|------|---------|--------|
 | `enabled` | bool | `true` | Enable local caching for this target. |
 | `remote` | bool | `true` | Enable remote caching for this target. Set `false` when outputs embed host-local paths that cannot be safely shared across machines. |
+| `key_on` | `"output"` or `"inputs"` | `"output"` | What the target's dependents are keyed on. See [What dependents are keyed on](/docs/concepts/caching#what-dependents-are-keyed-on). |
 | `history` | int | `1` | Number of past revisions to retain in the local cache (minimum `1`). |
 
 A bare `True` sets both `enabled` and `remote` to `true`. A bare `False` disables both.
@@ -403,7 +404,12 @@ target(
 ```
 
 The target still builds and caches locally; it is never uploaded to or pulled
-from a remote cache.
+from a remote cache. By default, every machine that needs one of its dependents
+runs it, even when that dependent is in the remote cache. If the output is fully
+decided by the target's hashed inputs, add `"key_on": "inputs"` to avoid that.
+
+`"key_on": "inputs"` is refused together with `runtime_deps`, `runtime_env` or
+`runtime_pass_env`: the command can read them, and no cache key holds them.
 
 ## Timeouts
 

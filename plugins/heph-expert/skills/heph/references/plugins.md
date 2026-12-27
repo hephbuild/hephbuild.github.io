@@ -113,15 +113,24 @@ selected `programs` as tool binaries; consume via another target's `tools`.
 nix_tools = target(
     name = "nix_tools",
     driver = "nix",
-    nixpkgs = "github:NixOS/nixpkgs/nixos-unstable",
+    nixpkgs = "github:NixOS/nixpkgs/b6018f87da91d19d0ab4cf979885689b469cdd41",
     packages = ["pkgs.ripgrep"],
     programs = ["rg"],
 )
 target(name = "check", driver = "bash", tools = nix_tools, run = ["rg --version"])
 ```
-Pin the `nixpkgs` URL to a commit for reproducibility. Remote caching is
-disabled (wrappers reference host-local `/nix/store` paths). Requires
-`nix-command` + `flakes`. Use `system` to override host-system detection.
+Pin `nixpkgs` to a full 40-digit commit (`github:<owner>/<repo>/<commit>`, or
+`git+https://…?rev=<commit>` / `git+ssh://…?rev=<commit>`). Outputs never go to
+the remote cache (wrappers reference host-local `/nix/store` paths;
+`"remote": True` is refused), but a pinned target defaults to
+`cache.key_on = "inputs"`, so a machine whose dependents are remote hits never
+runs nix. Unpinned (branch, tag, short commit, registry name, or a `packages`
+entry using `builtins`/`fetchTarball`/…): nix runs on every machine that needs a
+dependent, `"key_on": "inputs"` is refused, and `heph log <addr>` says what to
+change. Keep nix installed everywhere, CI included.
+Other options: `system` (override host detection),
+`allow_import_from_derivation` (default `True`), `cache` (`key_on`, `history`),
+`resources`. Requires `nix-command` + `flakes`.
 
 ### Go (provider)
 The `go` provider analyzes Go packages and generates `:build`/`:test` targets;
@@ -232,12 +241,43 @@ needed, else exclude it (`… && !//x:y`) to silence the warning.
   defaults to `{"cpu": 1}`. A `|group` dep contributes all its outputs to the
   key, and the group name is not in it.
 
+### GitHub (`heph.gh.*`)
+External plugin: load `heph-gh-plugin.json` under `plugins:`. Its functions go
+in an `auth.credential` target.
+- **Sources:** `heph.gh.app_token(app_id, private_key_env, owner,
+  repositories=, permissions=, api_url=)` = a GitHub App installation token;
+  `heph.gh.job_token()` = the Actions `GITHUB_TOKEN` (own repository only;
+  the workflow must export it); `heph.gh.cli_token(tools, hostname=)` =
+  `gh auth login`'s token. All take `when`, `present`, `hint`.
+- **`app_token`:** `private_key_env` is the *name* of the variable holding the
+  PEM key; the source applies only where it is set and non-empty (empty on fork
+  PRs). `repositories` are names without the owner; `permissions` maps to
+  `read`/`write`/`admin`. Leaving either out means everything the installation
+  has; an empty one is refused. No `credentials` argument. Token lasts an hour
+  and is renewed for `git`, but `GH_TOKEN` in a running target is not.
+  Key and token are never saved in heph's credential store.
+- **Presentations:** `heph.gh.netrc(hosts="api.github.com")` for
+  `heph.gh.release_asset(credentials=[...])` and `http_fetch` (bare hosts, no
+  scheme/port); `heph.gh.git(hosts)` for git over HTTPS;
+  `heph.gh.present(hosts="github.com")` = `GH_TOKEN` + git.
+- **Enterprise Server:** `api_url = "https://<host>/api/v3"` on `app_token`,
+  `hostname` on `cli_token`, `heph.gh.netrc("<host>")`, and `server_url` on the
+  release asset.
+- **Actions reports:** `options: {hook: {enable: true}}` (off by default; set it
+  in a `ci.hephconfig` profile) turns on the live PR comment, step summary and
+  `::error::` annotations. The comment needs `GITHUB_TOKEN` exported and
+  `pull-requests: write`.
+
 ### Group / Relocate / Filesystem / Hostbin / Textfile
 - **Group:** bundle several targets as a single transparent, pass-through
   dependency. `deps` is its only option: a list, or a dict naming deps so
   `:g|lib` takes one name's. It cannot filter or move files: `include`/
   `exclude`/`strip_prefix`/`prefix`/`rename`/`resources` are parse errors
-  (they moved to `relocate`).
+  (they moved to `relocate`). Matched by a pattern (`//...`) or a label, its
+  members are cached or built, but a remote hit's output files are not
+  downloaded; name the group (`heph run //p:g`) or pass `--list-out`/
+  `--cat-out`/`--copy-out` to get them. Members with only `support_files` are
+  always downloaded.
 - **Relocate:** `driver = "relocate"` re-exports the files of one `dep` at
   other paths, zero-copy and uncached. Options, in order: `include`/`exclude`
   (globs), `rename` (string = new path of the one file left, not combinable

@@ -87,6 +87,7 @@ was skipped or chosen.
 | A command | `heph.auth.exec(run, fields=None, expires=None, login=None, runner=None, env=None, timeout=None)` | `run`'s program resolves |
 | Host paths, in place | `heph.auth.passthrough(paths, env=None, login=None)` | Every named path exists |
 | A CI provider's own token | `heph.auth.oidc(provider="github_actions", audience=None)` | That CI provider is detected |
+| A GitHub App | [`heph.gh.app_token(app_id, private_key_env, owner)`](/docs/plugins/gh#github-app) | The variable holding the app's private key is set |
 | Another target | a bare target address (no wrapper) | none — selected by `when` instead |
 
 `heph.auth.exec`'s command must print JSON to stdout; `fields` maps a material
@@ -262,9 +263,10 @@ in a source's or credential's `present =`:
 | `heph.auth.aws_web_identity(role, session_name="heph", profile=None, default=False)` | `role`, `session_name`, `profile`, `default` | A web-identity token file plus `AWS_WEB_IDENTITY_TOKEN_FILE`/`AWS_ROLE_ARN`/`AWS_ROLE_SESSION_NAME`. With `profile`, a `[profile <name>]` web-identity section in the target's generated AWS config instead of those variables. |
 | `heph.auth.gcp(audience, impersonate=None)` | `audience`, `impersonate` | A generated `external_account` file plus `GOOGLE_APPLICATION_CREDENTIALS`. |
 | `heph.auth.azure_workload(client_id, tenant_id)` | `client_id`, `tenant_id` | A federated token file plus `AZURE_FEDERATED_TOKEN_FILE`/`AZURE_CLIENT_ID`/`AZURE_TENANT_ID`. |
-| `heph.auth.github(hosts="github.com")` | `hosts` | `GH_TOKEN` plus a git credential callback for the named host(s). |
+| `heph.gh.present(hosts="github.com")` | `hosts` | `GH_TOKEN` plus a git credential callback for the named host(s). Needs the [GitHub plugin](/docs/plugins/gh). |
 | `heph.auth.docker(registries)` | `registries` | A Docker credential-helper callback for the named registries. |
-| `heph.auth.git(hosts)` | `hosts` | A git credential callback for the named hosts. |
+| `heph.gh.git(hosts)` | `hosts` | A git credential callback for the named hosts. Needs the [GitHub plugin](/docs/plugins/gh). |
+| `heph.gh.netrc(hosts="api.github.com")` | `hosts` | A `netrc` holding a GitHub token, for private release assets. Needs the [GitHub plugin](/docs/plugins/gh). |
 | `heph.auth.netrc(machines, login="${username}", password="${token}")` | `machines`, `login`, `password` | A generated `netrc` file plus `NETRC`. A material field used in `login` or `password` that is empty, holds whitespace or starts with `"` is refused when presented, naming the field, never the value. |
 
 ### Several AWS accounts on one target
