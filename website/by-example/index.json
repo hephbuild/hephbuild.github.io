@@ -1,0 +1,95 @@
+{
+  "thesis": "Learn heph the way Go by Example teaches Go. Each page has one idea, a complete workspace you can paste, the commands to run and the output heph prints. Read in order, the 26 pages go from a single target to a deploy behind an approval gate.",
+  "groups": [
+    {
+      "label": "Basics",
+      "slugs": [
+        "hello-world",
+        "cache-hits",
+        "source-files",
+        "dependencies",
+        "sandbox",
+        "output-groups"
+      ]
+    },
+    {
+      "label": "Tools and environment",
+      "slugs": [
+        "tools",
+        "host-binaries",
+        "pinned-tools",
+        "environment"
+      ]
+    },
+    {
+      "label": "Composing targets",
+      "slugs": [
+        "labels-and-queries",
+        "groups-and-relocate",
+        "templates",
+        "deferred-values",
+        "macros",
+        "matrix",
+        "params"
+      ]
+    },
+    {
+      "label": "Running and debugging",
+      "slugs": [
+        "entrypoints",
+        "failures",
+        "why-did-it-rebuild"
+      ]
+    },
+    {
+      "label": "Generated code",
+      "slugs": [
+        "codegen-copy",
+        "codegen-in-place",
+        "frozen"
+      ]
+    },
+    {
+      "label": "Checking and shipping",
+      "slugs": [
+        "workspace-checks",
+        "approval",
+        "deploy"
+      ]
+    }
+  ],
+  "conventions": [
+    {
+      "title": "One idea per page",
+      "body": "Each example introduces exactly one thing and reuses only what earlier pages introduced. If a page needs two new ideas, it becomes two pages."
+    },
+    {
+      "title": "A complete workspace, every time",
+      "body": "Every page lists every file, including `.hephconfig`, so it can be pasted into an empty directory and run. No page depends on the files of another."
+    },
+    {
+      "title": "Code on the right, notes on the left",
+      "body": "Files are split into segments, each with a short note. Joining the segments gives the exact file; the notes never paraphrase code that is not shown."
+    },
+    {
+      "title": "Real output",
+      "body": "Output is what heph printed without a terminal, with the workspace path shortened to `/ws`. The progress lines (`INFO matched …`) are left out, except where the cache result is the point. Hashes, times and failure paths are real and will differ on your machine."
+    },
+    {
+      "title": "Failure is shown on purpose",
+      "body": "Where the lesson is a refusal (an undeclared file, a tool in `deps`, a stale generated file, an approval gate) the page runs the wrong thing first and shows the error, then the fix."
+    },
+    {
+      "title": "Local and harmless",
+      "body": "No example needs a network, a registry, a credential or a remote cache, with one exception: Pinned tools needs Nix and downloads from nixpkgs. Examples 21 to 23 need the workspace to be a git repository."
+    },
+    {
+      "title": "Formatted BUILD files",
+      "body": "Every `BUILD` file is in the form `heph tool build-fmt` writes, so pasting an example never fails a format check."
+    },
+    {
+      "title": "Every page ends with one takeaway and where to go next",
+      "body": "`takeaway` is the sentence to remember. `see` points at the concept, plugin or guide page that has the full story."
+    }
+  ]
+}

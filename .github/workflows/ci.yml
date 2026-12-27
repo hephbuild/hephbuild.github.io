@@ -1,7 +1,9 @@
 name: CI
 
 # Lint pull requests (and pushes to non-main branches) before they reach the
-# deploy workflow, which only runs on `main`. The shared ./.github/actions/setup
+# deploy workflow, which only runs on `main`, and check that the output shown in
+# Heph by example is what the latest heph prints. That check also runs daily, to
+# notice a heph release that changed the output. The shared ./.github/actions/setup
 # composite installs the devenv environment so CI and local commands are
 # identical (see devenv.nix).
 
@@ -9,6 +11,8 @@ on:
   pull_request:
   push:
     branches-ignore: [main]
+  schedule:
+    - cron: "17 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +26,7 @@ concurrency:
 jobs:
   lint:
     name: Lint
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,3 +40,22 @@ jobs:
 
       - name: Lint
         run: lint
+
+  by-example:
+    name: Heph by example
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: devenv shell bash -- -e {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install heph
+        run: sh website/static/install.sh
+
+      - name: Check the examples
+        run: check-by-example

@@ -1,0 +1,85 @@
+{
+  "n": 22,
+  "slug": "codegen-in-place",
+  "title": "Formatters",
+  "group": "Generated code",
+  "idea": "`codegen = \"in_place\"` rewrites files you do commit, and an idempotent rewrite becomes a cache hit.",
+  "intro": "A formatter edits sources you own. Its target reads tracked files and writes the result back over them.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "notes/a.txt",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "hello world"
+        }
+      ]
+    },
+    {
+      "path": "notes/b.txt",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "ALREADY LOUD"
+        }
+      ]
+    },
+    {
+      "path": "notes/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "The same files are input and output. `out` takes a glob pattern, relative to the package.",
+          "code": "target(\n    name = \"fmt\",\n    driver = \"bash\",\n    codegen = \"in_place\",\n    labels = [\"format\"],\n    deps = {\"src\": glob(\"*.txt\")},\n    out = \"*.txt\","
+        },
+        {
+          "note": "The rewrite is idempotent: running it over its own output changes nothing.",
+          "code": "    run = 'for f in $SRC_SRC; do tr a-z A-Z < \"$f\" > \"$f.up\" && mv \"$f.up\" \"$f\"; done',\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "The formatter rewrites the tracked file. Review it as a normal diff.",
+      "cmd": "heph run //notes:fmt\ngit diff --stat",
+      "output": " notes/a.txt | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "Run it again: the tree already is its own output, so nothing runs.",
+      "cmd": "heph run //notes:fmt",
+      "output": " INFO matched 1 / 1, done 2, err 0, running 0, cache 1 hit / 0 miss"
+    },
+    {
+      "note": "A label runs every formatter in the repo. `format` also matches the `BUILD` formatter every package has.",
+      "cmd": "heph run -e 'label(format)'",
+      "output": "",
+      "summary": "matched 2 / 2, done 4, err 0, running 0, cache 1 hit / 1 miss"
+    }
+  ],
+  "takeaway": "Born from the build: `copy`, and ignore it. Yours, and the build edits it: `in_place`, and commit it.",
+  "see": [
+    {
+      "title": "Codegen: the two modes",
+      "path": "/docs/concepts/codegen#the-two-modes"
+    },
+    {
+      "title": "Failures: fixes written back",
+      "path": "/docs/concepts/failures#fixes-written-back-on-failure"
+    }
+  ],
+  "git": true
+}

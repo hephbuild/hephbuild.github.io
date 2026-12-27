@@ -59,6 +59,35 @@ Ranking knobs (`BOOST`, `HYBRID_WEIGHTS`, `MIN_SIMILARITY`, `TYPO_TOLERANCE`) an
 sizes are plugin options. Chunk order feeds the cache digest — keep it
 deterministic or every build re-embeds the corpus.
 
+## Heph by example (`website/by-example`)
+
+One JSON file per example: its files, the commands to run, and the output the
+page shows. `index.json` holds the order and the groups. The output is tested,
+so never type it by hand:
+
+```
+check-by-example                     # run every example with the heph on PATH
+check-by-example hello-world         # or some of them
+check-by-example --update            # write what heph printed back, then review the diff
+HEPH_BIN=/path/to/heph check-by-example
+```
+
+CI runs it on every pull request, and daily, with the latest heph release. A
+failure there with no change to the examples means a release changed the output.
+
+- Times and heph's hashes are compared by identity, not by value: the check sees
+  whether two outputs show the *same* time, not which one. A new kind of value
+  that changes between runs goes in `VOLATILE` in `scripts/check-by-example.mjs`,
+  with a pattern as narrow as possible.
+- `INFO matched …` lines are left out of `output`, unless the cache result is
+  the point of that run. To show it, add the line to `output`. Otherwise it is
+  kept in `summary`: not for display, but still checked.
+- To change a file partway through, use `edit` (`path`, `find`, `replace`), not `sed`
+  in `cmd`. The reader makes the change by hand, so `note` has to spell it out; the
+  check fails when it doesn't.
+- `exit` is the expected exit code when it isn't 0. `requires` names a program
+  the example can't run without: missing, it is skipped locally and fails in CI.
+
 ## Claude Code plugin marketplace
 
 The repo root doubles as a Claude Code plugin marketplace, co-located with the docs:

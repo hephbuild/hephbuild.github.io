@@ -1,0 +1,73 @@
+{
+  "n": 19,
+  "slug": "failures",
+  "title": "Failures",
+  "group": "Running and debugging",
+  "idea": "A failed target keeps its log and the files you asked for, and one command finds them.",
+  "intro": "When a target fails, heph prints the end of its log and stores the rest in the target's **failure slot**. `failure_out` adds files worth keeping from a failed run.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "A test that writes a report, then fails.",
+          "code": "target(\n    name = \"test\",\n    driver = \"bash\",\n    run = [\n        \"mkdir -p report\",\n        \"echo '2 passed, 1 failed: test_login' > report/summary.txt\",\n        \"echo running 3 tests\",\n        \"echo FAIL test_login >&2\",\n        \"exit 1\",\n    ],"
+        },
+        {
+          "note": "`failure_out` lists files to keep when the run fails. A passing run pays nothing.",
+          "code": "    failure_out = [\"report/\"],\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "The failure box shows the log tail and where everything was kept.",
+      "cmd": "heph run //:test",
+      "output": "✗ //:test · exit status 1\n    ╭─[log · 2 lines]\n  1 │ running 3 tests\n  2 │ FAIL test_login\n    ╰────\n  full log: /ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/log.txt\n  outputs: report/ (1 file) · /ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/out\n  log: heph log //:test\n1 failed: //:test",
+      "exit": 1
+    },
+    {
+      "note": "Print the log again later.",
+      "cmd": "heph log //:test",
+      "output": "//:test · failed 0s ago (2026-12-27 23:30:19)\nrunning 3 tests\nFAIL test_login"
+    },
+    {
+      "note": "Find the slot, without running anything.",
+      "cmd": "heph inspect failure //:test",
+      "output": "failure: //:test (run stage): exit status 1\nslot: /ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a\nlog: /ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/log.txt\nout: /ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/out"
+    },
+    {
+      "note": "The kept files mirror the workspace layout.",
+      "cmd": "cat .heph/failures/*/out/report/summary.txt",
+      "output": "2 passed, 1 failed: test_login"
+    },
+    {
+      "note": "For a script or an agent, the same as JSON.",
+      "cmd": "heph inspect failure //:test --json | grep -E '\"(stage|message|log_lines)\"'",
+      "output": "{\"addr\":\"//:test\",\"file\":null,\"slot\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a\",\"stage\":\"run\",\"message\":\"exit status 1\",\"location\":null,\"hints\":[],\"causes\":[],\"truncated\":false,\"message_is_end\":true,\"message_without_end\":null,\"boundary\":\"run\",\"credential_walk\":null,\"client_unreachable\":null,\"credential_refresh\":[],\"hashin\":\"374a8e074e6776be\",\"failed_at\":1798414219487,\"log\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/log.txt\",\"log_lines\":2,\"log_replaced\":false,\"out\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/out\",\"not_kept\":null,\"fixes\":null,\"fixes_not_written\":null}"
+    }
+  ],
+  "takeaway": "To poke at a failing target by hand, open its sandbox: `heph run //:test --shell`.",
+  "see": [
+    {
+      "title": "Failures",
+      "path": "/docs/concepts/failures"
+    },
+    {
+      "title": "Sandbox: inspecting a sandbox",
+      "path": "/docs/concepts/sandbox#inspecting-a-sandbox"
+    }
+  ]
+}

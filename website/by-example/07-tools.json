@@ -1,0 +1,80 @@
+{
+  "n": 7,
+  "slug": "tools",
+  "title": "Tools",
+  "group": "Tools and environment",
+  "idea": "A tool is a target whose output goes on the `PATH` of the targets that list it.",
+  "intro": "Commands call programs. In heph a program is a target too, and a target gets it by naming it in `tools`.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "tools/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "The `textfile` driver writes a file from inline text. `executable` makes it a program.",
+          "code": "target(\n    name = \"shout\",\n    driver = \"textfile\",\n    text = \"\"\"\n#!/bin/sh\ntr a-z A-Z\n\"\"\",\n    out = \"shout\",\n    executable = True,\n)"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`tools` puts the program on `PATH` under its file name.",
+          "code": "target(\n    name = \"loud\",\n    driver = \"bash\",\n    tools = [\"//tools:shout\"],\n    run = \"echo hello | shout > $OUT\",\n    out = \"loud.txt\",\n)\n"
+        },
+        {
+          "note": "`deps` would only place the file in the sandbox. This target has no `shout` on its `PATH`.",
+          "code": "target(\n    name = \"quiet\",\n    driver = \"bash\",\n    deps = [\"//tools:shout\"],\n    run = \"echo hello | shout > $OUT\",\n    out = \"quiet.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "heph builds the tool, then runs the command with it.",
+      "cmd": "heph run //:loud --cat-out",
+      "output": "HELLO",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "Listed as a dep, the file is there but nothing can call it by name.",
+      "cmd": "heph run //:quiet",
+      "output": "✗ //:quiet · exit status 127\n    ╭─[log · 1 line]\n  1 │ bash: line 1: shout: command not found\n    ╰────\n  full log: /ws/.heph/failures/_quiet-e816d7ae57ad36a79c02bd8fd1051b92/log.txt\n  log: heph log //:quiet\n1 failed: //:quiet",
+      "exit": 1
+    },
+    {
+      "note": "A tool is an input like any other: change it and its users run again. In `tools/BUILD`, change `tr a-z A-Z` to `tr a-z B-ZA`.",
+      "edit": {
+        "path": "tools/BUILD",
+        "find": "tr a-z A-Z",
+        "replace": "tr a-z B-ZA"
+      },
+      "cmd": "heph run //:loud --cat-out",
+      "output": "IFMMP",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    }
+  ],
+  "takeaway": "Use `tools` for what a command executes and `deps` for what it reads.",
+  "see": [
+    {
+      "title": "Exec: the PATH a target sees",
+      "path": "/docs/plugins/exec#the-path-a-target-sees"
+    },
+    {
+      "title": "Textfile",
+      "path": "/docs/plugins/textfile"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "n": 12,
+  "slug": "groups-and-relocate",
+  "title": "Groups and relocate",
+  "group": "Composing targets",
+  "idea": "`group` bundles targets under one name, and `relocate` gives their files new paths. Neither runs a command.",
+  "intro": "Use a **group** when consumers want several targets as one. Use **relocate** when the files are right but their paths are not.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "app/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "Two ordinary targets. Their outputs are `app/build/server` and `app/build/notes.md`.",
+          "code": "target(\n    name = \"server\",\n    driver = \"bash\",\n    run = \"mkdir -p build && echo server > $OUT\",\n    out = \"build/server\",\n)\n\ntarget(\n    name = \"notes\",\n    driver = \"bash\",\n    run = \"mkdir -p build && echo notes > $OUT\",\n    out = \"build/notes.md\",\n)\n"
+        },
+        {
+          "note": "A group has no output of its own. Depending on it means depending on its members.",
+          "code": "target(\n    name = \"all\",\n    driver = \"group\",\n    deps = [\":server\", \":notes\"],\n)\n"
+        },
+        {
+          "note": "`relocate` takes one dep and rewrites paths, written from the workspace root. No file is copied.",
+          "code": "target(\n    name = \"dist\",\n    driver = \"relocate\",\n    dep = \":all\",\n    strip_prefix = \"app/build\",\n    prefix = \"release\",\n    rename = {\"app/build/notes.md\": \"release/README.md\"},\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "The group's files keep their paths.",
+      "cmd": "heph inspect outputs //app:all",
+      "output": "app/build/notes.md\napp/build/server",
+      "summary": "matched 0 / 1, done 2, err 0, running 0, cache 0 hit / 2 miss"
+    },
+    {
+      "note": "The relocated ones have the new layout.",
+      "cmd": "heph inspect outputs //app:dist",
+      "output": "release/README.md\nrelease/server",
+      "summary": "matched 1 / 1, done 3, err 0, running 0, cache 2 hit / 0 miss"
+    },
+    {
+      "note": "Copy the layout out.",
+      "cmd": "heph run //app:dist --copy-out out\nfind out -type f | sort",
+      "output": "out/release/README.md\nout/release/server",
+      "summary": "matched 1 / 1, done 3, err 0, running 0, cache 2 hit / 0 miss"
+    }
+  ],
+  "takeaway": "Reach for these before writing `cp` in a `bash` target: they cost no run and store nothing new in the cache.",
+  "see": [
+    {
+      "title": "Group",
+      "path": "/docs/plugins/group"
+    },
+    {
+      "title": "Relocate",
+      "path": "/docs/plugins/relocate"
+    }
+  ]
+}

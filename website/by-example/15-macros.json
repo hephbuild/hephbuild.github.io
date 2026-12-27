@@ -1,0 +1,84 @@
+{
+  "n": 15,
+  "slug": "macros",
+  "title": "Macros",
+  "group": "Composing targets",
+  "idea": "A `def` wraps `target()` calls, and `load()` shares it between `BUILD` files.",
+  "intro": "`BUILD` files are Starlark, a small dialect of Python. When several packages declare the same shape of target, write it once.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "rules/defs.BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "A helper is a typed `def`. Naming the file `*.BUILD` puts it under the package's own checks.",
+          "code": "def greeting(name: str, text: str) -> str:"
+        },
+        {
+          "note": "It declares a target and returns its address. Targets belong to the package that calls the helper.",
+          "code": "    return target(\n        name = name,\n        driver = \"bash\",\n        labels = [\"greeting\"],\n        run = f\"echo '{text}' > $OUT\",\n        out = f\"{name}.txt\",\n    )"
+        }
+      ]
+    },
+    {
+      "path": "en/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`load()` takes the path of the file from the workspace root.",
+          "code": "load(\"//rules/defs.BUILD\", \"greeting\")\n\ngreeting(\n    name = \"hello\",\n    text = \"hello world\",\n)"
+        }
+      ]
+    },
+    {
+      "path": "fr/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "",
+          "code": "load(\"//rules/defs.BUILD\", \"greeting\")\n\ngreeting(\n    name = \"bonjour\",\n    text = \"bonjour le monde\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Each call made a target in its own package.",
+      "cmd": "heph query greeting //...",
+      "output": "//en:hello\n//fr:bonjour"
+    },
+    {
+      "note": "They run like any other.",
+      "cmd": "heph run //fr:bonjour --cat-out",
+      "output": "bonjour le monde",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "Every package gets a check that typechecks its `def`s.",
+      "cmd": "heph run //rules:build-lint-check",
+      "output": "",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    }
+  ],
+  "takeaway": "Keep macros thin. A reader should still be able to guess the targets a call declares.",
+  "see": [
+    {
+      "title": "Buildfile: sharing symbols",
+      "path": "/docs/plugins/buildfile#sharing-symbols-with-load"
+    },
+    {
+      "title": "Checking BUILD files",
+      "path": "/docs/plugins/buildfile-checks"
+    }
+  ]
+}

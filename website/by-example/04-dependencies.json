@@ -1,0 +1,74 @@
+{
+  "n": 4,
+  "slug": "dependencies",
+  "title": "Dependencies",
+  "group": "Basics",
+  "idea": "A target consumes another target's output by naming it in `deps`.",
+  "intro": "Targets form a graph. heph builds a dependency first and hands its output to the target that asked for it.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "hello/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`target()` returns the address of the target, here `//hello:greeting`.",
+          "code": "greeting = target(\n    name = \"greeting\",\n    driver = \"bash\",\n    run = \"echo 'hello world' > $OUT\",\n    out = \"greeting.txt\",\n)\n"
+        },
+        {
+          "note": "A dict names each group of deps. The group `msg` reaches the command as `$SRC_MSG`.",
+          "code": "target(\n    name = \"shout\",\n    driver = \"bash\",\n    deps = {\"msg\": greeting},\n    run = \"tr a-z A-Z < $SRC_MSG > $OUT\",\n    out = \"shout.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Asking for `shout` builds `greeting` first.",
+      "cmd": "heph run //hello:shout --cat-out",
+      "output": "HELLO WORLD",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 2 miss"
+    },
+    {
+      "note": "List the edges without running anything.",
+      "cmd": "heph inspect deps //hello:shout",
+      "output": "//hello:greeting"
+    },
+    {
+      "note": "And from the other side: who uses `greeting`?",
+      "cmd": "heph inspect revdeps //hello:greeting",
+      "output": "//hello:shout"
+    },
+    {
+      "note": "Now change `greeting`. In `hello/BUILD`, change `hello world` to `hello heph`, and both run again.",
+      "edit": {
+        "path": "hello/BUILD",
+        "find": "hello world",
+        "replace": "hello heph"
+      },
+      "cmd": "heph run //hello:shout --cat-out",
+      "output": "HELLO HEPH",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 2 miss"
+    }
+  ],
+  "takeaway": "Split work into small targets. Each is cached on its own, and targets with no edge between them run in parallel.",
+  "see": [
+    {
+      "title": "Dependencies",
+      "path": "/docs/concepts/dependencies"
+    },
+    {
+      "title": "Exec: dependencies",
+      "path": "/docs/plugins/exec#dependencies"
+    }
+  ]
+}

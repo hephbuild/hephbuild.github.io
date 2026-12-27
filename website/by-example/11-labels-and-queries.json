@@ -1,0 +1,90 @@
+{
+  "n": 11,
+  "slug": "labels-and-queries",
+  "title": "Labels and queries",
+  "group": "Composing targets",
+  "idea": "Labels name a kind of target, so you select by what a target is and not where it lives.",
+  "intro": "As a repo grows you stop naming targets one by one. Give them **labels**, then run or list every target that carries one.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "api/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`labels` is a list of names you choose. `test` is a common one.",
+          "code": "target(\n    name = \"test\",\n    driver = \"bash\",\n    labels = [\"test\"],\n    run = \"echo api ok > $OUT\",\n    out = \"test.txt\",\n)\n\ntarget(\n    name = \"build\",\n    driver = \"bash\",\n    run = \"echo api > $OUT\",\n    out = \"api.txt\",\n)"
+        }
+      ]
+    },
+    {
+      "path": "web/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "A target can carry several labels.",
+          "code": "target(\n    name = \"test\",\n    driver = \"bash\",\n    labels = [\"test\", \"slow\"],\n    run = \"echo web ok > $OUT\",\n    out = \"test.txt\",\n)"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`query()` is a dependency on every target an expression matches. New matches join without editing this list.",
+          "code": "target(\n    name = \"fast-tests\",\n    driver = \"group\",\n    deps = [query(\"//... && label(test) && !label(slow)\")],\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "A label followed by a package matcher runs every match. `//...` is the whole workspace.",
+      "cmd": "heph run test //...",
+      "output": "",
+      "summary": "matched 2 / 2, done 2, err 0, running 0, cache 0 hit / 2 miss"
+    },
+    {
+      "note": "`heph query` lists without running. `-e` takes an expression.",
+      "cmd": "heph query -e 'label(test) && !label(slow)'",
+      "output": "//api:test"
+    },
+    {
+      "note": "Narrow by package.",
+      "cmd": "heph query test //web/...",
+      "output": "//web:test"
+    },
+    {
+      "note": "The group runs what its query matches.",
+      "cmd": "heph run //:fast-tests",
+      "output": "",
+      "summary": "matched 0 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss"
+    },
+    {
+      "note": "Which labels exist?",
+      "cmd": "heph inspect labels",
+      "output": " INFO labels read from provider listings, which may include labels of targets that do not exist; --exact prints the exact set\nbuild-format\nbuild-format-check\nbuild-lint-check\nfix\nformat\nformat-check\nlint-check\nslow\ntest"
+    }
+  ],
+  "takeaway": "Agree on a few labels (`test`, `lint`, `build`) and CI needs one line per kind of work.",
+  "see": [
+    {
+      "title": "Query",
+      "path": "/docs/plugins/query"
+    },
+    {
+      "title": "Group",
+      "path": "/docs/plugins/group"
+    }
+  ]
+}

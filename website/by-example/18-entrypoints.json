@@ -1,0 +1,63 @@
+{
+  "n": 18,
+  "slug": "entrypoints",
+  "title": "Entrypoints",
+  "group": "Running and debugging",
+  "idea": "An entrypoint is a target you run in your own terminal, after heph builds what it needs.",
+  "intro": "Some targets are not builds: a dev server, a CLI, a script that asks a question. Mark one `entrypoint = True` and heph builds its dependencies, then runs it where you are.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "An ordinary cached target: the thing the command needs.",
+          "code": "target(\n    name = \"motd\",\n    driver = \"bash\",\n    run = \"echo 'welcome to the repo' > $OUT\",\n    out = \"motd.txt\",\n)\n"
+        },
+        {
+          "note": "`entrypoint = True` runs the command in your directory, with your environment. It has no `out` and is never cached.",
+          "code": "target(\n    name = \"hello\",\n    driver = \"bash\",\n    entrypoint = True,"
+        },
+        {
+          "note": "`args = True` hands over what follows `--` on the command line.",
+          "code": "    args = True,\n    deps = {\"motd\": \":motd\"},\n    run = 'cat \"$SRC_MOTD\"; echo \"args: $@\"; echo \"in: $(basename \"$PWD\")\"',\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "`--raw` prints only what the tool prints. Use it from scripts and agents.",
+      "cmd": "heph run //:hello --raw -- --port 4000",
+      "output": "welcome to the repo\nargs: --port 4000\nin: entrypoints"
+    },
+    {
+      "note": "It runs every time, in the directory you call it from. Only its dependencies are cached.",
+      "cmd": "mkdir -p web && cd web\nheph run //:hello --raw",
+      "output": "welcome to the repo\nargs:\nin: web"
+    },
+    {
+      "note": "An entrypoint's stdout belongs to the tool, so `--json` is refused.",
+      "cmd": "heph run //:hello --json",
+      "output": "error: //:hello is an entrypoint (`entrypoint = True`): it runs a program on stdout, so its JSON record cannot go there; pass `--json-out PATH` instead of `--json` to have it written to a file",
+      "exit": 2
+    }
+  ],
+  "takeaway": "Build with targets, run with entrypoints. A target that needs your keyboard or your environment is an entrypoint.",
+  "see": [
+    {
+      "title": "Entrypoints",
+      "path": "/docs/concepts/entrypoints"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "n": 1,
+  "slug": "hello-world",
+  "title": "Hello world",
+  "group": "Basics",
+  "idea": "A target is a named command with a declared output.",
+  "intro": "Our first workspace has one target. It writes a greeting to a file, and heph keeps that file as the target's output.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "`.hephconfig` marks the workspace root. It pins the heph release and lists the plugins the repo uses.",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "A `BUILD` file declares targets. This one sits at the workspace root, so the target's address is `//:hello`.",
+          "code": "target(\n    name = \"hello\","
+        },
+        {
+          "note": "The `driver` says how the target runs. `bash` runs `run` as a shell command.",
+          "code": "    driver = \"bash\","
+        },
+        {
+          "note": "`out` declares the file the command must produce. The command gets its path as `$OUT`.",
+          "code": "    run = \"echo 'hello world' > $OUT\",\n    out = \"hello.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Run the target by its address.",
+      "cmd": "heph run //:hello",
+      "output": "",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "The output is kept in heph's cache. `--cat-out` prints it.",
+      "cmd": "heph run //:hello --cat-out",
+      "output": "hello world",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss"
+    },
+    {
+      "note": "`--list-out` prints where it is.",
+      "cmd": "heph run //:hello --list-out",
+      "output": "hello.txt",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss"
+    },
+    {
+      "note": "Nothing was written next to the `BUILD` file.",
+      "cmd": "ls",
+      "output": "BUILD"
+    }
+  ],
+  "takeaway": "Declare what a command produces, and heph stores it for you.",
+  "see": [
+    {
+      "title": "Targets",
+      "path": "/docs/concepts/targets"
+    },
+    {
+      "title": "Addresses",
+      "path": "/docs/reference/addresses"
+    },
+    {
+      "title": "Exec",
+      "path": "/docs/plugins/exec"
+    }
+  ]
+}

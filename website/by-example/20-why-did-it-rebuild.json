@@ -1,0 +1,85 @@
+{
+  "n": 20,
+  "slug": "why-did-it-rebuild",
+  "title": "Why did it rebuild?",
+  "group": "Running and debugging",
+  "idea": "`heph inspect hashin --inputs` shows what each input adds to the cache key.",
+  "intro": "A target runs again because an input changed. Compare the inputs before and after to find which one.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "src/main.txt",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "main"
+        }
+      ]
+    },
+    {
+      "path": "src/util.txt",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "util"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "Two source groups and one literal variable.",
+          "code": "target(\n    name = \"bundle\",\n    driver = \"bash\",\n    deps = {\n        \"main\": file(\"src/main.txt\"),\n        \"util\": file(\"src/util.txt\"),\n    },\n    env = {\"MODE\": \"release\"},\n    run = \"cat $SRC_MAIN $SRC_UTIL > $OUT\",\n    out = \"bundle.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Build it once.",
+      "cmd": "heph run //:bundle",
+      "output": "",
+      "summary": "matched 1 / 1, done 3, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "The first line is the input hash. Below it, each input and its own hash. Keep a copy.",
+      "cmd": "heph inspect hashin --inputs //:bundle 2>/dev/null | tee before.txt",
+      "output": "fdf506b165bb8d22\n//@heph/fs:file@f=src/main.txt id=dep|main selection=all\n  731dde0ba579b1d1 output| all_groups\n//@heph/fs:file@f=src/util.txt id=dep|util selection=all\n  f886af0998703d77 output| all_groups"
+    },
+    {
+      "note": "Change one file. The run is a miss.",
+      "cmd": "echo changed >> src/util.txt\nheph run //:bundle",
+      "output": " INFO matched 1 / 1, done 3, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "Compare. The line that moved is the reason.",
+      "cmd": "heph inspect hashin --inputs //:bundle 2>/dev/null > after.txt\ndiff before.txt after.txt",
+      "output": "1c1\n< fdf506b165bb8d22\n---\n> a70c6ea2259d34e0\n5c5\n<   f886af0998703d77 output| all_groups\n---\n>   4549ad11c5fa73e6 output| all_groups",
+      "exit": 1
+    }
+  ],
+  "takeaway": "An unexpected hit is the same question backwards: an input the command reads is missing from this list.",
+  "see": [
+    {
+      "title": "Inspecting the graph",
+      "path": "/docs/reference/inspecting"
+    },
+    {
+      "title": "Caching",
+      "path": "/docs/concepts/caching#what-goes-into-the-hash"
+    }
+  ]
+}

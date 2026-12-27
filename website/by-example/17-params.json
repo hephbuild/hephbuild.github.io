@@ -1,0 +1,70 @@
+{
+  "n": 17,
+  "slug": "params",
+  "title": "Params",
+  "group": "Composing targets",
+  "idea": "A param is a value given when the target is run, and each value is its own target.",
+  "intro": "A matrix lists its values in the `BUILD` file. A **param** leaves the value to whoever runs the target.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`params` declares the names. One with a default is optional.",
+          "code": "target(\n    name = \"greet\",\n    driver = \"bash\",\n    params = {\n        \"name\": heph.core.param(),\n        \"greeting\": heph.core.param(default = \"hello\"),\n    },"
+        },
+        {
+          "note": "`${param:<name>}` is replaced in `run` and `env`, nowhere else.",
+          "code": "    run = \"echo '${param:greeting} ${param:name}' > $OUT\",\n    out = \"greet.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Give a value with `--param`.",
+      "cmd": "heph run --param name=ada //:greet --cat-out",
+      "output": "hello ada",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "Or in the address, after `@`. It is the same target, so this is a cache hit.",
+      "cmd": "heph run //:greet@name=ada --cat-out",
+      "output": "hello ada\n INFO matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss"
+    },
+    {
+      "note": "Another value is another target, with its own cache entry.",
+      "cmd": "heph run --param name=grace --param greeting=welcome //:greet --cat-out",
+      "output": "welcome grace",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "`name` has no default, so the bare address is a **family** and cannot run.",
+      "cmd": "heph run //:greet",
+      "output": "✗ //:greet\n  //:greet is a family: param `name` has no value\n  give it one: heph run --param name=<value> //:greet\n1 failed: //:greet",
+      "exit": 1
+    }
+  ],
+  "takeaway": "Use a matrix for values the repo knows, and a param for values only the caller knows.",
+  "see": [
+    {
+      "title": "Params",
+      "path": "/docs/concepts/params"
+    },
+    {
+      "title": "Addresses: address arguments",
+      "path": "/docs/reference/addresses#address-arguments"
+    }
+  ]
+}

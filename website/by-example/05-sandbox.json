@@ -1,0 +1,69 @@
+{
+  "n": 5,
+  "slug": "sandbox",
+  "title": "The sandbox",
+  "group": "Basics",
+  "idea": "A target runs in its own directory, holding only what it declared.",
+  "intro": "Each run gets a **sandbox**. A file you forgot to declare is not there, so the mistake fails now instead of giving a stale result later.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "config.txt",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "port=8080"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`broken` reads `config.txt` without declaring it.",
+          "code": "target(\n    name = \"broken\",\n    driver = \"bash\",\n    run = \"cat config.txt > $OUT\",\n    out = \"copy.txt\",\n)\n"
+        },
+        {
+          "note": "`fixed` declares it. The file is placed in the sandbox at the same relative path.",
+          "code": "target(\n    name = \"fixed\",\n    driver = \"bash\",\n    deps = [file(\"config.txt\")],\n    run = \"cat config.txt > $OUT\",\n    out = \"copy.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "The file is in your tree, but not in the sandbox.",
+      "cmd": "heph run //:broken",
+      "output": "✗ //:broken · exit status 1\n    ╭─[log · 1 line]\n  1 │ cat: config.txt: No such file or directory\n    ╰────\n  full log: /ws/.heph/failures/_broken-72e75f6a618383d8e474314999748344/log.txt\n  log: heph log //:broken\n1 failed: //:broken",
+      "exit": 1
+    },
+    {
+      "note": "Declared, it is there.",
+      "cmd": "heph run //:fixed --cat-out",
+      "output": "port=8080",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    }
+  ],
+  "takeaway": "If a command reads it, declare it. That is what makes a cache hit trustworthy.",
+  "see": [
+    {
+      "title": "Sandbox",
+      "path": "/docs/concepts/sandbox"
+    },
+    {
+      "title": "Reproducibility",
+      "path": "/docs/concepts/reproducibility"
+    }
+  ]
+}
