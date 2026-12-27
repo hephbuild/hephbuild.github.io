@@ -1,7 +1,7 @@
 name: CI
 
-# Lint pull requests (and pushes to non-main branches) before they reach the
-# deploy workflow, which only runs on `main`, and check that the output shown in
+# Lint pull requests before they reach the deploy workflow, which only runs on
+# `main`, and check that the output shown in
 # Heph by example is what the latest heph prints. That check also runs daily, to
 # notice a heph release that changed the output. The shared ./.github/actions/setup
 # composite installs the devenv environment so CI and local commands are
@@ -9,8 +9,6 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
