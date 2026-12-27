@@ -18,7 +18,10 @@ already built — without re-executing.
 3. A second machine with the same inputs misses locally and checks the remote.
    A matching entry there is enough to call it a cache hit and skip
    re-executing — the actual output bytes download afterward, lazily, and
-   only for the outputs something reads.
+   only for the outputs something reads. `heph run //...` doesn't download the
+   outputs of the cached targets it matches, nor those of the members of a
+   [group](/docs/plugins/group#running-a-group) it matches, unless a target it
+   builds needs them.
 
 Uploads are best-effort: a remote failure logs a warning but never fails the
 build. After three consecutive failures a cache is paused with an

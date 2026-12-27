@@ -237,7 +237,11 @@ needed, else exclude it (`… && !//x:y`) to silence the warning.
   dependency. `deps` is its only option: a list, or a dict naming deps so
   `:g|lib` takes one name's. It cannot filter or move files: `include`/
   `exclude`/`strip_prefix`/`prefix`/`rename`/`resources` are parse errors
-  (they moved to `relocate`).
+  (they moved to `relocate`). Matched by a pattern (`//...`) or a label, its
+  members are cached or built, but a remote hit's output files are not
+  downloaded; name the group (`heph run //p:g`) or pass `--list-out`/
+  `--cat-out`/`--copy-out` to get them. Members with only `support_files` are
+  always downloaded.
 - **Relocate:** `driver = "relocate"` re-exports the files of one `dep` at
   other paths, zero-copy and uncached. Options, in order: `include`/`exclude`
   (globs), `rename` (string = new path of the one file left, not combinable
