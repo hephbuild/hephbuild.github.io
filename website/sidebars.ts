@@ -50,6 +50,7 @@ const sidebars: SidebarsConfig = {
         'plugins/devenv',
         'plugins/exec',
         'plugins/fs',
+        'plugins/gh',
         'plugins/go',
         'plugins/group',
         'plugins/hostbin',

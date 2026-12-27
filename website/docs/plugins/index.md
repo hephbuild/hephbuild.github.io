@@ -83,6 +83,15 @@ so it registers no driver.
 | [Buildfile](./buildfile.md) | Scans the workspace for BUILD files and parses target definitions. |
 | [Query](./query.md)         | Selects targets dynamically by label, package, prefix, or output.  |
 
+## Credentials
+
+Credential plugins add ways to obtain a [credential](/docs/concepts/credentials)
+and to hand it to a target.
+
+| Plugin              | Purpose                                                          |
+|---------------------|------------------------------------------------------------------|
+| [GitHub](./gh.md)   | Tokens from a GitHub App, the Actions job or your own login, for private repositories and release assets. |
+
 ## Hooks
 
 Hook plugins observe the engine's `BuildEvent` stream — targets matched,
