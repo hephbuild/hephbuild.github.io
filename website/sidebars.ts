@@ -61,7 +61,6 @@ const sidebars: SidebarsConfig = {
         'plugins/relocate',
         'plugins/textfile',
         'plugins/template',
-        'plugins/gha',
       ],
     },
     {

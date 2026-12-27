@@ -254,6 +254,10 @@ in an `auth.credential` target.
 - **Enterprise Server:** `api_url = "https://<host>/api/v3"` on `app_token`,
   `hostname` on `cli_token`, `heph.gh.netrc("<host>")`, and `server_url` on the
   release asset.
+- **Actions reports:** `options: {hook: {enable: true}}` (off by default; set it
+  in a `ci.hephconfig` profile) turns on the live PR comment, step summary and
+  `::error::` annotations. The comment needs `GITHUB_TOKEN` exported and
+  `pull-requests: write`.
 
 ### Group / Relocate / Filesystem / Hostbin / Textfile
 - **Group:** bundle several targets as a single transparent, pass-through

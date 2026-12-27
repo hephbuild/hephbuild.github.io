@@ -101,4 +101,4 @@ background thread.
 
 | Plugin                              | Purpose                                                                    |
 |--------------------------------------|-----------------------------------------------------------------------|
-| [GitHub Actions](./gha.md)          | Live PR comment and step summary for GitHub Actions builds.                |
+| [GitHub](./gh.md#reporting-builds-in-github-actions) | Live PR comment and step summary for GitHub Actions builds.                |

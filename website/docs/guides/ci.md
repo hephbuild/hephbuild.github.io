@@ -260,13 +260,16 @@ using your CI's caching mechanism, keyed on your lockfiles.
 
 ## Live build status (GitHub Actions)
 
-The [GitHub Actions hook](../plugins/gha.md) writes a live status comment on the
+The [GitHub plugin's hook](../plugins/gh.md#reporting-builds-in-github-actions) writes a live status comment on the
 pull request under review and a step summary when the command finishes. Load it
 from a `ci.hephconfig` overlay so it only activates in CI:
 
 ```yaml title="ci.hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-gha-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-gh-plugin.json
+    options:
+      hook:
+        enable: true
 ```
 
 ```yaml title=".github/workflows/build.yml"
@@ -279,10 +282,11 @@ jobs:
       - name: Build
         env:
           HEPH_PROFILES: ci
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: heph run //... --no-tui
 ```
 
-See the [GitHub Actions plugin page](../plugins/gha.md) for the full options
+See the [GitHub plugin page](../plugins/gh.md#hook-options) for the full options
 reference.
 
 ## A representative job
