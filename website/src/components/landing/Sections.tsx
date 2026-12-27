@@ -212,7 +212,7 @@ const QUESTIONS: { id: string; q: ReactNode; a: ReactNode }[] = [
     a: (
       <>
         {'You decide who can write to the shared cache, and you can give anyone else '}
-        <Link to="/docs/guides/remote-cache">read-only access</Link>
+        <Link to="/docs/guides/shared-cache">read-only access</Link>
         . Signed results are on the roadmap.
       </>
     ),

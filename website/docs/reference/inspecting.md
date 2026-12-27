@@ -1,10 +1,9 @@
 ---
-title: "Inspecting builds"
-sidebar_position: 3
+title: "Inspecting the graph"
 description: Use heph inspect to answer why a target rebuilt, what it depends on, and what a provider produced.
 ---
 
-# Inspecting builds
+# Inspecting the graph
 
 When a build does something surprising — a target rebuilds when you expected a
 [cache hit](/docs/concepts/caching), or a dependency isn't where you think — the
@@ -74,6 +73,9 @@ the corresponding file target automatically:
 ```bash title="terminal"
 heph inspect revdeps ./config/defaults.yaml
 ```
+
+A file matched only by a `glob()` has no edge of its own: the command prints
+nothing for it. Look for the targets that use the glob instead.
 
 Only direct edges are checked; transitive users are not included. A target that
 uses `//lib:core` indirectly (through another library) does not appear unless it
@@ -162,7 +164,7 @@ that exist, at the cost of a slower run.
 ## "Where did my failure's log and traces go?"
 
 After a failed run, `heph inspect failure` prints what went wrong, at which
-stage, and where the target's log, [`failure_out`](/docs/guides/failure-outputs)
+stage, and where the target's log, [`failure_out`](/docs/concepts/failures)
 files and written-back fixes were kept. It builds nothing, and works for a
 failure before the run too (a BUILD file that does not evaluate, a definition
 that does not parse):
@@ -172,7 +174,7 @@ heph inspect failure //web:e2e
 heph inspect failure //web:e2e --json   # null when nothing is recorded
 ```
 
-See [Failed targets](/docs/guides/failure-outputs#finding-a-failure).
+See [Failed targets](/docs/concepts/failures#finding-a-failure).
 
 ## Reproducing the environment
 

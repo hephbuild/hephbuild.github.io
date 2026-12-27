@@ -1,6 +1,5 @@
 ---
 title: "Buildfile"
-sidebar_position: 2
 description: Package provider that scans the workspace for Starlark BUILD files and parses target definitions from them.
 ---
 
@@ -47,13 +46,13 @@ plugins:
 | `patterns` | `string[]` | `["BUILD", "*.BUILD"]` | Glob patterns for BUILD file names to recognize. |
 | `skip` | `string[]` | `[]` | Workspace-relative glob patterns for directories to exclude from the BUILD file walk. |
 | `defaultDriver` | `string` | `""` | Driver name to use when a target omits `driver`. An explicit `driver` in `target()` always wins. |
-| `indent` | number | `4` | Indentation width in spaces per level, used by [`heph tool build-fmt`](/docs/guides/formatting-build-files). |
-| `requireTypeAnnotations` | `bool` | `false` | Require a type on every `def` parameter in `build-lint-check`. See [Checking BUILD files](/docs/guides/checking-build-files#requiring-type-annotations). |
+| `indent` | number | `4` | Indentation width in spaces per level, used by [`heph tool build-fmt`](/docs/plugins/buildfile-checks#formatting). |
+| `requireTypeAnnotations` | `bool` | `false` | Require a type on every `def` parameter in `build-lint-check`. See [Checking BUILD files](/docs/plugins/buildfile-checks#requiring-type-annotations). |
 
 ### Check targets
 
 Every package with a BUILD file gets `build-lint-check`, `build-format-check`
-and `build-format` targets. See [Checking BUILD files](/docs/guides/checking-build-files).
+and `build-format` targets. See [Checking BUILD files](/docs/plugins/buildfile-checks).
 
 ### Skipping directories
 
@@ -135,8 +134,8 @@ The plugin exposes a fixed set of builtins:
 | `get_pkg()` | the current package path | Compute addresses relative to where the BUILD file lives. Prefer `heph.core.pkg()`. |
 | `provider_state(provider, **kwargs)` | — | Hand package-level state to a provider. |
 | `heph.core` | namespace | Host platform info and current package. See [below](#hephcore--host-platform). |
-| `heph.types` | namespace | Type aliases for `target()` fields, to annotate wrapper `def`s. See [`heph.types`](/docs/guides/checking-build-files#hephtypes). |
-| `typing` | namespace | `typing.Callable`, `typing.Any`, `typing.Iterable`, `typing.Never`, to annotate `def` parameters. See [Functions and `Any`](/docs/guides/checking-build-files#functions-and-any). |
+| `heph.types` | namespace | Type aliases for `target()` fields, to annotate wrapper `def`s. See [`heph.types`](/docs/plugins/buildfile-checks#hephtypes). |
+| `typing` | namespace | `typing.Callable`, `typing.Any`, `typing.Iterable`, `typing.Never`, to annotate `def` parameters. See [Functions and `Any`](/docs/plugins/buildfile-checks#functions-and-any). |
 
 `file()` and `glob()` resolve to [filesystem](./fs.md) addresses; `query()`
 resolves to a [query](./query.md) address. All three drop straight into a
@@ -247,7 +246,7 @@ host platform so targets can vary by operating system or CPU architecture.
 | `heph.core.pkg()` | current package path | `"tools/build"` |
 | `heph.core.num_cpu()` | CPUs available to the process | `8` |
 | `heph.core.packages(matcher)` | matching workspace package paths | `["tools", "tools/build"]` |
-| `heph.core.matrix(axes, cell, default, exclude, include)` | one value per combination of axis values | See [Matrices](/docs/guides/matrices). |
+| `heph.core.matrix(axes, cell, default, exclude, include)` | one value per combination of axis values | See [Matrices](/docs/plugins/buildfile-matrix). |
 | `heph.core.json_encode(value)` | `value` as a compact JSON string | `'{"a":1}'` |
 | `heph.core.json_decode(s)` | the value the JSON string `s` holds | `{"a": 1}` |
 
@@ -385,7 +384,7 @@ in one place. A loaded helper registers its targets against the package that
 *calls* it, not the file it is defined in:
 
 ```python title="BUILD"
-load("//build/defs:go.star", "go_service")
+load("//build/defs/go.star", "go_service")
 
 go_service(name = "api")
 ```

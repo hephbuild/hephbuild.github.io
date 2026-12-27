@@ -48,6 +48,7 @@
       "note": "An unformatted edit fails, with the diff that would fix it.",
       "cmd": "echo 'hello again' >> notes/a.txt\nheph run -e 'label(format)' --frozen",
       "output": "✗ //notes:fmt · generated output differs from tree\n  ╭─[diff]\n  │ --- a/notes/a.txt\n  │ +++ b/notes/a.txt\n  │ @@ -1,2 +1,2 @@\n  │  HELLO WORLD\n  │ -hello again\n  │ +HELLO AGAIN\n  ╰────\n  log: none kept\n1 failed: //notes:fmt",
+      "terminal": "✗ 0.087s · 1 / 2 done · 1 cached · 1 failed (1 root)\n\n✗ //notes:fmt · generated output differs from tree\n  ╭─[diff]\n  │ --- a/notes/a.txt\n  │ +++ b/notes/a.txt\n  │ @@ -1,2 +1,2 @@\n  │  HELLO WORLD\n  │ -hello again\n  │ +HELLO AGAIN\n  ╰────\n  log: none kept",
       "exit": 1
     },
     {

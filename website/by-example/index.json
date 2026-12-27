@@ -73,7 +73,7 @@
     },
     {
       "title": "Real output",
-      "body": "Output is what heph printed without a terminal, with the workspace path shortened to `/ws`. The progress lines (`INFO matched …`) are left out, except where the cache result is the point. Hashes, times and failure paths are real and will differ on your machine."
+      "body": "Output is what heph printed, with the workspace path shortened to `/ws`. Where a terminal shows something else than CI, the page has a tab for each. The summary lines (`INFO matched …`, or `✓ … done` in a terminal) are left out, except where the cache result is the point. Hashes, times and failure paths are real and will differ on your machine."
     },
     {
       "title": "Failure is shown on purpose",

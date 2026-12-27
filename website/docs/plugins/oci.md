@@ -1,6 +1,5 @@
 ---
 title: "OCI"
-sidebar_position: 13
 description: Build, assemble, pull, push, and load OCI/Docker container images — with or without a Dockerfile, with or without a daemon.
 ---
 
@@ -352,7 +351,7 @@ target(
 | `all_platforms` | `bool` | `false` | Pull **every** instance of the manifest list instead of naming them, keeping the whole index. This is what a base for a multi-platform `oci.docker_build`/`oci.image` needs. |
 | `out` | `string` | `<target name>.tar`, or `.oci` with `layout = True` | Output filename (or directory name), relative to the target's package. Must be a bare name. |
 | `insecure` | `bool` | `false` | Pull from an insecure (HTTP / self-signed) registry: plain HTTP, certificate validation off. |
-| `credentials` | `string[]` | `[]` | [Credential](/docs/concepts/credentials) targets to pull with, presented with `heph.auth.docker([...])`. See [Registry authentication](#registry-authentication). |
+| `credentials` | `string[]` | `[]` | [Credential](/docs/concepts/credentials) targets to pull with, presented with `heph.oci.docker([...])`. See [Registry authentication](#registry-authentication). |
 | `ambient_credentials` | `bool` | `false` | Pull with the host's own `docker login`. Not combinable with `credentials`. |
 | `cache` | bool or dict | both tiers on | Caching for the pulled archive. A pull is content-addressed only when `ref` is digest-pinned. See [Cache control](#cache-control). |
 
@@ -434,7 +433,7 @@ target(
 | `image` | `string` | **required** | Target address of the image to push — a `oci.docker_build`, `oci.image`, or `oci.index` target. Only its archive output is consumed. |
 | `ref` | `string` | **required** | Destination registry reference, e.g. `registry.io/me/app:1.2`. May use `${read://pkg:name}` and `${image_hashout}`, see [Computed references](#computed-references). |
 | `insecure` | `bool` | `false` | Push to an insecure (HTTP / self-signed) registry: plain HTTP, certificate validation off. |
-| `credentials` | `string[]` | `[]` | [Credential](/docs/concepts/credentials) targets to push with, presented with `heph.auth.docker([...])`. See [Registry authentication](#registry-authentication). |
+| `credentials` | `string[]` | `[]` | [Credential](/docs/concepts/credentials) targets to push with, presented with `heph.oci.docker([...])`. See [Registry authentication](#registry-authentication). |
 | `ambient_credentials` | `bool` | `false` | Push with the host's own `docker login`. Not combinable with `credentials`. |
 
 A multi-platform archive pushes every instance plus the manifest list that
@@ -559,7 +558,7 @@ target(
 |-------|------|---------|-------------|
 | `ref` | `string` | **required** | The image reference to look up, by tag or digest, e.g. `registry.io/me/app:1.2` or `registry.io/me/app@sha256:…`. May use `${read://pkg:name}`; any other `${…}` is refused at parse. |
 | `insecure` | `bool` | `false` | Look up in an insecure (HTTP / self-signed) registry: plain HTTP, certificate validation off. |
-| `credentials` | `string[]` | `[]` | [Credential](/docs/concepts/credentials) targets to look up with, presented with `heph.auth.docker([...])`. See [Registry authentication](#registry-authentication). |
+| `credentials` | `string[]` | `[]` | [Credential](/docs/concepts/credentials) targets to look up with, presented with `heph.oci.docker([...])`. See [Registry authentication](#registry-authentication). |
 | `ambient_credentials` | `bool` | `false` | Look up with the host's own `docker login`. Not combinable with `credentials`. |
 
 The image counts as missing only when the registry says it is unknown (a 404,
@@ -683,7 +682,7 @@ is an error.
 ### Declared credentials
 
 Declare a [credential](/docs/concepts/credentials) presented with
-`heph.auth.docker`, listing the registries it covers, and reference it from the
+`heph.oci.docker`, listing the registries it covers, and reference it from the
 target:
 
 ```python title="BUILD"
@@ -691,7 +690,7 @@ ghcr = target(
     name    = "ghcr",
     driver  = "auth.credential",
     sources = [heph.auth.env(["USERNAME", "PASSWORD"])],
-    present = heph.auth.docker(["ghcr.io"]),
+    present = heph.oci.docker(["ghcr.io"]),
 )
 
 target(driver = "oci.pull", name = "base", ref = "ghcr.io/acme/base@sha256:…", credentials = [ghcr])
@@ -699,7 +698,7 @@ target(driver = "oci.push", name = "push", image = ":img", ref = "ghcr.io/acme/a
 ```
 
 - The credential must provide a `username` and a secret (`password`). A credential with no `username` is refused. The username depends on the registry: ghcr.io and GitLab accept any name, Google Artifact Registry wants `oauth2accesstoken`, ECR wants `AWS`, Docker Hub wants your account name.
-- The registry must be listed in `heph.auth.docker([...])`. Docker Hub aliases (`docker.io`, `index.docker.io`, `registry-1.docker.io`) are equivalent, so `["docker.io"]` covers `alpine`.
+- The registry must be listed in `heph.oci.docker([...])`. Docker Hub aliases (`docker.io`, `index.docker.io`, `registry-1.docker.io`) are equivalent, so `["docker.io"]` covers `alpine`.
 - A registry none of the listed credentials covers is an error naming the registry, and so are two credentials covering the same registry. A target never falls back to another identity.
 
 ### Using your own docker login

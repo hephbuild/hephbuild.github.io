@@ -46,6 +46,7 @@
       "note": "An undeclared host program is not found.",
       "cmd": "heph run //:undeclared",
       "output": "✗ //:undeclared · exit status 127\n    ╭─[log · 1 line]\n  1 │ bash: line 1: git: command not found\n    ╰────\n  full log: /ws/.heph/failures/_undeclared-47e57ef717c6648ca9b56e91d756609c/log.txt\n  log: heph log //:undeclared\n1 failed: //:undeclared",
+      "terminal": "bash: line 1: git: command not found\n✗ //:undeclared · exit status 127 · heph log //:undeclared\n✗ 0.043s · 0 / 1 done · 0 cached · 1 failed (1 root)",
       "exit": 1
     },
     {

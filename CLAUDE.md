@@ -62,8 +62,13 @@ deterministic or every build re-embeds the corpus.
 ## Heph by example (`website/by-example`)
 
 One JSON file per example: its files, the commands to run, and the output the
-page shows. `index.json` holds the order and the groups. The output is tested,
-so never type it by hand:
+page shows. `index.json` holds the order and the groups. The pages in
+`website/docs/by-example/` are **generated** from them by
+`website/plugins/by-example` and gitignored: never edit those. They are plain
+Markdown, for agents and search; `remark.ts` in that plugin lays them out for
+people, with the components in `website/src/components/by-example`.
+
+The output is tested, so never type it by hand:
 
 ```
 check-by-example                     # run every example with the heph on PATH
@@ -74,6 +79,9 @@ HEPH_BIN=/path/to/heph check-by-example
 
 CI runs it on every pull request, and daily, with the latest heph release. A
 failure there with no change to the examples means a release changed the output.
+The failed job attaches the corrected examples as a patch, `by-example-fix`, and
+prints the two commands that apply it. Read the diff before you commit it: when
+the new output is wrong, fix the example or heph instead.
 
 - Times and heph's hashes are compared by identity, not by value: the check sees
   whether two outputs show the *same* time, not which one. A new kind of value
@@ -85,6 +93,10 @@ failure there with no change to the examples means a release changed the output.
 - To change a file partway through, use `edit` (`path`, `find`, `replace`), not `sed`
   in `cmd`. The reader makes the change by hand, so `note` has to spell it out; the
   check fails when it doesn't.
+- Each example runs twice: as in CI (`output`), and in a real terminal (`terminal`,
+  kept only when it shows something else). The page has a Terminal and a CI tab for
+  those runs; agents get `output` alone. A note has to be true of both. An example
+  whose text is about having no terminal sets `"terminal": false`.
 - `exit` is the expected exit code when it isn't 0. `requires` names a program
   the example can't run without: missing, it is skipped locally and fails in CI.
 

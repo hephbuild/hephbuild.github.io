@@ -102,7 +102,7 @@ target(
     codegen = "copy",          # also land files in the tree for editors / gofmt
     labels = ["go_src"],       # ← this is what wires it into :build and :test
     deps = {"src": glob("*.proto")},
-    out = glob("*.pb.go"),
+    out = "*.pb.go",
     run = "protoc --go_out=. $SRC_SRC",
 )
 ```
@@ -156,7 +156,7 @@ target(
     driver = "bash",
     labels = ["go_test_data"],         # ← staged into :test / :xtest sandbox
     deps = {"src": glob("schema/*.json")},
-    out = glob("testdata/*.golden"),
+    out = "testdata/*.golden",
     run = "./gen-goldens.sh",
 )
 ```

@@ -1,6 +1,5 @@
 ---
 title: "Credentials"
-sidebar_position: 11
 description: Declare an identity a build needs as a target, and let heph obtain it from whatever environment the build is running in.
 ---
 
@@ -34,9 +33,9 @@ aws = target(
         # CI: exchange the runner's own OIDC token for the role, no secret
         # stored anywhere.
         heph.auth.oidc(
-            "github_actions",
+            "gh.actions",
             audience = "sts.amazonaws.com",
-            present = heph.auth.aws_web_identity(
+            present = heph.aws.web_identity(
                 role = "arn:aws:iam::123456789012:role/deployer",
             ),
         ),
@@ -50,7 +49,7 @@ aws = target(
             },
             expires = "Expiration",
             login = [["aws", "sso", "login", "--profile", "acme"]],
-            present = heph.auth.aws_process(),
+            present = heph.aws.process(),
         ),
     ],
 )
@@ -86,8 +85,10 @@ was skipped or chosen.
 | A file | `heph.auth.file(path, fields=None, expires=None)` | The path exists |
 | A command | `heph.auth.exec(run, fields=None, expires=None, login=None, runner=None, env=None, timeout=None)` | `run`'s program resolves |
 | Host paths, in place | `heph.auth.passthrough(paths, env=None, login=None)` | Every named path exists |
-| A CI provider's own token | `heph.auth.oidc(provider="github_actions", audience=None)` | That CI provider is detected |
+| A CI provider's own token | `heph.auth.oidc(provider="gh.actions", audience=None)` | That CI provider is detected |
 | A GitHub App | [`heph.gh.app_token(app_id, private_key_env, owner)`](/docs/plugins/gh#github-app) | The variable holding the app's private key is set |
+| A service | `heph.auth.http(url, fields=None, headers=None, expires=None)` | none: it applies wherever `when` allows. With `probe = "connect"`, the address accepts a connection |
+| A local socket | `heph.auth.socket(path, request=None, fields=None)` | The path exists |
 | Another target | a bare target address (no wrapper) | none — selected by `when` instead |
 
 `heph.auth.exec`'s command must print JSON to stdout; `fields` maps a material
@@ -203,7 +204,7 @@ skipped:
 
 Its log is never written to disk, so `heph log` has nothing to show: the box
 carries its last lines.
-[`heph run --json`](/docs/guides/ci#machine-readable-results) says the same: a
+[`heph run --json`](/docs/reference/output#machine-readable-results) says the same: a
 `failed` entry for `//auth:mint`, and a `skipped` one for `//app:use` whose
 `root` is `//auth:mint`.
 
@@ -253,18 +254,23 @@ target instead of copying it into the BUILD file.
 
 ### Presentation presets
 
+Presets named after a vendor come from its plugin: [AWS](/docs/plugins/aws),
+[GCP](/docs/plugins/gcp), [Azure](/docs/plugins/azure), [OCI](/docs/plugins/oci)
+and [GitHub](/docs/plugins/gh). `heph inspect functions` lists what your
+workspace has.
+
 Hand-rolling a third-party wire format is how you get a subtly wrong one, so
 common ones ship as presets. Each returns a `present` dict — use one directly
 in a source's or credential's `present =`:
 
 | Preset | Parameters | Produces |
 |---|---|---|
-| `heph.auth.aws_process(profile=None, default=False)` | `profile`, `default` | An AWS credential-process callback, in the `[default]` section or, with `profile`, in `[profile <name>]`. |
-| `heph.auth.aws_web_identity(role, session_name="heph", profile=None, default=False)` | `role`, `session_name`, `profile`, `default` | A web-identity token file plus `AWS_WEB_IDENTITY_TOKEN_FILE`/`AWS_ROLE_ARN`/`AWS_ROLE_SESSION_NAME`. With `profile`, a `[profile <name>]` web-identity section in the target's generated AWS config instead of those variables. |
-| `heph.auth.gcp(audience, impersonate=None)` | `audience`, `impersonate` | A generated `external_account` file plus `GOOGLE_APPLICATION_CREDENTIALS`. |
-| `heph.auth.azure_workload(client_id, tenant_id)` | `client_id`, `tenant_id` | A federated token file plus `AZURE_FEDERATED_TOKEN_FILE`/`AZURE_CLIENT_ID`/`AZURE_TENANT_ID`. |
+| `heph.aws.process(profile=None, default=False)` | `profile`, `default` | An AWS credential-process callback, in the `[default]` section or, with `profile`, in `[profile <name>]`. |
+| `heph.aws.web_identity(role, session_name="heph", profile=None, default=False)` | `role`, `session_name`, `profile`, `default` | A web-identity token file plus `AWS_WEB_IDENTITY_TOKEN_FILE`/`AWS_ROLE_ARN`/`AWS_ROLE_SESSION_NAME`. With `profile`, a `[profile <name>]` web-identity section in the target's generated AWS config instead of those variables. |
+| `heph.gcp.workload_identity(audience, impersonate=None)` | `audience`, `impersonate` | A generated `external_account` file plus `GOOGLE_APPLICATION_CREDENTIALS`. |
+| `heph.azure.workload(client_id, tenant_id)` | `client_id`, `tenant_id` | A federated token file plus `AZURE_FEDERATED_TOKEN_FILE`/`AZURE_CLIENT_ID`/`AZURE_TENANT_ID`. |
 | `heph.gh.present(hosts="github.com")` | `hosts` | `GH_TOKEN` plus a git credential callback for the named host(s). Needs the [GitHub plugin](/docs/plugins/gh). |
-| `heph.auth.docker(registries)` | `registries` | A Docker credential-helper callback for the named registries. |
+| `heph.oci.docker(registries)` | `registries` | A Docker credential-helper callback for the named registries. |
 | `heph.gh.git(hosts)` | `hosts` | A git credential callback for the named hosts. Needs the [GitHub plugin](/docs/plugins/gh). |
 | `heph.gh.netrc(hosts="api.github.com")` | `hosts` | A `netrc` holding a GitHub token, for private release assets. Needs the [GitHub plugin](/docs/plugins/gh). |
 | `heph.auth.netrc(machines, login="${username}", password="${token}")` | `machines`, `login`, `password` | A generated `netrc` file plus `NETRC`. A material field used in `login` or `password` that is empty, holds whitespace or starts with `"` is refused when presented, naming the field, never the value. |
@@ -283,9 +289,9 @@ ecr = target(
     sources = [
         # CI: same profile name as the laptop half.
         heph.auth.oidc(
-            "github_actions",
+            "gh.actions",
             audience = "sts.amazonaws.com",
-            present = heph.auth.aws_web_identity(
+            present = heph.aws.web_identity(
                 role = "arn:aws:iam::111111111111:role/ecr-push",
                 profile = "ecr",
             ),
@@ -302,7 +308,7 @@ ecr = target(
             expires = "Expiration",
             env = {"AWS_CONFIG_FILE": "${workspace}/tools/aws/config"},
             login = [["aws", "sso", "login", "--sso-session", "corp"]],
-            present = heph.auth.aws_process(profile = "ecr"),
+            present = heph.aws.process(profile = "ecr"),
         ),
     ],
 )
@@ -357,9 +363,9 @@ regardless of which identity ran it, leave caching on; if the output embeds
 the identity — a plan naming an account, a presigned URL — set
 `cache = False`.
 
-A [remote cache](/docs/guides/remote-cache#setting-up-a-cloud-cache) names one with `credential:` in `.hephconfig`.
+A [remote cache](/docs/concepts/remote-cache#setting-up-a-cloud-cache) names one with `credential:` in `.hephconfig`.
 
-[`oci.pull`, `oci.push`, `oci.exists` and `oci.tag`](/docs/plugins/oci#registry-authentication) take `credentials` too, presented with `heph.auth.docker`; they are anonymous unless one is named.
+[`oci.pull`, `oci.push`, `oci.exists` and `oci.tag`](/docs/plugins/oci#registry-authentication) take `credentials` too, presented with `heph.oci.docker`; they are anonymous unless one is named.
 
 A target cannot reference the same credential twice, and two credentials
 can't both present the same variable name to one target — both are rejected

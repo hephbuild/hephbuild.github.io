@@ -1,6 +1,5 @@
 ---
 title: "Entrypoints"
-sidebar_position: 4
 description: Run a tool from your workspace in your own terminal, with its dependencies built first.
 ---
 
@@ -80,7 +79,7 @@ credential shows it.
 
 ## Params and endpoints
 
-An entrypoint can declare [params](/docs/guides/attached-targets#params) and
+An entrypoint can declare [params](/docs/concepts/params) and
 read them in its command. Give one with `--param KEY=VALUE` instead of writing
 it into the address:
 
@@ -99,7 +98,7 @@ before anything builds, naming the missing param and the `--param` that gives
 it.
 
 An entrypoint that serves a debugger declares an
-[endpoint](/docs/guides/attached-targets#endpoints). The port is the declared
+[endpoint](/docs/concepts/attached-targets#endpoints). The port is the declared
 default unless you give one with `--endpoint NAME=PORT`. When the target
 starts, heph prints where each endpoint listens:
 
@@ -144,8 +143,7 @@ reads from stdin is not part of its cache key, so two runs fed different bytes
 would share one artifact. Only `--shell` hands such a target your keyboard.
 
 :::warning
-A target that prompts for input no longer receives your keystrokes. A tool
-that needs your input is an entrypoint: set `entrypoint = True`. `--shell` is
+A target that prompts for input doesn't receive your keystrokes. A tool that needs your input is an entrypoint: set `entrypoint = True`. `--shell` is
 for debugging a target by hand.
 :::
 

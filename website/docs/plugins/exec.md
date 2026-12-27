@@ -1,6 +1,5 @@
 ---
 title: "Exec"
-sidebar_position: 3
 description: Execution drivers for running shell commands in sandboxed target builds.
 ---
 
@@ -96,7 +95,7 @@ The following target config keys are available:
 | `runtime_env`      | Runtime literal environment variables, as a map.     |
 | `cache`            | `True`/`False` toggles local + remote together; dict: `{enabled, remote, key_on, history}`. |
 | `codegen`          | Write generated outputs into the source tree (`copy`, `in_place` or `in_place_on_success`). |
-| `failure_out`      | Files to keep when the run fails, same shape as `out`. Not hashed. See [Failed targets](/docs/guides/failure-outputs). |
+| `failure_out`      | Files to keep when the run fails, same shape as `out`. Not hashed. See [Failed targets](/docs/concepts/failures). |
 | `runner`           | Exec runner this command runs under — a target address producing a `runner.json`, or `"local"` to opt out of a workspace-wide default. See [Runners](/docs/concepts/runners). |
 
 These environment variables are available inside the sandbox:
@@ -437,7 +436,7 @@ When the limit is hit:
   and the failure says the process may still be running.
 - The target fails with `//p:integration timed out after 10m (its timeout)`.
   The log tail is shown, the log and `failure_out` matches are kept in the
-  [failure slot](/docs/guides/failure-outputs), and nothing is cached, so the
+  [failure slot](/docs/concepts/failures), and nothing is cached, so the
   next build runs the target again.
 - If heph stopped waiting on the run, its sandbox is left on disk (the process
   may still be writing to it) and the target's next run removes it. Otherwise

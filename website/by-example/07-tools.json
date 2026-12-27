@@ -52,6 +52,7 @@
       "note": "Listed as a dep, the file is there but nothing can call it by name.",
       "cmd": "heph run //:quiet",
       "output": "✗ //:quiet · exit status 127\n    ╭─[log · 1 line]\n  1 │ bash: line 1: shout: command not found\n    ╰────\n  full log: /ws/.heph/failures/_quiet-e816d7ae57ad36a79c02bd8fd1051b92/log.txt\n  log: heph log //:quiet\n1 failed: //:quiet",
+      "terminal": "bash: line 1: shout: command not found\n✗ //:quiet · exit status 127 · heph log //:quiet\n✗ 0.056s · 0 / 1 done · 0 cached · 1 failed (1 root)",
       "exit": 1
     },
     {

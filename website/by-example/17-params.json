@@ -41,7 +41,8 @@
     {
       "note": "Or in the address, after `@`. It is the same target, so this is a cache hit.",
       "cmd": "heph run //:greet@name=ada --cat-out",
-      "output": "hello ada\n INFO matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss"
+      "output": "hello ada\n INFO matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss",
+      "terminal": "hello ada\n✓ 0.017s · 1 / 1 done · 1 cached · 0 failed"
     },
     {
       "note": "Another value is another target, with its own cache entry.",
@@ -53,6 +54,7 @@
       "note": "`name` has no default, so the bare address is a **family** and cannot run.",
       "cmd": "heph run //:greet",
       "output": "✗ //:greet\n  //:greet is a family: param `name` has no value\n  give it one: heph run --param name=<value> //:greet\n1 failed: //:greet",
+      "terminal": "✗ 0.022s · 0 / 1 done · 0 cached · 1 failed (1 root)\n\n✗ //:greet\n  //:greet is a family: param `name` has no value\n  give it one: heph run --param name=<value> //:greet",
       "exit": 1
     }
   ],

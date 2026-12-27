@@ -178,7 +178,7 @@ only that it is a function; bare `typing.Callable` / `typing.Any` satisfy
 `heph.types.Any` fail pointing at `typing.<name>`. A file is checked only by the package whose directory
 holds it — name shared helpers `*.BUILD`. A user target with a check's name
 shadows it; `heph validate` fails on that. Full page:
-<https://hephbuild.github.io/docs/guides/checking-build-files>.
+<https://hephbuild.github.io/docs/plugins/buildfile-checks>.
 
 ### Query (provider)
 Address the `@heph/query` package with matcher args; combining matchers is AND

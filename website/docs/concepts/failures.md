@@ -1,6 +1,5 @@
 ---
 title: "Failed targets"
-sidebar_position: 4
 description: Keep traces, screenshots and reports from a failed target, keep a fixer's fixes when it fails, and find them afterwards.
 ---
 
@@ -24,7 +23,7 @@ target(
     driver = "bash",
     codegen = "in_place",  # fixes are written back even when eslint exits 1
     deps = {"src": glob("*.ts")},
-    out = glob("*.ts"),
+    out = "*.ts",
     run = "eslint --fix $SRC_SRC",
 )
 ```
@@ -86,7 +85,7 @@ targets it stopped a `took down:` row.
 
 Row labels (`full log:`, `outputs:`, `took down:`, `fixes written:`, …) and
 their order are stable; the whitespace around them is not. To read failures
-from a script, use [`heph run --json`](/docs/guides/ci#machine-readable-results)
+from a script, use [`heph run --json`](/docs/reference/output#machine-readable-results)
 instead.
 
 The `[log]` section shows the last lines of the log: 1000 by default, at most
@@ -112,11 +111,6 @@ pointer in place of the log:
 ```text
 (output not shown here: 42 lines · heph log //web:e2e)
 ```
-
-:::note Migrating a CI log scraper
-heph used to print a failure's first line as `ERROR ✗ //web:e2e`. It now
-starts with `✗`. Match `^✗ ` instead of `^ERROR`, or read `heph run --json`.
-:::
 
 ## Keeping the failed sandbox
 
@@ -187,7 +181,7 @@ These paths are refused when the BUILD file is parsed:
 - the package root itself: `.`, an empty path, or a pattern of only `*` and
   `**` (such as `**`). Name what to keep instead, such as `test-results/`.
 
-An [entrypoint](/docs/guides/entrypoints) refuses `failure_out` altogether:
+An [entrypoint](/docs/concepts/entrypoints) refuses `failure_out` altogether:
 what it wrote is already where it wrote it.
 
 :::warning
@@ -380,7 +374,7 @@ inspect failure //d:t` answers with the file's record (`addr` is `null`,
 `file` is `d/BUILD`, `stage` is `eval`).
 
 Only a **culprit** keeps a record. A target skipped because a dependency
-failed has none; the run's own [`--json`](/docs/guides/ci#machine-readable-results)
+failed has none; the run's own [`--json`](/docs/reference/output#machine-readable-results)
 carries its `root` and `path`. With no recorded failure (the target never
 failed, was skipped, or passed or hit the cache since):
 
@@ -469,21 +463,3 @@ Nothing about failure outputs affects a cache key. `failure_out` is not part of
 the target's definition hash, and `in_place`, `in_place_on_success`, `copy` and
 no codegen all hash the same. What a failure keeps never enters the cache. Fixes
 written back are ordinary edits to your tree, hashed as inputs on the next run.
-
-## Upgrading
-
-- **`in_place` now writes back on failure.** Every existing `codegen = "in_place"`
-  target writes its fixes back after an exit code from 1 to 127, including the
-  Go plugin's `lint` and `format` targets. Switch to `in_place_on_success` to
-  keep the previous behaviour.
-- **One rebuild per `exec`/`bash` codegen target.** Every `exec` or `bash`
-  target with a `codegen` field runs again once on the first build after
-  upgrading.
-- **Rebuild plugins.** Plugins must be rebuilt against the new plugin ABI
-  (0.21.0); heph refuses one built against 0.20.
-- **Downgrading can lose a slot.** An older heph deletes a slot that has `out/`
-  or `fixes.txt` but no `log.txt`.
-- **Failures recorded by an older heph are not shown.** After upgrading,
-  `heph inspect failure` and `heph log` ignore a slot an older heph wrote. It
-  is still cleared or replaced by the target's next run, and `heph tool gc`
-  removes it. Going back to an older heph, the same holds the other way.

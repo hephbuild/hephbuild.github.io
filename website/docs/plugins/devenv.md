@@ -1,6 +1,5 @@
 ---
 title: "Devenv"
-sidebar_position: 14
 description: Describes a devenv shell environment other targets can run inside.
 ---
 
@@ -132,11 +131,6 @@ rm -rf .heph/devenv-runner/gcroots
 
 The next `nix-collect-garbage` may then collect those paths; any runner whose
 paths were collected re-runs on its next build and creates its root again.
-
-:::note
-After upgrading heph, every devenv runner re-runs once to create its root.
-Targets that use it keep their cache keys.
-:::
 
 ## Logs
 

@@ -42,6 +42,7 @@
       "note": "Every package has check targets. Select them by label.",
       "cmd": "heph run -e 'label(format-check) || label(lint-check)'",
       "output": "✗ //:build-format-check\n  1 finding in // (see heph inspect failure //:build-format-check)\n    ╭─[log · 3 lines]\n  1 │ BUILD:15:1: format: not formatted; this is the first line that differs from the formatter's output\n  2 │ 1 finding in //\n  3 │ run heph run //:build-format to fix\n    ╰────\n  full log: /ws/.heph/failures/_build_format_check-f51f32536287d53fa9b6a05094e25555/log.txt\n  log: heph log //:build-format-check\n1 failed: //:build-format-check",
+      "terminal": "✗ 0.028s · 1 / 2 done · 0 cached · 1 failed (1 root)\n\n✗ //:build-format-check\n  1 finding in // (see heph inspect failure //:build-format-check)\n    ╭─[log · 3 lines]\n  1 │ BUILD:15:1: format: not formatted; this is the first line that differs from the formatter's output\n  2 │ 1 finding in //\n  3 │ run heph run //:build-format to fix\n    ╰────\n  log: heph log //:build-format-check",
       "exit": 1
     },
     {

@@ -1,6 +1,5 @@
 ---
-sidebar_position: 3
-title: Codegen
+title: Generated code
 description: How codegen targets write generated outputs back into your source tree, and when to copy vs. rewrite in place.
 ---
 
@@ -79,7 +78,7 @@ target(
     driver = "bash",
     codegen = "in_place",
     deps = {"src": glob("*.txt")},
-    out = glob("*.txt"),
+    out = "*.txt",
     # Idempotent: uppercase every tracked .txt file, writing it back in place.
     run = 'for f in $SRC_SRC; do tr a-z A-Z < "$f" > "$f.up" && mv "$f.up" "$f"; done',
 )
@@ -101,7 +100,7 @@ signal, an exit code of 128 or above, under `--frozen`, or in a `--shell`.
 
 Use `codegen = "in_place_on_success"` for a tool that can leave a partial file
 behind when it fails: a failed run then writes nothing back. See
-[Failed targets](/docs/guides/failure-outputs#fixes-written-back-on-failure).
+[Failed targets](/docs/concepts/failures#fixes-written-back-on-failure).
 
 :::note
 An `in_place` target never writes into a file a `copy` target owns. If an
@@ -159,13 +158,6 @@ heph tool codegen gitignore --check
 `--check` writes nothing and exits 1 when the managed block is stale. Pass a
 matcher to limit the update to targets under it.
 
-:::warning
-`heph tool gen-gitignore` was removed, with no alias — it now exits 1 and names
-the new command. Update scripts and CI steps. A block written by an older heph
-(its `BEGIN` line names `gen-gitignore`) counts as stale: run
-`heph tool codegen gitignore` once and commit.
-:::
-
 ## Which files heph wrote
 
 Each time a `copy` target writes a file into the tree, heph records the path
@@ -220,18 +212,6 @@ All of them accept `--json`. Exit codes differ from the rest of heph: `0` OK,
 
 `heph validate` fails on a stale managed block; problems that only affect your
 checkout appear as warnings pointing at `codegen status`.
-
-### Upgrading from an earlier version
-
-Earlier versions marked each written file with an extended attribute. heph now
-reads only the index, so after upgrading run this once in each checkout:
-
-```bash
-heph tool codegen import
-```
-
-It records the files the earlier version wrote. Until then, such a file is
-excluded only where a `.gitignore` line covers it.
 
 ## Detecting output conflicts
 

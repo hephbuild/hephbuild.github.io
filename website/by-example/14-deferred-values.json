@@ -56,7 +56,8 @@
     {
       "note": "Reformatting `VERSION` reruns `version`, but its output is unchanged, so `image` stays cached.",
       "cmd": "printf '1.4.0\\n\\n' > VERSION\nheph run //:image --cat-out",
-      "output": "myapp:1.4.0\n INFO matched 1 / 1, done 3, err 0, running 0, cache 1 hit / 1 miss"
+      "output": "myapp:1.4.0\n INFO matched 1 / 1, done 3, err 0, running 0, cache 1 hit / 1 miss",
+      "terminal": "myapp:1.4.0\n✓ 0.064s · 1 / 1 done · 1 cached · 0 failed"
     },
     {
       "note": "A new value reruns both.",

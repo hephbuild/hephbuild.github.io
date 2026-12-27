@@ -22,7 +22,7 @@
       "segments": [
         {
           "note": "A test that writes a report, then fails.",
-          "code": "target(\n    name = \"test\",\n    driver = \"bash\",\n    run = [\n        \"mkdir -p report\",\n        \"echo '2 passed, 1 failed: test_login' > report/summary.txt\",\n        \"echo running 3 tests\",\n        \"echo FAIL test_login >&2\",\n        \"exit 1\",\n    ],"
+          "code": "target(\n    name = \"test\",\n    driver = \"bash\",\n    run = [\n        \"mkdir -p report\",\n        \"echo '2 passed, 1 failed: test_login' > report/summary.txt\",\n        \"echo running 3 tests\",\n        \"echo FAIL test_login\",\n        \"exit 1\",\n    ],"
         },
         {
           "note": "`failure_out` lists files to keep when the run fails. A passing run pays nothing.",
@@ -33,15 +33,16 @@
   ],
   "runs": [
     {
-      "note": "The failure box shows the log tail and where everything was kept.",
+      "note": "heph prints the log and says what it kept.",
       "cmd": "heph run //:test",
       "output": "✗ //:test · exit status 1\n    ╭─[log · 2 lines]\n  1 │ running 3 tests\n  2 │ FAIL test_login\n    ╰────\n  full log: /ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/log.txt\n  outputs: report/ (1 file) · /ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/out\n  log: heph log //:test\n1 failed: //:test",
+      "terminal": "running 3 tests\nFAIL test_login\n✗ //:test · exit status 1 · heph log //:test\n✗ 0.073s · 0 / 1 done · 0 cached · 1 failed (1 root)\n\n✗ //:test · kept: report/ (1 file) · heph inspect failure //:test",
       "exit": 1
     },
     {
       "note": "Print the log again later.",
       "cmd": "heph log //:test",
-      "output": "//:test · failed 0s ago (2026-12-27 23:30:19)\nrunning 3 tests\nFAIL test_login"
+      "output": "//:test · failed 0s ago (2026-12-27 23:43:42)\nrunning 3 tests\nFAIL test_login"
     },
     {
       "note": "Find the slot, without running anything.",
@@ -56,7 +57,7 @@
     {
       "note": "For a script or an agent, the same as JSON.",
       "cmd": "heph inspect failure //:test --json | grep -E '\"(stage|message|log_lines)\"'",
-      "output": "{\"addr\":\"//:test\",\"file\":null,\"slot\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a\",\"stage\":\"run\",\"message\":\"exit status 1\",\"location\":null,\"hints\":[],\"causes\":[],\"truncated\":false,\"message_is_end\":true,\"message_without_end\":null,\"boundary\":\"run\",\"credential_walk\":null,\"client_unreachable\":null,\"credential_refresh\":[],\"hashin\":\"374a8e074e6776be\",\"failed_at\":1798414219487,\"log\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/log.txt\",\"log_lines\":2,\"log_replaced\":false,\"out\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/out\",\"not_kept\":null,\"fixes\":null,\"fixes_not_written\":null}"
+      "output": "{\"addr\":\"//:test\",\"file\":null,\"slot\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a\",\"stage\":\"run\",\"message\":\"exit status 1\",\"location\":null,\"hints\":[],\"causes\":[],\"truncated\":false,\"message_is_end\":true,\"message_without_end\":null,\"boundary\":\"run\",\"credential_walk\":null,\"client_unreachable\":null,\"credential_refresh\":[],\"hashin\":\"374a8e074e6776be\",\"failed_at\":1798415022849,\"log\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/log.txt\",\"log_lines\":2,\"log_replaced\":false,\"out\":\"/ws/.heph/failures/_test-69b64ad851be1002fe88385fed162b6a/out\",\"not_kept\":null,\"fixes\":null,\"fixes_not_written\":null}"
     }
   ],
   "takeaway": "To poke at a failing target by hand, open its sandbox: `heph run //:test --shell`.",

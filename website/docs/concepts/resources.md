@@ -1,6 +1,5 @@
 ---
 title: "Resources"
-sidebar_position: 8
 description: Declare what a target costs to run — CPUs, memory, or any limited thing — so heph runs as much in parallel as fits.
 ---
 
@@ -79,7 +78,7 @@ resources:
 Precedence: flag, then environment, then config, then default.
 
 :::warning
-`-j N` is the number of **CPUs** the run may reserve at once, not a number of targets. The default is the core count (it used to be twice that in target slots), so a workspace whose targets declare nothing runs fewer at once than before. Use `-j 200%` to restore the old concurrency.
+`-j N` is the number of **CPUs** the run may reserve at once, not a number of targets. The default is the core count. Use `-j 200%` to run more at once.
 :::
 
 ### The `sandbox` pool

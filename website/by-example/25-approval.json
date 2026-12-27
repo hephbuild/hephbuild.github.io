@@ -35,6 +35,7 @@
       ]
     }
   ],
+  "terminal": false,
   "runs": [
     {
       "note": "In a terminal, heph would show the notice and prompt for `y` or `n`. This example runs without a terminal, so there is nothing to prompt on and the target refuses.",

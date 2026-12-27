@@ -53,6 +53,7 @@
       },
       "cmd": "heph run //:conf",
       "output": "✗ //:conf\n  template //:conf: template uses a variable that `vars` does not supply: tls. Supplied: host, port\n1 failed: //:conf",
+      "terminal": "✗ 0.008s · 0 / 1 done · 0 cached · 1 failed (1 root)\n\n✗ //:conf\n  template //:conf: template uses a variable that `vars` does not supply: tls. Supplied: host, port",
       "exit": 1
     }
   ],

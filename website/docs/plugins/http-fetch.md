@@ -1,13 +1,12 @@
 ---
 title: "HTTP Fetch"
-sidebar_position: 12
 description: Downloads a URL into a cacheable file output, with a parameterized URL and optional checksum verification.
 ---
 
 # HTTP Fetch
 
 The HTTP Fetch plugin downloads a file from a URL into a cacheable output. The
-URL can read the target's [params](/docs/guides/attached-targets#params), so one
+URL can read the target's [params](/docs/concepts/params), so one
 target definition serves every platform, version, or other axis a caller asks
 for.
 
@@ -42,7 +41,7 @@ Each `${param:<name>}` in `url` is substituted from the address's arguments
 (the `@key=value,...` part) before the target is hashed, so the *rendered* URL
 determines the cache key: each combination is its own cache entry. A param
 without a default is required, so the bare `//tools:dl` is a
-[family](/docs/guides/attached-targets#families) that a selection skips. Give it
+[family](/docs/concepts/params#families) that a selection skips. Give it
 `heph.core.param(default = "…")` to keep the bare address buildable. An
 argument the target doesn't declare as a param is refused.
 

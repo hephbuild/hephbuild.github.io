@@ -71,11 +71,8 @@ naming it. A target can get a `ran`/`cached` record then a `failed` one; keep
 the last per `addr`. The list is left without its `]` when `--fail-fast`
 stopped the walk, a package could not be evaluated, or a cancel — not for a
 failed target. Ctrl-C, SIGTERM and SIGHUP cancel `heph run` and it exits 130
-(even if already failed); a `--fail-fast` stop exits 1. From contract 1:
-`blocked` → `skipped`, `blocked_by` removed (use `.root // .root_file`),
-cancel exited 1. The text failure box shows one box per culprit with a
-`reached by:` path row; its first line starts `✗ //p:t` (no `ERROR ` prefix
-any more). A process failure whose output streamed to the terminal prints
+(even if already failed); a `--fail-fast` stop exits 1. The text failure box shows one box per culprit with a
+`reached by:` path row; its first line starts `✗ //p:t`. A process failure whose output streamed to the terminal prints
 only `✗ //t · exit status 1 · heph log //t`, no box. `heph run test //... --jq '.[] | select(.outcome ==
 "failed") | .addr // .file'` lists what broke.
 
@@ -85,7 +82,7 @@ heph run //cmd/server:bin              # one target
 heph run test //...                    # every target labelled "test"
 heph run //cmd/server:bin --shell      # debug in the sandbox
 heph run --shell=//lib:core //cmd/server:bin  # build server, shell into its dep
-heph run build //... -e //vendor/...   # run, excluding a subtree
+heph run -e 'label(build) && !//vendor/...'   # run, excluding a subtree
 ```
 
 ## `heph inspect`
@@ -112,7 +109,7 @@ Typical debugging sequence: `hashin` (what's in the key) → `deps` (the edges) 
 ## `heph query`
 
 Print the address of every matched target, one per line. Same address /
-label+matcher forms as `run`, plus `-e` to exclude. Good for scripting and for
+label+matcher forms as `run`. Good for scripting and for
 previewing what a matcher selects before running it. `-e` accepts query
 expressions including `label()`, `driver()` (whole name, case-sensitive) and
 `tree_output()`. `--candidates` prints targets as providers list them without
@@ -121,7 +118,7 @@ resolving each one: faster, but may include targets that do not exist.
 ```bash
 heph query //...
 heph query test //cmd/...
-heph query //... -e //vendor/...
+heph query -e '//... && !//vendor/...'
 ```
 
 ## `heph validate`
@@ -146,7 +143,7 @@ A workspace with no codegen target and no heph `.gitignore` block passes the
 
 Watch heph runs going on in other terminals. Every run records a **session**
 under `~/.heph/sessions/`; these commands only read it (never cancel, signal or
-clean up). Docs: `https://hephbuild.github.io/docs/guides/sessions`.
+clean up). Docs: `https://hephbuild.github.io/docs/concepts/sessions`.
 
 | Subcommand | Does | Exit |
 |---|---|---|

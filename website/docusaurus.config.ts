@@ -3,6 +3,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 import type { PrismTheme } from 'prism-react-renderer';
 import { GITHUB_DOCS_URL, GITHUB_URL } from './src/constants';
 import { ogDocs, ogPages } from './src/og/render';
+import remarkByExample from './plugins/by-example/remark';
 
 /**
  * Blueprint code-well theme — the docs UI kit renders code on dark inset wells
@@ -25,6 +26,24 @@ const blueprintCode: PrismTheme = {
   ],
 };
 
+/** Old docs URL → where its content lives now. */
+const redirects = Object.entries({
+  'first-build': '/docs/by-example/hello-world',
+  'consuming-outputs': '/docs/concepts/targets',
+  matrices: '/docs/plugins/buildfile-matrix',
+  validate: '/docs/reference/validate',
+  'formatting-build-files': '/docs/plugins/buildfile-checks',
+  'checking-build-files': '/docs/plugins/buildfile-checks',
+  'remote-cache': '/docs/concepts/remote-cache',
+  'inspecting-builds': '/docs/reference/inspecting',
+  'failure-outputs': '/docs/concepts/failures',
+  sessions: '/docs/concepts/sessions',
+  entrypoints: '/docs/concepts/entrypoints',
+  'attached-targets': '/docs/concepts/attached-targets',
+  'editor-setup': '/docs/editor-setup',
+  'claude-code-plugin': '/docs/guides/agents',
+}).map(([page, to]) => ({ from: `/docs/guides/${page}`, to }));
+
 const config: Config = {
   title: 'heph',
   tagline: 'The runtime for your repo.',
@@ -40,6 +59,11 @@ const config: Config = {
   onBrokenLinks: 'throw',
 
   plugins: [
+    // Heph by example: writes docs/by-example from by-example/*.json. The remark
+    // plugin given to the docs preset below lays those pages out.
+    './plugins/by-example/index.ts',
+    // Pages that moved keep their old URL. The browser carries the #anchor over.
+    ['@docusaurus/plugin-client-redirects', { redirects }],
     // Local hybrid search. Docs are chunked and embedded at build time; the
     // browser runs BM25 and vector similarity together over a static index, with
     // the model served from this origin — no search backend, no third party.
@@ -101,6 +125,7 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           routeBasePath: 'docs',
+          beforeDefaultRemarkPlugins: [remarkByExample],
           editUrl: `${GITHUB_DOCS_URL}/tree/main/`,
         },
         blog: false,
@@ -126,7 +151,10 @@ const config: Config = {
         srcDark: 'img/logo-dark.svg',
       },
       items: [
-        { to: '/docs', label: 'Docs', position: 'left' },
+        {
+          to: '/docs', label: 'Docs', position: 'left', activeBaseRegex: '^/docs(?!/by-example)',
+        },
+        { to: '/docs/by-example', label: 'Heph by example', position: 'left' },
         { to: '/playground', label: 'Playground', position: 'left' },
         // Search sits left, right after the wordmark — the blueprint DocTopNav
         // search field. (Without an explicit item Docusaurus auto-appends it to
@@ -144,7 +172,7 @@ const config: Config = {
           title: 'Docs',
           items: [
             { label: 'Quickstart', to: '/docs' },
-            { label: 'Targets & rules', to: '/docs/concepts/targets' },
+            { label: 'Targets', to: '/docs/concepts/targets' },
             { label: 'Reproducibility', to: '/docs/concepts/reproducibility' },
             { label: 'CLI reference', to: '/docs/reference/cli' },
           ],
@@ -161,7 +189,7 @@ const config: Config = {
     prism: {
       theme: blueprintCode,
       darkTheme: blueprintCode,
-      additionalLanguages: ['bash', 'python', 'yaml', 'json'],
+      additionalLanguages: ['bash', 'python', 'yaml', 'json', 'makefile', 'docker'],
     },
   } satisfies Preset.ThemeConfig,
 };

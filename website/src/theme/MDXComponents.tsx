@@ -10,6 +10,9 @@
  */
 import type { ComponentProps, ReactNode } from 'react';
 import MDXComponents from '@theme-original/MDXComponents';
+import {
+  ExampleFile, ExampleNote, ExampleRun, ExampleRuns,
+} from '../components/by-example';
 
 function Table(props: ComponentProps<'table'>): ReactNode {
   return (
@@ -23,4 +26,9 @@ function Table(props: ComponentProps<'table'>): ReactNode {
 export default {
   ...MDXComponents,
   table: Table,
+  // Heph by example, placed by plugins/by-example/remark.ts.
+  ExampleFile,
+  ExampleNote,
+  ExampleRun,
+  ExampleRuns,
 };

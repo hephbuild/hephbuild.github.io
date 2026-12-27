@@ -1,6 +1,5 @@
 ---
 title: "Go"
-sidebar_position: 5
 description: Go language support — analyze packages and generate library, binary, and test targets.
 ---
 
@@ -34,9 +33,14 @@ Use `url:` to have heph fetch and cache the plugin automatically:
 
 ```yaml title=".hephconfig"
 plugins:
+  - builtin: exec
   - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-go-plugin.json
     checksum: sha256:<hex>   # optional; pin from heph-go-plugin.json.sha256
 ```
+
+The Go plugin's test targets run with the `exec` driver, so keep
+`builtin: exec` in the list. For a walk-through from an empty config to CI, see
+[Set up a Go monorepo](/docs/guides/go-monorepo).
 
 The `checksum` field is optional but recommended — it pins the manifest to a
 known digest so a tampered or misdelivered manifest is rejected before loading.
@@ -186,18 +190,6 @@ options:
 A directory in `support_files` ends with `/`. Without it the entry is a file,
 and a directory there fails the toolchain's build.
 
-:::warning Migrating a directory output
-A toolchain that outputs the whole SDK as **one directory** no longer works:
-a tool output must be one file, and the error points to the fix. Declare
-`go/bin/go` as the output and the rest of the tree as `support_files`, as in
-the tree example above.
-
-Likewise, the pinned toolchain `//@heph/go/toolchain/<version>:go` is no longer
-one directory output: it outputs `go/bin/go` and `go/bin/gofmt` (output groups
-`go` and `gofmt`), with the rest of the GOROOT as `support_files`. A target that
-took it as a dep must take it as a tool, or name the file it needs.
-:::
-
 Hand-written Go action targets (`target(driver = "go.compile")`, and likewise
 `go.golist`, `go.link`, `go.download`) do not work with a launcher toolchain
 (`gotool: "host"` or a launcher target): only the targets the Go provider
@@ -341,7 +333,7 @@ heph run //lib/auth:test        # run the package's tests
 
 ## Running one test from your editor
 
-Every package with tests also gets [attached targets](/docs/guides/attached-targets)
+Every package with tests also gets [attached targets](/docs/concepts/attached-targets)
 that run one test, one file's tests, or one benchmark. They put **Run test**,
 **Debug test** and **Run this file's tests** lenses in your editor, and
 `heph inspect file` lists them. A Go workspace writes nothing for them.
@@ -366,7 +358,7 @@ go/payments/charge_test.go — 6 targets
 ```
 
 The families carry the `test-entrypoint` and `go-test-entrypoint` labels, never
-`test`, which stays the cached suite. They are [entrypoints](/docs/guides/entrypoints):
+`test`, which stays the cached suite. They are [entrypoints](/docs/concepts/entrypoints):
 they run the package's test binary in your environment, uncached, with
 `-test.run '^(?:<test>)$'` (`bench_run`: `-test.run '^$' -test.bench
 '^(?:<bench>)$' -test.benchmem`). They take their deps and env from the same
@@ -429,12 +421,6 @@ check under `-test.list`, `-test.fuzz` or `-test.skip`.
 A `TestMain` that calls `os.Exit(m.Run())` itself exits before the check, so
 its package keeps Go's behavior. Return from `TestMain` instead to get the
 check.
-
-:::note
-Upgrading: every Go test misses the cache once, since the generated test main
-changed. And a script that passed `-test.run` for a test that no longer exists
-now fails.
-:::
 
 **Known limits.**
 
@@ -958,7 +944,7 @@ target(
     codegen = "copy",
     labels = ["go_src"],
     deps = {"src": glob("*.proto")},
-    out = glob("*.pb.go"),
+    out = "*.pb.go",
     run = "protoc --go_out=. $SRC_SRC",
 )
 ```
@@ -1026,7 +1012,7 @@ target(
     driver = "bash",
     labels = ["go_test_data"],
     deps = {"src": glob("schema/*.json")},
-    out = glob("testdata/*.golden"),
+    out = "testdata/*.golden",
     run = "./gen-goldens.sh",
 )
 ```
@@ -1066,7 +1052,7 @@ the same key applies at multiple depths, the deepest (closest) declaration wins.
 `heph inspect states //pkg --inherited` prints every `provider_state`
 declaration a package inherits, root first — a quick way to check what a
 package actually sees before chasing it through the BUILD file tree. See
-[Inspecting builds](/docs/guides/inspecting-builds#what-provider_state-applies-to-this-package).
+[Inspecting builds](/docs/reference/inspecting#what-provider_state-applies-to-this-package).
 :::
 
 ### Recognized keys
@@ -1212,10 +1198,8 @@ provider_state(
 ```
 
 :::note
-`link.runtime_deps` is no longer accepted and fails with an error showing the
-`${runtime_read://…}` rewrite above. A stamp written with shell substitution
-(`$(cat …)`) now stamps that text literally — rewrite it with `${read://…}` or
-`${runtime_read://…}`.
+A stamp written with shell substitution (`$(cat …)`) stamps that text literally.
+Use `${read://…}` or `${runtime_read://…}`.
 :::
 
 #### Naming dep groups
@@ -1255,59 +1239,14 @@ asking you to rename it.
 
 ## Claude Code plugin
 
-`heph-go` is a [Claude Code](https://claude.com/claude-code) plugin focused on Go
-under heph: it teaches Claude to enable the provider and drivers, wire generated
-code (`go_src` / `go_codegen_root` / `go_codegen_deps`) and test fixtures
-(`go_test_data`), and keep `:build` / `:test` green.
-
-It ships from this docs site, which doubles as a plugin **marketplace**.
-
-### Install
-
-Run both commands inside Claude Code:
+`heph-go` is a Claude Code plugin that teaches Claude to work on Go under heph:
+enabling the provider, wiring generated code and test fixtures, and keeping
+`:build` and `:test` green.
 
 ```text title="Claude Code"
 /plugin marketplace add hephbuild/hephbuild.github.io
 /plugin install heph-go@heph-marketplace
 ```
 
-The first command registers the marketplace from this repository; the second
-installs the plugin. Restart Claude Code if prompted.
-
-### What you get
-
-| Piece | What it does |
-|---|---|
-| **Skill `heph-go`** | Auto-activates whenever Claude works on Go under heph — enabling the provider and the `go.golist` / `go.compile` / `go.testmain` drivers, building and testing packages, wiring `go_src` / `go_embed_src` / `go_codegen_root` / `go_codegen_deps` / `go_embed_deps` and `go_test_data`, pinning `gotool`, or debugging missing generated code, embeds, modules, or testdata. Carries this page's reference bundled. |
-| **Agent `heph-go-expert`** | A specialist subagent for non-trivial Go-in-heph jobs: standing up the provider, wiring cross-package codegen, staging fixtures, or diagnosing why a `:build` / `:test` fails to see what it needs. |
-| **`/heph-go-setup`** | Turn on and configure Go support — provider, the three drivers, `gotool`, and `skip`. |
-| **`/heph-go-codegen`** | Wire generated code and test fixtures into a package via `go_src`, `go_codegen_root`, `go_codegen_deps`, and `go_test_data`. |
-| **`/heph-go-check`** | Audit a workspace's Go setup — drivers enabled, `gotool` / `skip` sane, generated code and fixtures wired, `:build` / `:test` green — and fix what isn't. |
-
-The skill activates on its own — you don't invoke it. Type a command with its
-leading slash; address the agent by name ("ask the heph-go-expert to…").
-
-:::tip
-The plugin's bundled knowledge mirrors this page. When an exact option or label
-matters, the skill fetches the matching `.md` doc live (indexed at
-[llms.txt](https://hephbuild.github.io/llms.txt)), so it stays current even
-between plugin updates.
-:::
-
-For general heph support beyond Go, install `heph-expert` the same way — see the
-[Claude Code plugin guide](../guides/claude-code-plugin.md).
-
-### Update
-
-Pull the latest marketplace catalog, then upgrade:
-
-```text title="Claude Code"
-/plugin marketplace update heph-marketplace
-/plugin install heph-go@heph-marketplace
-```
-
-### Uninstall
-
-```text title="Claude Code"
-/plugin uninstall heph-go@heph-marketplace
-```
+See [Work with coding agents](/docs/guides/agents) for the general plugin and
+how to set a repo up for an agent.

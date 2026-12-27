@@ -1,6 +1,5 @@
 ---
 title: "Approval gates"
-sidebar_position: 8
 description: Require explicit user confirmation before a target executes — useful for deploys and other irreversible actions.
 ---
 
@@ -19,6 +18,7 @@ target(
     name = "deploy",
     driver = "bash",
     approval = True,
+    cache = False,
     run = ["./deploy.sh"],
 )
 ```

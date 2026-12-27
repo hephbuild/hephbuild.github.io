@@ -14,6 +14,10 @@
 // so the check still sees whether two outputs show the same time or hash. "A
 // cached run prints the first run's time, a forced run prints a new one" stays
 // a tested claim.
+//
+// heph prints less, and in another form, without a terminal. So each example runs
+// twice, in two workspaces: as in CI (`output`), and in a terminal. When the two
+// show the same, only `output` is kept; otherwise `terminal` holds the second.
 
 import {
   chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile,
@@ -22,6 +26,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { availableParallelism, tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
+import { runInTerminal } from "./lib/terminal.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const EXAMPLES = join(ROOT, "website", "by-example");
@@ -44,12 +49,14 @@ const VOLATILE = [
 ];
 // "failed 0s ago" depends on how fast the machine is, so its value means nothing.
 const AGE = /\b\d+(?:ms|s|m|h) ago\b/g;
+// So does the time in the line that ends a run in a terminal: "✓ 0.565s · 1 / 1 done".
+const DURATION = /^([✓✗]) \d[\dhms. ]* · (?=\d+ \/ \d+ done)/gm;
 
 // One per side of the comparison: the numbering spans all of an example's runs.
 function createNormalizer() {
   const seen = new Map();
   const counts = {};
-  return (text) => {
+  const normalize = (text) => {
     // Find every match first, so that numbers follow the order in the text and
     // not the order of VOLATILE.
     const found = [];
@@ -74,8 +81,23 @@ function createNormalizer() {
       out += text.slice(at, start) + seen.get(key);
       at = end;
     }
-    return (out + text.slice(at)).replace(AGE, "<age> ago");
+    return (out + text.slice(at)).replace(AGE, "<age> ago").replace(DURATION, "$1 <duration> · ");
   };
+  // Placeholder to value.
+  normalize.values = () => new Map([...seen].map(([key, name]) => [name, key.slice(key.indexOf(":") + 1)]));
+  return normalize;
+}
+
+// The two passes run at different times. A page shows both, so give the terminal
+// one the times and hashes of the other, or its runs would seem to contradict.
+function useValuesOf(ci, tty, text) {
+  const wanted = ci.values();
+  const swap = new Map([...tty.values()]
+    .filter(([name]) => wanted.has(name))
+    .map(([name, value]) => [value, wanted.get(name)]));
+  if (!swap.size) return text;
+  // In one go: a value of one pass may be another value of the other.
+  return text.replace(new RegExp([...swap.keys()].map((v) => v.replace(/[.+]/g, "\\$&")).join("|"), "g"), (v) => swap.get(v));
 }
 
 // What the page shows: no colors, no trailing space, the workspace as /ws, and
@@ -104,6 +126,13 @@ function splitSummary(text, shown) {
     output: joined(lines.filter((l) => !SUMMARY.test(l))),
     summary: lines.filter((l) => SUMMARY.test(l)).map((l) => l.replace(/^ INFO /, "")).join("\n"),
   };
+}
+
+// The same line in a terminal. A failed run keeps it, as it keeps its error.
+const DONE = /^✓ \d[\dhms. ]* · \d+ \/ \d+ done · /;
+
+function dropDone(text) {
+  return text.split("\n").filter((l) => !DONE.test(l)).join("\n").trimEnd();
 }
 
 // Start from a small environment: a variable of the caller's (CI, REGION, a
@@ -215,9 +244,10 @@ async function removeWorkspace(dir) {
   await rm(dir, { recursive: true, force: true });
 }
 
-async function checkExample(example, { root, env, version }) {
-  const dir = join(root, example.slug);
-  await mkdir(dir);
+// Runs every command of an example, in order: one may change the workspace for
+// the ones after it.
+async function runExample(example, dir, { env, version, run: runOne }) {
+  await mkdir(dir, { recursive: true });
   await writeWorkspace(example, dir, version);
   if (example.git) {
     const { exit, output } = await runCommand(
@@ -225,32 +255,64 @@ async function checkExample(example, { root, env, version }) {
       dir,
       env,
     );
-    if (exit !== 0) throw new Error(`${example.slug}: git setup failed: ${output}`);
+    if (exit !== 0) throw new Error(`git setup failed: ${output}`);
   }
-  const normExpected = createNormalizer();
-  const normActual = createNormalizer();
-  const problems = [];
   const results = [];
-  // In order: a command may change the workspace for the ones after it.
   for (const run of example.runs) {
     await applyEdit(run, dir);
-    const { output, exit } = await runCommand(run.cmd, dir, env);
+    const { output, exit } = await runOne(run.cmd, dir, env);
+    results.push({ output: tidy(output, dir), exit });
+  }
+  return results;
+}
+
+async function checkExample(example, { root, env, version, terminal }) {
+  const [ci, tty] = await Promise.all([
+    runExample(example, join(root, "ci", example.slug), { env, version, run: runCommand }),
+    terminal && example.terminal !== false
+      ? runExample(example, join(root, "terminal", example.slug), {
+        env,
+        version,
+        run: (cmd, cwd) => runInTerminal(cmd, { cwd, env, timeout: TIMEOUT_MS }),
+      })
+      : null,
+  ]);
+  // Each pass has its own times, so each side of each pass numbers its own.
+  const [wantCi, gotCi, wantTty, gotTty, asCi] = Array.from({ length: 5 }, createNormalizer);
+  const problems = [];
+  const results = [];
+  example.runs.forEach((run, i) => {
     const shown = run.output.split("\n").some((l) => SUMMARY.test(l));
-    const actual = splitSummary(tidy(output, dir), shown);
-    const want = normExpected(run.output);
-    const got = normActual(actual.output);
-    const wantSummary = run.summary ?? "";
-    const wantExit = run.exit ?? 0;
-    const same = want === got && wantSummary === actual.summary && wantExit === exit;
-    results.push({ ...actual, exit });
-    if (!same) {
-      const parts = [`    $ ${run.cmd.replaceAll("\n", "\n      ")}`];
-      if (wantExit !== exit) parts.push(`      exit code: page expects ${wantExit}, got ${exit}`);
-      if (want !== got) parts.push(diff(want, got));
-      if (wantSummary !== actual.summary) {
-        parts.push(`      summary (not shown on the page):\n${diff(wantSummary, actual.summary)}`);
-      }
-      problems.push(parts.join("\n"));
+    const actual = splitSummary(ci[i].output, shown);
+    const parts = [];
+    const compare = (title, want, got) => {
+      if (want !== got) parts.push(`${title && `      ${title}:\n`}${diff(want, got)}`);
+    };
+    const compareExit = (title, got) => {
+      const want = run.exit ?? 0;
+      if (want !== got) parts.push(`      ${title}: page expects ${want}, got ${got}`);
+    };
+    compareExit("exit code", ci[i].exit);
+    const ciText = gotCi(actual.output);
+    compare("", wantCi(run.output), ciText);
+    compare("summary (not shown on the page)", run.summary ?? "", actual.summary);
+    if (tty) {
+      const text = shown ? tty[i].output : dropDone(tty[i].output);
+      const got = gotTty(text);
+      compareExit("exit code in a terminal", tty[i].exit);
+      compare("in a terminal", wantTty(run.terminal ?? run.output), got);
+      if (asCi(text) !== ciText) actual.terminal = text;
+    } else if (run.terminal !== undefined) {
+      actual.terminal = run.terminal;
+    }
+    results.push({ ...actual, exit: ci[i].exit });
+    if (parts.length) {
+      problems.push([`    $ ${run.cmd.replaceAll("\n", "\n      ")}`, ...parts].join("\n"));
+    }
+  });
+  for (const result of results) {
+    if (tty && result.terminal !== undefined) {
+      result.terminal = useValuesOf(gotCi, asCi, result.terminal);
     }
   }
   return { problems, results };
@@ -314,6 +376,12 @@ async function main() {
     const { bin, binDir, version } = await findHeph(root);
     console.log(`Checking ${examples.length} examples with heph ${version} (${bin})\n`);
     const env = exampleEnv(binDir);
+    // Skipping is a convenience on a laptop. In CI it would hide a difference.
+    const terminal = has("script");
+    if (!terminal) {
+      if (process.env.CI) throw new Error("the `script` program is needed to run heph in a terminal");
+      console.log("Not checking what heph prints in a terminal: it needs the `script` program.\n");
+    }
     const queue = [...examples];
     const worker = async () => {
       for (let example = queue.shift(); example; example = queue.shift()) {
@@ -323,7 +391,9 @@ async function main() {
           console.log(`  - ${example.slug}: not checked, needs ${lacks.join(", ")}`);
           continue;
         }
-        const { problems, results } = await checkExample(example, { root, env, version })
+        const { problems, results } = await checkExample(example, {
+          root, env, version, terminal,
+        })
           .catch((err) => ({ problems: [`    ${err.message}`], results: null }));
         if (!problems.length) {
           console.log(`  ✓ ${example.slug}`);
@@ -332,9 +402,15 @@ async function main() {
           // The whole example, not only the runs that differ: they show the
           // same times and hashes as their neighbours.
           data.runs = data.runs.map(({ note, edit, cmd }, i) => {
-            const { output, summary, exit } = results[i];
+            const { output, terminal: tty, summary, exit } = results[i];
             return {
-              note, ...(edit && { edit }), cmd, output, ...(summary && { summary }), ...(exit !== 0 && { exit }),
+              note,
+              ...(edit && { edit }),
+              cmd,
+              output,
+              ...(tty !== undefined && { terminal: tty }),
+              ...(summary && { summary }),
+              ...(exit !== 0 && { exit }),
             };
           });
           await writeFile(path, `${JSON.stringify(data, null, 2)}\n`);

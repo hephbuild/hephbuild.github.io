@@ -61,7 +61,8 @@
     {
       "note": "Run it again: the tree already is its own output, so nothing runs.",
       "cmd": "heph run //notes:fmt",
-      "output": " INFO matched 1 / 1, done 2, err 0, running 0, cache 1 hit / 0 miss"
+      "output": " INFO matched 1 / 1, done 2, err 0, running 0, cache 1 hit / 0 miss",
+      "terminal": "✓ 0.017s · 1 / 1 done · 1 cached · 0 failed"
     },
     {
       "note": "A label runs every formatter in the repo. `format` also matches the `BUILD` formatter every package has.",

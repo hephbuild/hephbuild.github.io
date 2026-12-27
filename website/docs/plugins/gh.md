@@ -1,6 +1,5 @@
 ---
 title: "GitHub"
-sidebar_position: 11
 description: Credentials for private repositories and release assets, and live build reports in GitHub Actions.
 ---
 
@@ -271,7 +270,7 @@ jobs:
         env:
           HEPH_PROFILES: ci
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: heph run //... --no-tui
+        run: heph run test //... --no-tui
 ```
 
 If `.hephconfig` already loads the plugin, use the same `url` in both files: the
@@ -353,7 +352,7 @@ Each part answers a different question:
 |------|-------------------|
 | Counts | Matched targets done out of the total. A total shown as `~20,140` means the matcher hasn't resolved all targets yet; the tilde drops once resolution is complete. |
 | Progress bar | Percentage done, and when the comment was last refreshed (UTC). |
-| Cache uploads | Uploads to the [remote cache](/docs/guides/remote-cache) finished out of those queued so far. Shown only while some are pending. The bar can move back as more targets finish and queue uploads. |
+| Cache uploads | Uploads to the [remote cache](/docs/concepts/remote-cache) finished out of those queued so far. Shown only while some are pending. The bar can move back as more targets finish and queue uploads. |
 | Waiting on the result lock | Targets blocked because another heph process holds their lock, with its process ID when known. |
 | Waiting for resources | Targets that can't start until enough of a [resource pool](/docs/concepts/resources) is free. |
 | Running longest | The targets that have been running for over 30 seconds, longest first. |
