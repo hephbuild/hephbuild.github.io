@@ -113,15 +113,24 @@ selected `programs` as tool binaries; consume via another target's `tools`.
 nix_tools = target(
     name = "nix_tools",
     driver = "nix",
-    nixpkgs = "github:NixOS/nixpkgs/nixos-unstable",
+    nixpkgs = "github:NixOS/nixpkgs/b6018f87da91d19d0ab4cf979885689b469cdd41",
     packages = ["pkgs.ripgrep"],
     programs = ["rg"],
 )
 target(name = "check", driver = "bash", tools = nix_tools, run = ["rg --version"])
 ```
-Pin the `nixpkgs` URL to a commit for reproducibility. Remote caching is
-disabled (wrappers reference host-local `/nix/store` paths). Requires
-`nix-command` + `flakes`. Use `system` to override host-system detection.
+Pin `nixpkgs` to a full 40-digit commit (`github:<owner>/<repo>/<commit>`, or
+`git+https://…?rev=<commit>` / `git+ssh://…?rev=<commit>`). Outputs never go to
+the remote cache (wrappers reference host-local `/nix/store` paths;
+`"remote": True` is refused), but a pinned target defaults to
+`cache.key_on = "inputs"`, so a machine whose dependents are remote hits never
+runs nix. Unpinned (branch, tag, short commit, registry name, or a `packages`
+entry using `builtins`/`fetchTarball`/…): nix runs on every machine that needs a
+dependent, `"key_on": "inputs"` is refused, and `heph log <addr>` says what to
+change. Keep nix installed everywhere, CI included.
+Other options: `system` (override host detection),
+`allow_import_from_derivation` (default `True`), `cache` (`key_on`, `history`),
+`resources`. Requires `nix-command` + `flakes`.
 
 ### Go (provider)
 The `go` provider analyzes Go packages and generates `:build`/`:test` targets;
@@ -264,7 +273,11 @@ in an `auth.credential` target.
   dependency. `deps` is its only option: a list, or a dict naming deps so
   `:g|lib` takes one name's. It cannot filter or move files: `include`/
   `exclude`/`strip_prefix`/`prefix`/`rename`/`resources` are parse errors
-  (they moved to `relocate`).
+  (they moved to `relocate`). Matched by a pattern (`//...`) or a label, its
+  members are cached or built, but a remote hit's output files are not
+  downloaded; name the group (`heph run //p:g`) or pass `--list-out`/
+  `--cat-out`/`--copy-out` to get them. Members with only `support_files` are
+  always downloaded.
 - **Relocate:** `driver = "relocate"` re-exports the files of one `dep` at
   other paths, zero-copy and uncached. Options, in order: `include`/`exclude`
   (globs), `rename` (string = new path of the one file left, not combinable

@@ -27,7 +27,17 @@ heph inspect hashin :server        # same, from inside app/
 ```
 
 The input hash (`hashin`) folds in every declared input. If it changed, an input
-changed. Pair it with the output hash to confirm what the target produced:
+changed. To see what each input contributed, add `--inputs`:
+
+```bash title="terminal"
+heph inspect hashin --inputs //app:server
+```
+
+A dependency marked `keyed_on=inputs` counts by its own input hash rather than
+its output. See
+[What dependents are keyed on](/docs/concepts/caching#what-dependents-are-keyed-on).
+
+Pair the input hash with the output hash to confirm what the target produced:
 
 ```bash title="terminal"
 heph inspect hashout //app:server
