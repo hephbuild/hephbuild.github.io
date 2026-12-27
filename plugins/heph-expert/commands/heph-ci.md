@@ -42,8 +42,10 @@ same heph release. Persist/restore heph's cache directory between
 runs (its home/cache location follows `homeDir`; the local cache lives under
 `.heph/cache`) using your CI's cache action keyed on the lockfiles/inputs.
 Enable remote cache on targets (`cache = {remote: True}`) where the runners can
-share a backend, so a cold runner still gets hits. Note the `nix` driver
-disables remote caching (host-local `/nix/store` paths).
+share a backend, so a cold runner still gets hits. `nix` targets
+never go to the remote cache (host-local `/nix/store` paths); pin their `nixpkgs`
+to a full commit so a job whose dependents are remote hits doesn't run nix. Keep
+nix installed on the runners all the same.
 
 Deliver: the concrete CI steps in the user's CI syntax (or a generic shell
 script), in the order validate → frozen codegen → build/test, with the cache

@@ -106,7 +106,20 @@ again. This is what makes idempotent `in_place` codegen (e.g. a formatter) free
 to re-run once the tree is already formatted.
 
 **Per-target control** lives on the driver. The exec driver's `cache` field is a
-bool or `{enabled, remote, history}`.
+bool or `{enabled, remote, key_on, history}`.
+
+**What dependents are keyed on:** `cache.key_on` is `"output"` (default: the
+target's real output, so it must have run or be cached before a dependent can be
+looked up) or `"inputs"` (its own input hash, known without running it).
+Independent of `remote`. A target whose files only work on one machine wants
+`cache = {"remote": False, "key_on": "inputs"}`: a machine whose dependents are
+in the remote cache then never runs it. It still runs before anything that needs
+its files. Only for a target whose output is fully decided by its hashed inputs —
+heph does not check, and dependents silently keep stale results otherwise.
+Refused with `enabled: False`, a codegen output, `runtime_deps` / `runtime_env` /
+`runtime_pass_env`, on a target used as a runner, and under a runner whose config
+has `runtime_pass_env`. Default on `nix` targets pinned to a full commit.
+`heph inspect hashin --inputs <addr>` marks such deps `keyed_on=inputs`.
 
 **In-memory cache:** within a run, results are also kept in memory; size it with
 the `memCache` block (`capacityBytes: 0` disables it).

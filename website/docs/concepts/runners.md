@@ -119,6 +119,11 @@ hand-written [Textfile](/docs/plugins/textfile) target is a legitimate runner.
 | `runner` | The runner implementation to use: `wrap`, `session`, or a name a plugin registered. |
 | `config` | Configuration specific to that implementation. |
 
+A runner target can't set [`"key_on": "inputs"`](/docs/concepts/caching#what-dependents-are-keyed-on)
+in its `cache`, because its fingerprint would then reach no cache key. A runner
+built *with* such a target, a pinned [`nix`](/docs/plugins/nix) one for example,
+is fine.
+
 ### The built-in runner implementations
 
 | `runner` | Behavior | `config` |

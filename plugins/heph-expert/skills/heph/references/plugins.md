@@ -113,15 +113,24 @@ selected `programs` as tool binaries; consume via another target's `tools`.
 nix_tools = target(
     name = "nix_tools",
     driver = "nix",
-    nixpkgs = "github:NixOS/nixpkgs/nixos-unstable",
+    nixpkgs = "github:NixOS/nixpkgs/b6018f87da91d19d0ab4cf979885689b469cdd41",
     packages = ["pkgs.ripgrep"],
     programs = ["rg"],
 )
 target(name = "check", driver = "bash", tools = nix_tools, run = ["rg --version"])
 ```
-Pin the `nixpkgs` URL to a commit for reproducibility. Remote caching is
-disabled (wrappers reference host-local `/nix/store` paths). Requires
-`nix-command` + `flakes`. Use `system` to override host-system detection.
+Pin `nixpkgs` to a full 40-digit commit (`github:<owner>/<repo>/<commit>`, or
+`git+https://…?rev=<commit>` / `git+ssh://…?rev=<commit>`). Outputs never go to
+the remote cache (wrappers reference host-local `/nix/store` paths;
+`"remote": True` is refused), but a pinned target defaults to
+`cache.key_on = "inputs"`, so a machine whose dependents are remote hits never
+runs nix. Unpinned (branch, tag, short commit, registry name, or a `packages`
+entry using `builtins`/`fetchTarball`/…): nix runs on every machine that needs a
+dependent, `"key_on": "inputs"` is refused, and `heph log <addr>` says what to
+change. Keep nix installed everywhere, CI included.
+Other options: `system` (override host detection),
+`allow_import_from_derivation` (default `True`), `cache` (`key_on`, `history`),
+`resources`. Requires `nix-command` + `flakes`.
 
 ### Go (provider)
 The `go` provider analyzes Go packages and generates `:build`/`:test` targets;
