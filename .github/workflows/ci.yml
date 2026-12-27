@@ -56,4 +56,41 @@ jobs:
         run: sh website/static/install.sh
 
       - name: Check the examples
+        id: check
         run: check-by-example
+
+      # Hand over the fix, not just the failure: the same examples with the output
+      # heph really printed, as a patch. An agent can apply it without having heph.
+      - name: Write the fix
+        id: fix
+        if: failure() && steps.check.outcome == 'failure'
+        run: |
+          check-by-example --update || true
+          git diff -- website/by-example > "$RUNNER_TEMP/by-example.patch"
+          if [ ! -s "$RUNNER_TEMP/by-example.patch" ]; then
+            echo "No patch: --update can't fix this one, read the check's output above."
+            exit 0
+          fi
+          echo "patch=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Heph by example no longer matches heph"
+            echo
+            echo "If the new output is right, apply it to the branch and commit. If it isn't, the change broke an example: fix that instead."
+            echo
+            echo '```bash'
+            echo "gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name by-example-fix --dir /tmp/by-example-fix"
+            echo "git apply /tmp/by-example-fix/by-example.patch"
+            echo '```'
+            echo
+            echo '````diff'
+            head -c 900000 "$RUNNER_TEMP/by-example.patch"
+            echo '````'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Heph by example::The expected output is in the by-example-fix artifact. Apply it with: gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name by-example-fix --dir /tmp/by-example-fix && git apply /tmp/by-example-fix/by-example.patch"
+
+      - name: Upload the fix
+        if: failure() && steps.fix.outputs.patch == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: by-example-fix
+          path: ${{ runner.temp }}/by-example.patch
