@@ -6,23 +6,19 @@ import { ogDocs, ogPages } from './src/og/render';
 import remarkByExample from './plugins/by-example/remark';
 
 /**
- * Blueprint code-well theme — the docs UI kit renders code on dark inset wells
- * (`--bg-inset #0b0c0f`) with the brand's two signal hues: cobalt for keywords,
- * verify-green for strings, steel-faint for comments. We pin the lighter accent
- * steps (ac-400 / verify-400) so they stay legible on near-black, while reading
- * as the same cobalt + green from the mock.
+ * Code colors, for every code block and for Heph by example. They are variables
+ * (`--code-*` in src/css/custom.css), so one theme serves both color modes.
  */
 const blueprintCode: PrismTheme = {
-  plain: { color: '#e6e7ea', backgroundColor: '#0b0c0f' },
+  plain: { color: 'var(--ink)', backgroundColor: 'var(--code-well)' },
   styles: [
-    { types: ['comment', 'prolog', 'cdata'], style: { color: '#6b7080', fontStyle: 'italic' } },
-    { types: ['keyword', 'builtin', 'boolean', 'rule', 'important', 'key', 'atrule'], style: { color: '#5a7dff' } },
-    { types: ['string', 'char', 'attr-value', 'inserted', 'url'], style: { color: '#2bbd84' } },
-    { types: ['number', 'constant', 'symbol'], style: { color: '#8aa3ff' } },
-    { types: ['function', 'class-name', 'tag', 'selector'], style: { color: '#e6e7ea' } },
-    { types: ['attr-name', 'property', 'variable'], style: { color: '#c4c6cc' } },
-    { types: ['punctuation', 'operator'], style: { color: '#a6a9b0' } },
-    { types: ['deleted'], style: { color: '#d6494e' } },
+    { types: ['comment', 'prolog', 'cdata'], style: { color: 'var(--muted)', fontStyle: 'italic' } },
+    { types: ['keyword', 'builtin', 'boolean', 'important'], style: { color: 'var(--code-word)' } },
+    { types: ['string', 'char', 'attr-value', 'inserted', 'url'], style: { color: 'var(--code-string)' } },
+    { types: ['number', 'constant', 'symbol'], style: { color: 'var(--code-number)' } },
+    { types: ['key', 'atrule', 'property', 'attr-name', 'rule', 'tag', 'selector'], style: { color: 'var(--ac)' } },
+    { types: ['function', 'class-name'], style: { color: 'var(--ac)' } },
+    { types: ['deleted'], style: { color: 'var(--danger)' } },
   ],
 };
 

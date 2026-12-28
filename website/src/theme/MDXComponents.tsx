@@ -11,7 +11,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import MDXComponents from '@theme-original/MDXComponents';
 import {
-  ExampleFile, ExampleNote, ExampleRun, ExampleRuns,
+  ExampleFile, ExampleFiles, ExampleHero, ExampleNote, ExampleRun, ExampleRuns,
+  ExampleSee, ExampleTakeaway, ExampleToc, ExampleTrail,
 } from '../components/by-example';
 
 function Table(props: ComponentProps<'table'>): ReactNode {
@@ -28,7 +29,13 @@ export default {
   table: Table,
   // Heph by example, placed by plugins/by-example/remark.ts.
   ExampleFile,
+  ExampleFiles,
+  ExampleHero,
   ExampleNote,
   ExampleRun,
   ExampleRuns,
+  ExampleSee,
+  ExampleTakeaway,
+  ExampleToc,
+  ExampleTrail,
 };

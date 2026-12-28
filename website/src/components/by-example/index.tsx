@@ -1,6 +1,7 @@
 import {
-  Children, useEffect, useId, useState, type ReactNode,
+  Children, useEffect, useState, type ReactNode,
 } from 'react';
+import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import { Highlight, type PrismTheme, type Token } from 'prism-react-renderer';
 import { RELEASES_PAGE_URL, useLatestVersion } from '../../hooks/useLatestVersion';
@@ -43,7 +44,7 @@ interface ExampleFileProps {
   executable?: string;
   /** JSON: the parts of the file, one per note. Joined with newlines they are the file. */
   segments: string;
-  /** One `ExampleNote` per segment. */
+  /** One `ExampleNote` per segment, or none for the code alone. */
   children?: ReactNode;
 }
 
@@ -53,7 +54,6 @@ export function ExampleFile({
 }: ExampleFileProps): ReactNode {
   const { version, error } = useLatestVersion();
   const { siteConfig } = useDocusaurusContext();
-  // Code sits on a dark well in both color modes, so there is one theme.
   const { theme } = siteConfig.themeConfig.prism as { theme: PrismTheme };
   const notes = Children.toArray(children);
 
@@ -104,7 +104,7 @@ export function ExampleFile({
             </span>
           );
           const rows = cuts.map(([start, end], i) => (
-            <div className={styles.row} key={start}>
+            <div className={notes.length ? styles.row : undefined} key={start}>
               {notes[i]}
               {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls */}
               <pre className={styles.code} tabIndex={0}>
@@ -120,9 +120,44 @@ export function ExampleFile({
   );
 }
 
-/** The commands of an example, in order. */
-export function ExampleRuns({ children }: { children?: ReactNode }): ReactNode {
-  return <section className={styles.runs}>{children}</section>;
+/** The example's workspace. */
+export function ExampleFiles({ children }: { children?: ReactNode }): ReactNode {
+  return <section id="the-workspace" aria-label="The workspace">{children}</section>;
+}
+
+const VIEWS = [['terminal', 'Terminal'], ['ci', 'CI']] as const;
+
+interface ExampleRunsProps {
+  /** Some run prints something else in a terminal than in CI. */
+  views?: string;
+  children?: ReactNode;
+}
+
+/** The commands of an example, in order. One choice of Terminal or CI holds for the whole site. */
+export function ExampleRuns({ views, children }: ExampleRunsProps): ReactNode {
+  const [view, setView] = useOutputView();
+  return (
+    <section className={styles.file}>
+      <div className={styles.header}>
+        {views ? (
+          <div className={styles.views} role="group" aria-label="Show the output in">
+            {VIEWS.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={styles.view}
+                aria-pressed={view === value}
+                onClick={() => setView(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : <span className={styles.name}>Terminal</span>}
+      </div>
+      {children}
+    </section>
+  );
 }
 
 interface ExampleRunProps {
@@ -131,45 +166,24 @@ interface ExampleRunProps {
   ci?: string;
   /** What it prints in one, when that is different. */
   terminal?: string;
+  /** Its `ExampleNote`, or none for the command alone. */
   children?: ReactNode;
 }
 
-const VIEWS = [['terminal', 'Terminal'], ['ci', 'CI']] as const;
-
-/** A command and its output. One choice of Terminal or CI holds for every run on the site. */
+/** A command and its output. */
 export function ExampleRun({
   cmd, ci = '', terminal, children,
 }: ExampleRunProps): ReactNode {
-  const id = useId();
-  const [view, setView] = useOutputView();
-  const both = terminal !== undefined;
-  const output = both && view === 'terminal' ? terminal : ci;
+  const [view] = useOutputView();
+  const output = terminal !== undefined && view === 'terminal' ? terminal : ci;
 
   return (
-    <div className={styles.row}>
+    <div className={children ? styles.row : undefined}>
       {children}
       <div className={styles.run}>
-        <div className={both ? styles.runHeader : styles.runCopy}>
-          {both && (
-            <div className={styles.views} role="group" aria-label="Show the output in">
-              {VIEWS.map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={styles.view}
-                  aria-pressed={view === value}
-                  aria-controls={id}
-                  onClick={() => setView(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-          <CopyButton text={cmd} label="Copy the command" />
-        </div>
+        <CopyButton text={cmd} label="Copy the command" />
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls */}
-        <pre className={styles.code} id={id} tabIndex={0}>
+        <pre className={styles.code} tabIndex={0}>
           <code>
             {cmd.split('\n').map((l) => (
               <span key={l} className={styles.cmd}>{`${l}\n`}</span>
@@ -180,4 +194,59 @@ export function ExampleRun({
       </div>
     </div>
   );
+}
+
+/** Where the page is: the overview, then its group. */
+export function ExampleTrail({ group }: { group?: string }): ReactNode {
+  return (
+    <p className={styles.trail}>
+      <Link to="/docs/by-example">Heph by example</Link>
+      {group && ` / ${group}`}
+    </p>
+  );
+}
+
+export function ExampleTakeaway({ children }: { children?: ReactNode }): ReactNode {
+  return (
+    <aside id="remember" className={styles.takeaway}>
+      <strong>Remember</strong>
+      {children}
+    </aside>
+  );
+}
+
+/** Links to the full story, on one line. */
+export function ExampleSee({ children }: { children?: ReactNode }): ReactNode {
+  return (
+    <div id="read-next" className={styles.see}>
+      <span>Go deeper:</span>
+      {children}
+    </div>
+  );
+}
+
+interface ExampleHeroProps {
+  startTitle: string;
+  startPath: string;
+  /** The introduction, then a taste of the first example. */
+  children?: ReactNode;
+}
+
+/** The top of the overview. */
+export function ExampleHero({ startTitle, startPath, children }: ExampleHeroProps): ReactNode {
+  const [intro, taste] = Children.toArray(children);
+  return (
+    <div className={styles.hero}>
+      <div>
+        {intro}
+        <Link className={styles.start} to={startPath}>{`Start with ${startTitle}`}</Link>
+      </div>
+      <div className={styles.taste}>{taste}</div>
+    </div>
+  );
+}
+
+/** The examples, by group, in two columns. */
+export function ExampleToc({ children }: { children?: ReactNode }): ReactNode {
+  return <div className={styles.toc}>{children}</div>;
 }

@@ -81,7 +81,7 @@
   --border-2: var(--hair-2);
   --border-strong: var(--steel-300);
 
-  --ink: #0b0c0f;  --ink-2: #2c2f36;  --muted: #797d86;  --faint: #a6a9b0;
+  --ink: #0b0c0f;  --ink-2: #2c2f36;  --muted: #646872;  --faint: #a6a9b0;
   --fg-1: var(--ink); --fg-2: var(--ink-2); --fg-3: var(--muted); --fg-4: var(--faint);
 
   --accent: var(--ac-500);

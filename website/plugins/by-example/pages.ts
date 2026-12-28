@@ -3,7 +3,6 @@ import {
   mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
 import { GITHUB_DOCS_URL } from '../../src/constants';
 import {
   fileContent, loadExamples, loadIndex, type Example, type ExampleIndex,
@@ -14,6 +13,8 @@ export const PAGES_DIR = path.join(__dirname, '..', '..', 'docs', 'by-example');
 
 export const WORKSPACE_HEADING = 'The workspace';
 export const RUN_HEADING = 'Run it';
+export const TAKEAWAY_HEADING = 'Remember';
+export const SEE_HEADING = 'Read next';
 export const GIT_NOTE = 'The workspace must be a git repository. Run `git init && git add -A` in it first.';
 
 function fence(lang: string, code: string, title?: string): string {
@@ -22,7 +23,7 @@ function fence(lang: string, code: string, title?: string): string {
   return `${ticks}${lang}${title ? ` title="${title}"` : ''}\n${code}\n${ticks}`;
 }
 
-function frontMatter(fields: Record<string, string | boolean>): string {
+function frontMatter(fields: Record<string, string | boolean | null>): string {
   const lines = Object.entries(fields).map(([k, v]) => `${k}: ${JSON.stringify(v)}`);
   return `---\n${lines.join('\n')}\n---`;
 }
@@ -31,7 +32,7 @@ function frontMatter(fields: Record<string, string | boolean>): string {
  * Plain Markdown: what agents and the search index read. For people, ./remark.ts
  * swaps the body of the two main sections for the annotated layout.
  */
-function examplePage(example: Example): string {
+function examplePage(example: Example, previous?: Example, next?: Example): string {
   const files = example.files.flatMap((file) => {
     const notes = file.segments.map((s) => s.note).filter(Boolean);
     return [
@@ -51,6 +52,9 @@ function examplePage(example: Example): string {
       title: example.title,
       description: example.idea.replaceAll('`', ''),
       hide_table_of_contents: true,
+      // In no sidebar, so the reading order is given here.
+      pagination_prev: previous ? `by-example/${previous.slug}` : null,
+      pagination_next: next ? `by-example/${next.slug}` : null,
       custom_edit_url: `${GITHUB_DOCS_URL}/tree/main/website/by-example/${example.source}`,
       // ./remark.ts reads more than this page shows, so a change there has to
       // change the page too, or the bundler would reuse its cached version.
@@ -63,9 +67,9 @@ function examplePage(example: Example): string {
     `## ${RUN_HEADING}`,
     ...(example.git ? [GIT_NOTE] : []),
     ...runs,
-    '## Remember',
+    `## ${TAKEAWAY_HEADING}`,
     example.takeaway,
-    '## Read next',
+    `## ${SEE_HEADING}`,
     example.see.map((s) => `- [${s.title}](${s.path})`).join('\n'),
   ].join('\n\n').concat('\n');
 }
@@ -100,7 +104,7 @@ export function writePages(): void {
   const examples = loadExamples();
   const pages = new Map([
     ['index.md', overviewPage(loadIndex(), examples)],
-    ...examples.map((e) => [`${e.slug}.md`, examplePage(e)] as const),
+    ...examples.map((e, i) => [`${e.slug}.md`, examplePage(e, examples[i - 1], examples[i + 1])] as const),
   ]);
   mkdirSync(PAGES_DIR, { recursive: true });
   const present = new Set(readdirSync(PAGES_DIR));
@@ -111,17 +115,4 @@ export function writePages(): void {
     const file = path.join(PAGES_DIR, name);
     if (!present.has(name) || readFileSync(file, 'utf8') !== content) writeFileSync(file, content);
   });
-}
-
-/** The section's own sidebar: the examples in order, under their groups. */
-export function byExampleSidebar(): SidebarsConfig[string] {
-  return [
-    { type: 'doc', id: 'by-example/index', label: 'Overview' },
-    ...loadIndex().groups.map((group) => ({
-      type: 'category' as const,
-      label: group.label,
-      collapsible: false,
-      items: group.slugs.map((slug) => `by-example/${slug}`),
-    })),
-  ];
 }

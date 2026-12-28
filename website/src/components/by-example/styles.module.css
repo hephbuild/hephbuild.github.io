@@ -1,9 +1,9 @@
-/* Notes on the left, code on the right. The code wells match the ones in
+/* The layout of these pages only: notes on the left, code on the right, on a wide
+   page without a sidebar. The look (type, wells, colors) is the site's, in
    src/css/custom.css. */
 
-.file,
-.runs {
-  margin: 0 0 36px;
+.file {
+  margin: 0 0 28px;
 }
 
 .row {
@@ -34,9 +34,10 @@
 }
 
 .note {
-  padding: 14px 28px 14px 0;
+  padding: 12px 24px 12px 0;
   border-bottom: 1px solid var(--hair);
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .note > :last-child {
@@ -44,14 +45,16 @@
 }
 
 .code {
+  height: 100%;
   margin: 0;
-  padding: 14px 18px;
+  padding: 12px 16px;
   overflow-x: auto;
+  border-bottom: 1px solid var(--hair);
   border-radius: 0;
-  background: var(--bg-inset);
-  color: #e6e7ea;
-  font-size: var(--text-sm);
-  line-height: 1.75;
+  background: var(--code-well);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.6;
 }
 
 .code code {
@@ -62,95 +65,70 @@
   font-size: inherit;
 }
 
-/* A hairline between the parts of a file, so each one lines up with its note. */
-.row + .row .code,
-.row + .row .run {
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.row + .row .run .code {
-  border-top: 0;
-}
-
-.code ::selection {
-  background: rgba(45, 91, 255, 0.55);
-  color: #ffffff;
-}
-
 .code:focus-visible {
   outline: 2px solid var(--ac);
   outline-offset: -2px;
 }
 
-.runs {
-  border-top: 2px solid var(--ink);
-}
-
+/* --- Terminal ------------------------------------------------------------ */
 .run {
   position: relative;
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  background: var(--bg-inset);
 }
 
 .run .code {
-  flex: 1;
+  background: var(--code-terminal);
 }
 
-.runHeader + .code {
-  padding-top: 4px;
+.cmd {
+  font-weight: var(--weight-medium);
 }
 
-/* Without tabs there is no header, only the button in the corner. */
-.runCopy {
-  position: absolute;
-  top: 7px;
-  right: 6px;
-  background: var(--bg-inset);
+/* Drawn, not text, so that selecting a command doesn't pick it up. */
+.cmd::before {
+  content: '$ ';
+  color: var(--ac);
 }
 
-.runHeader {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 6px 0 18px;
+.output {
+  color: var(--muted);
 }
 
 .views {
   display: flex;
-  gap: 16px;
-  margin-right: auto;
+  align-self: stretch;
+  gap: 18px;
 }
 
 .view,
 .copy {
   border: 0;
   background: none;
-  font-family: var(--font-mono);
-  font-size: 12px;
   cursor: pointer;
 }
 
 .view {
-  padding: 7px 0;
-  color: #a6a9b0;
-  border-bottom: 2px solid transparent;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: var(--weight-medium);
+  color: var(--muted);
 }
 
 .view:hover {
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .view[aria-pressed='true'] {
-  color: #ffffff;
-  border-bottom-color: #5a7dff;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--ac);
 }
 
 .copy {
   margin-left: auto;
   padding: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -158,12 +136,23 @@
   color: var(--ac);
 }
 
+/* Each command has its own, out of the way until it is wanted. */
 .run .copy {
-  color: #a6a9b0;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--code-terminal);
 }
 
-.run .copy:hover {
-  color: #ffffff;
+@media (hover: hover) and (min-width: 721px) {
+  .run .copy {
+    opacity: 0;
+  }
+
+  .run:hover .copy,
+  .run:focus-within .copy {
+    opacity: 1;
+  }
 }
 
 .view:focus-visible,
@@ -171,42 +160,173 @@
   outline: 2px solid var(--ac);
 }
 
-.cmd {
-  color: #ffffff;
-  font-weight: var(--weight-medium);
-}
-
-/* Drawn, not text, so that selecting a command doesn't pick it up. */
-.cmd::before {
-  content: '$ ';
-  color: #5a7dff;
-}
-
-.output {
-  color: #c4c6cc;
-}
-
 .versionError {
   margin: 12px 0 !important;
 }
 
-/* The two columns need more room than a page of prose. */
-:global(.theme-doc-markdown.markdown):has(.file) {
+/* --- Around the code ------------------------------------------------------ */
+.trail {
+  margin: 0 0 14px !important;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.takeaway {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  background: var(--ac-tint);
+}
+
+.takeaway strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.takeaway > :last-child {
+  margin-bottom: 0 !important;
+}
+
+.see {
+  color: var(--muted);
+}
+
+.see ul {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.see li {
+  display: inline;
+}
+
+.see li::before {
+  content: ' ';
+}
+
+.see li:not(:last-child)::after {
+  content: ',';
+}
+
+/* --- Overview ------------------------------------------------------------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.hero > :first-child p {
+  font-size: 17px;
+}
+
+.hero > :first-child p + p {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.start {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 11px 18px;
+  background: var(--ac);
+  color: var(--paper) !important;
+  font-weight: var(--weight-semibold);
+  text-decoration: none !important;
+}
+
+.start:hover {
+  background: var(--ink);
+}
+
+.taste .file {
+  margin: 0;
+}
+
+.toc {
+  columns: 2;
+  column-gap: 48px;
+  margin-top: 36px;
+  border-top: 2px solid var(--ink);
+}
+
+.toc section {
+  break-inside: avoid;
+  padding-top: 22px;
+}
+
+.toc h2 {
+  margin: 0 0 8px !important;
+  font-size: 20px !important;
+}
+
+.toc ol {
+  margin: 0;
+  padding-left: 30px;
+}
+
+.toc li {
+  margin: 0;
+  padding: 7px 0;
+}
+
+.toc li::marker {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toc li a {
+  font-weight: var(--weight-semibold);
+}
+
+.toc li span {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* --- The page ------------------------------------------------------------- */
+:global(html[class*='docs-doc-id-by-example/'] main article),
+:global(html[class*='docs-doc-id-by-example/'] main .pagination-nav) {
   max-width: 1160px;
+  margin-inline: auto;
 }
 
-:global(.theme-doc-markdown.markdown):has(.file) > :global(p),
-:global(.theme-doc-markdown.markdown):has(.file) > :global(ul) {
-  max-width: 760px;
+:global(html[class*='docs-doc-id-by-example/'] .theme-doc-markdown.markdown) {
+  max-width: none;
+  padding: 20px 0 24px;
 }
 
-@media (max-width: 1100px) {
+:global(html[class*='docs-doc-id-by-example/'] .theme-doc-markdown.markdown > p) {
+  max-width: 68ch;
+}
+
+:global(html[class*='docs-doc-id-by-example/'] .theme-doc-markdown.markdown > header + p) {
+  margin-bottom: 20px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .toc {
+    columns: 1;
+  }
+}
+
+@media (max-width: 720px) {
   .row {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .note {
-    padding: 14px 0 10px;
+    padding: 14px 0 8px;
     border-bottom: 0;
   }
 
@@ -214,8 +334,7 @@
     display: none;
   }
 
-  .row + .row .code,
-  .row + .row .run {
-    border-top: 0;
+  .code {
+    font-size: 13px;
   }
 }
