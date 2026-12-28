@@ -1,0 +1,73 @@
+{
+  "n": 10,
+  "slug": "environment",
+  "title": "Environment variables",
+  "group": "Tools and environment",
+  "idea": "A target's environment is declared: a literal, a hashed host variable, or an unhashed one.",
+  "intro": "A command does not see your shell's environment. Each variable it needs is declared, and how you declare it decides whether it is part of the cache key.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`env` sets a literal value. It is part of the target definition, so it is hashed.",
+          "code": "target(\n    name = \"show\",\n    driver = \"bash\",\n    env = {\"GREETING\": \"hello\"},"
+        },
+        {
+          "note": "`pass_env` takes a host variable and hashes its value: a new value is a new result.",
+          "code": "    pass_env = [\"REGION\"],"
+        },
+        {
+          "note": "`runtime_pass_env` takes a host variable without hashing it: its value must not change the output.",
+          "code": "    runtime_pass_env = [\"TRACE_ID\"],"
+        },
+        {
+          "note": "`SECRET` is not declared, so it is empty here.",
+          "code": "    run = 'echo \"$GREETING from ${REGION:-nowhere}, secret=${SECRET:-unset}\" > $OUT',\n    out = \"show.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Only declared variables arrive.",
+      "cmd": "REGION=eu SECRET=hunter2 heph run //:show --cat-out",
+      "output": "hello from eu, secret=unset",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "A new `REGION` changes the key: the target runs again.",
+      "cmd": "REGION=us heph run //:show --cat-out",
+      "output": "hello from us, secret=unset",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "A new `TRACE_ID` does not: a cache hit.",
+      "cmd": "REGION=us TRACE_ID=abc123 heph run //:show --cat-out",
+      "output": "hello from us, secret=unset\n INFO matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss",
+      "terminal": "hello from us, secret=unset\n✓ 0.014s · 1 / 1 done · 1 cached · 0 failed"
+    }
+  ],
+  "takeaway": "Hash what selects the result, pass the rest at run time, and never pass a secret through the environment: that is what credentials are for.",
+  "see": [
+    {
+      "title": "Exec: environment passthrough",
+      "path": "/docs/plugins/exec#environment-passthrough"
+    },
+    {
+      "title": "Credentials",
+      "path": "/docs/concepts/credentials"
+    }
+  ]
+}

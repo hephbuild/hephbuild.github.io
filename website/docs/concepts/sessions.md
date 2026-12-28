@@ -1,6 +1,5 @@
 ---
 title: "Watching running builds"
-sidebar_position: 5
 description: List the heph runs going on in other terminals, see what one is stuck on, and follow it live.
 ---
 
@@ -58,7 +57,7 @@ characters. An ambiguous id lists the candidates.
 | Command | Does | Exit code |
 | --- | --- | --- |
 | `heph session list [--all] [--json]` | One row per session. | 0 |
-| `heph session show <id> [--json]` | Prints the session's progress view once, then a "Stuck on" block: lock waits naming the session that holds the lock, resource waits, waits for a [remote cache's credential](/docs/guides/remote-cache#waiting-for-the-credential), targets running over 30s, and a `Next:` line with the command to run next. | 0 |
+| `heph session show <id> [--json]` | Prints the session's progress view once, then a "Stuck on" block: lock waits naming the session that holds the lock, resource waits, waits for a [remote cache's credential](/docs/concepts/remote-cache#waiting-for-the-credential), targets running over 30s, and a `Next:` line with the command to run next. | 0 |
 | `heph session attach <id>` | Follows the session live on the dashboard. `q` or Ctrl-C detaches and leaves the run going. Once the session ends, the view stays up and says how it ended until you press `q` or Ctrl-C. Without a terminal it follows in line form and exits when the session ends. | The session's end (0, 1 or 130), on quit after the end; 0 on detach |
 | `heph session inflight <id> [--json]` | Asks a running session for its in-flight report: the work it has open right now. Waits up to 5s for the answer. | 0 |
 
@@ -127,8 +126,8 @@ heph session list --all --json
 heph session show 02kf5 --json
 ```
 
-- `list --json` is `{version, sessions: [...]}`, sorted by id. Each session
-  carries `id`, `owner_pid`, `argv`, `workspace_root`, `cwd`, `state`,
+- `list --json` is an array of sessions, sorted by id. Each session carries
+  `id`, `owner_pid`, `argv`, `workspace_root`, `cwd`, `state`,
   `started_unix_ms`, `last_event_unix_ms`, `exit_code`, `panicked`,
   `progress` (`{done, total, total_complete, running_ops, failed}`), `now` and
   `blocked_on`.

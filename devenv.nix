@@ -11,7 +11,11 @@
   # Playwright browsers come from nixpkgs (not `npx playwright install`), so the
   # npm `playwright` dep MUST match this driver version. Check with:
   #   nix eval --raw nixpkgs#playwright-driver.version   (currently 1.59.1)
-  packages = [ pkgs.playwright-driver.browsers ];
+  #
+  # util-linux has `script`, which check-by-example runs heph under to capture
+  # what a terminal shows. macOS comes with its own.
+  packages = [ pkgs.playwright-driver.browsers ]
+    ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.util-linux ];
   env = {
     PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
     PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
@@ -30,6 +34,9 @@
   scripts.lint.exec = "npm run lint";
   scripts.build.exec = "npm run build";
   scripts.dev.exec = "npm run start";
+  # Run every Heph by example page against the heph on PATH (or $HEPH_BIN) and
+  # compare the output. Usage: check-by-example [--update] [--keep] [slug...]
+  scripts.check-by-example.exec = "node scripts/check-by-example.mjs \"$@\"";
   # Screenshot a URL. Usage: screenshot <url> [out.png] [desktop|mobile]
-  scripts.screenshot.exec = "node scripts/screenshot.mjs";
+  scripts.screenshot.exec = "node scripts/screenshot.mjs \"$@\"";
 }

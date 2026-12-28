@@ -1,6 +1,5 @@
 ---
 title: "Validating your workspace"
-sidebar_position: 3
 description: Use heph validate to catch broken targets, overlapping codegen outputs, and a stale .gitignore before they reach CI.
 ---
 
@@ -14,7 +13,7 @@ description: Use heph validate to catch broken targets, overlapping codegen outp
 |-------|-----------------|
 | **Target link** | Every in-scope target is parsed and its runtime inputs are resolved. A missing dependency or an unresolvable target surfaces here. No execution happens. |
 | **Codegen overlap** | Two `codegen = copy` targets that write to the same output path. |
-| **`.gitignore` freshness** | The `.gitignore` block maintained by heph is out of date (including a block written by an older heph). If stale, the error message tells you to run `heph tool codegen gitignore`. Skipped when a package matcher is provided. A workspace with no codegen target and no heph block passes without one; a block left behind by codegen targets that are gone is still reported. |
+| **`.gitignore` freshness** | The `.gitignore` block maintained by heph is out of date. If stale, the error message tells you to run `heph tool codegen gitignore`. Skipped when a package matcher is provided. A workspace with no codegen target and no heph block passes without one; a block left behind by codegen targets that are gone is still reported. |
 
 ## Usage
 

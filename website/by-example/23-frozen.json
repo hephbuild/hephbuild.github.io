@@ -1,0 +1,78 @@
+{
+  "n": 23,
+  "slug": "frozen",
+  "title": "Frozen checks",
+  "group": "Generated code",
+  "idea": "`--frozen` checks that the tree already matches what codegen would write, and writes nothing.",
+  "intro": "On your machine a codegen target fixes the tree. In CI you want the opposite: fail when someone forgot to run it.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "notes/a.txt",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "Already formatted.",
+          "code": "HELLO WORLD"
+        }
+      ]
+    },
+    {
+      "path": "notes/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "The formatter from the previous example.",
+          "code": "target(\n    name = \"fmt\",\n    driver = \"bash\",\n    codegen = \"in_place\",\n    labels = [\"format\"],\n    deps = {\"src\": glob(\"*.txt\")},\n    out = \"*.txt\",\n    run = 'for f in $SRC_SRC; do tr a-z A-Z < \"$f\" > \"$f.up\" && mv \"$f.up\" \"$f\"; done',\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "A clean tree passes. The label matches this formatter and the `BUILD` formatter every package has.",
+      "cmd": "heph run -e 'label(format)' --frozen",
+      "output": "",
+      "summary": "matched 2 / 2, done 4, err 0, running 0, cache 0 hit / 2 miss"
+    },
+    {
+      "note": "An unformatted edit fails, with the diff that would fix it.",
+      "cmd": "echo 'hello again' >> notes/a.txt\nheph run -e 'label(format)' --frozen",
+      "output": "✗ //notes:fmt · generated output differs from tree\n  ╭─[diff]\n  │ --- a/notes/a.txt\n  │ +++ b/notes/a.txt\n  │ @@ -1,2 +1,2 @@\n  │  HELLO WORLD\n  │ -hello again\n  │ +HELLO AGAIN\n  ╰────\n  log: none kept\n1 failed: //notes:fmt",
+      "terminal": "✗ 0.087s · 1 / 2 done · 1 cached · 1 failed (1 root)\n\n✗ //notes:fmt · generated output differs from tree\n  ╭─[diff]\n  │ --- a/notes/a.txt\n  │ +++ b/notes/a.txt\n  │ @@ -1,2 +1,2 @@\n  │  HELLO WORLD\n  │ -hello again\n  │ +HELLO AGAIN\n  ╰────\n  log: none kept",
+      "exit": 1
+    },
+    {
+      "note": "The check wrote nothing.",
+      "cmd": "cat notes/a.txt",
+      "output": "HELLO WORLD\nhello again"
+    },
+    {
+      "note": "Without `--frozen`, the same command applies the fix.",
+      "cmd": "heph run -e 'label(format)'\ncat notes/a.txt",
+      "output": "HELLO WORLD\nHELLO AGAIN",
+      "summary": "matched 2 / 2, done 4, err 0, running 0, cache 2 hit / 0 miss"
+    }
+  ],
+  "takeaway": "One command, two modes: fix on your machine, verify in CI.",
+  "see": [
+    {
+      "title": "Codegen: verifying the tree in CI",
+      "path": "/docs/concepts/codegen#verifying-the-tree-in-ci---frozen"
+    },
+    {
+      "title": "Set up CI",
+      "path": "/docs/guides/ci"
+    }
+  ],
+  "git": true
+}

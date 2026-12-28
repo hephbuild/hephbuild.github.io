@@ -219,7 +219,7 @@ in one place. A loaded helper registers its targets against the package that
 *calls* it, not the file it is defined in:
 
 ```python title="BUILD"
-load("//build/defs:go.star", "go_service")
+load("//build/defs/go.star", "go_service")
 go_service(name = "api")
 ```
 

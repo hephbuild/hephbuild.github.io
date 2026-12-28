@@ -1,0 +1,77 @@
+{
+  "n": 2,
+  "slug": "cache-hits",
+  "title": "Cache hits",
+  "group": "Basics",
+  "idea": "heph hashes a target's inputs and reuses the stored output while they stay the same.",
+  "intro": "Running a target twice does the work once. heph runs it again only when something the target declares has changed.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "The command appends the time, so each real run leaves a different output.",
+          "code": "target(\n    name = \"stamp\",\n    driver = \"bash\",\n    run = \"echo built > $OUT && date +%s >> $OUT\",\n    out = \"stamp.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "The first run is a miss: the command runs.",
+      "cmd": "heph run //:stamp --cat-out",
+      "output": "built\n1798415060\n INFO matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss",
+      "terminal": "built\n1798415060\n✓ 0.115s · 1 / 1 done · 0 cached · 0 failed"
+    },
+    {
+      "note": "The second is a hit. Nothing runs, and the stored output comes back with the same time in it.",
+      "cmd": "sleep 1; heph run //:stamp --cat-out",
+      "output": "built\n1798415060\n INFO matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss",
+      "terminal": "built\n1798415060\n✓ 0.021s · 1 / 1 done · 1 cached · 0 failed"
+    },
+    {
+      "note": "The input hash is what heph looks up.",
+      "cmd": "heph inspect hashin //:stamp",
+      "output": "94d01ddab0d32356"
+    },
+    {
+      "note": "Now change the command. In `BUILD`, change `echo built` to `echo rebuilt`. The hash moves, so the target runs again.",
+      "edit": {
+        "path": "BUILD",
+        "find": "echo built",
+        "replace": "echo rebuilt"
+      },
+      "cmd": "heph inspect hashin //:stamp\nheph run //:stamp --cat-out",
+      "output": "25cd61d13da67da6\nrebuilt\n1798415061\n INFO matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss",
+      "terminal": "25cd61d13da67da6\nrebuilt\n1798415061\n✓ 0.053s · 1 / 1 done · 0 cached · 0 failed"
+    },
+    {
+      "note": "`--force` runs a target whatever the cache holds.",
+      "cmd": "sleep 1; heph run //:stamp --force --cat-out",
+      "output": "rebuilt\n1798415062",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 0 miss"
+    }
+  ],
+  "takeaway": "The cache trusts the inputs you declare. A command whose result depends on the clock, like this one, should set `cache = False`.",
+  "see": [
+    {
+      "title": "Caching",
+      "path": "/docs/concepts/caching"
+    },
+    {
+      "title": "Reproducibility",
+      "path": "/docs/concepts/reproducibility"
+    }
+  ]
+}

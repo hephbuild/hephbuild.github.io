@@ -31,6 +31,7 @@ single `plugins:` entry loads the provider and all four drivers:
 
 ```yaml title=".hephconfig"
 plugins:
+  - builtin: exec          # required: the test targets run with it
   - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/<HEPH_VERSION_URL>/heph-go-plugin.json
     options:
       gotool: "1.27.0"       # required — pinned version, "host", or a target address
@@ -557,7 +558,7 @@ target(
     codegen = "copy",
     labels = ["go_src"],
     deps = {"src": glob("*.proto")},
-    out = glob("*.pb.go"),
+    out = "*.pb.go",
     run = "protoc --go_out=. $SRC_SRC",
 )
 ```
@@ -609,7 +610,7 @@ target(
     driver = "bash",
     labels = ["go_test_data"],
     deps = {"src": glob("schema/*.json")},
-    out = glob("testdata/*.golden"),
+    out = "testdata/*.golden",
     run = "./gen-goldens.sh",
 )
 ```

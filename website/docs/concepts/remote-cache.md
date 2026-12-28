@@ -1,7 +1,6 @@
 ---
 title: "Remote cache"
-sidebar_position: 3
-description: Share build artifacts across machines with a remote cache backed by S3, GCS, Azure, or any HTTP object store.
+description: "How a cache shared between machines behaves: what is uploaded, when it is read, who signs, and what happens when it fails."
 ---
 
 # Remote cache
@@ -9,6 +8,9 @@ description: Share build artifacts across machines with a remote cache backed by
 A remote cache lets heph share build artifacts across machines. CI jobs and
 developers with the same inputs get cache hits from artifacts another machine
 already built — without re-executing.
+
+To set one up for a team, step by step, follow
+[Share a cache](/docs/guides/shared-cache).
 
 ## How it works
 
@@ -18,7 +20,7 @@ already built — without re-executing.
 3. A second machine with the same inputs misses locally and checks the remote.
    A matching entry there is enough to call it a cache hit and skip
    re-executing — the actual output bytes download afterward, lazily, and
-   only for the outputs something reads. `heph run //...` doesn't download the
+   only for the outputs something reads. A label or a pattern doesn't download the
    outputs of the cached targets it matches, nor those of the members of a
    [group](/docs/plugins/group#running-a-group) it matches, unless a target it
    builds needs them.
@@ -75,9 +77,9 @@ caches:
 
 | `uri` scheme | Plugin manifest | Credential material |
 |---|---|---|
-| `s3://`, `s3a://` | `heph-aws-plugin.json` | `aws`: `access_key_id`, `secret_access_key`, optional `session_token` |
-| `gs://` | `heph-gcp-plugin.json` | `bearer`: `token` |
-| `az://`, `adl://`, `azure://`, `abfs://`, `abfss://` | `heph-azure-plugin.json` | `bearer`: `token` |
+| `s3://`, `s3a://` | [`heph-aws-plugin.json`](/docs/plugins/aws) | `aws`: `access_key_id`, `secret_access_key`, optional `session_token` |
+| `gs://` | [`heph-gcp-plugin.json`](/docs/plugins/gcp) | `bearer`: `token` |
+| `az://`, `adl://`, `azure://`, `abfs://`, `abfss://` | [`heph-azure-plugin.json`](/docs/plugins/azure) | `bearer`: `token` |
 
 heph serves `https://`, `http://` and `file://` caches itself, with no plugin.
 An `https://` cache can name a credential too (`bearer`, or `basic` with a
@@ -103,7 +105,7 @@ credential:
 ⧗ //auth:cache cache credential, 3 targets waiting 8s
 ```
 
-[`heph session show`](/docs/guides/sessions) lists the waiting targets from
+[`heph session show`](/docs/concepts/sessions) lists the waiting targets from
 another terminal.
 
 A few targets don't wait. They skip the remote cache and use the local cache or
@@ -138,172 +140,6 @@ the run.
 
 An `https://` cache is not refused: it may write with no credential, since a
 self-hosted server can accept anonymous uploads.
-
-## Setting up S3
-
-This credential signs with whatever identity each machine already has: the
-session a CI login step exported, or else whatever the `aws` CLI resolves.
-
-```python title="auth/BUILD"
-target(
-    name = "cache",
-    driver = "auth.credential",
-    sources = [
-        # CI: the session a login action exported. Skipped unless all three are set.
-        heph.auth.env(
-            fields = {
-                "access_key_id": "AWS_ACCESS_KEY_ID",
-                "secret_access_key": "AWS_SECRET_ACCESS_KEY",
-                "session_token": "AWS_SESSION_TOKEN",
-            },
-            kind = "aws",
-        ),
-        # Laptop: the profile AWS_PROFILE selects.
-        heph.auth.exec(
-            ["aws", "configure", "export-credentials", "--format", "process"],
-            fields = {
-                "access_key_id": "AccessKeyId",
-                "secret_access_key": "SecretAccessKey",
-                "session_token": "SessionToken",
-            },
-            expires = "Expiration",
-            kind = "aws",
-            login = [["aws", "sso", "login"]],
-            pass_env = ["AWS_PROFILE", "AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE"],
-        ),
-    ],
-    present = heph.aws.process(),
-)
-```
-
-On GitHub Actions, `aws-actions/configure-aws-credentials` exports the three
-variables the first source reads, so the workflow needs no other step. On a
-laptop, `heph auth login //auth:cache` runs `aws sso login`.
-
-A long-lived key pair has no session token: drop the `session_token` line from
-the source that reads it.
-
-### Custom S3-compatible endpoints
-
-Point an `s3://` cache at an S3-compatible service that isn't AWS — Cloudflare
-R2, MinIO, Ceph — with `endpoint` and `region`. The URI still names the bucket
-and prefix; `endpoint` names the host to talk to:
-
-```yaml title=".hephconfig"
-caches:
-  shared:
-    uri: s3://my-bucket/heph-cache
-    endpoint: https://<account>.r2.cloudflarestorage.com
-    region: auto
-    credential: //auth:r2
-```
-
-```python title="auth/BUILD"
-target(
-    name = "r2",
-    driver = "auth.credential",
-    sources = [heph.auth.env(
-        fields = {
-            "access_key_id": "R2_ACCESS_KEY_ID",
-            "secret_access_key": "R2_SECRET_ACCESS_KEY",
-        },
-        kind = "aws",
-    )],
-    present = heph.aws.process(profile = "r2"),
-)
-```
-
-`endpoint` and `region` override the standard `AWS_ENDPOINT_URL` /
-`AWS_REGION` environment variables when set. Both are for `s3://` caches only:
-any other cache refuses them.
-
-A plain `http://` endpoint (a local MinIO, a test double) opts that cache into
-plaintext requests.
-
-## Setting up GCS
-
-```yaml title=".hephconfig"
-plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-gcp-plugin.json
-caches:
-  shared:
-    uri: gs://my-bucket/heph-cache
-    credential: //auth:cache
-```
-
-```python title="auth/BUILD"
-target(
-    name = "cache",
-    driver = "auth.credential",
-    sources = [heph.gcp.access_token(tools = "//@heph/bin:gcloud")],
-    present = heph.gcp.token_env(),
-)
-```
-
-`heph.gcp.access_token` asks `gcloud` for a token, here the `gcloud` already
-installed on the machine. On a laptop, `heph auth login //auth:cache` runs
-`gcloud auth login`.
-
-On GitHub Actions, `google-github-actions/auth` is the only step needed; there
-is no `gcloud auth login` to run:
-
-```yaml title=".github/workflows/build.yml"
-permissions:
-  id-token: write
-  contents: read
-steps:
-  - uses: actions/checkout@v4
-  - uses: google-github-actions/auth@v2
-    with:
-      workload_identity_provider: projects/123456789012/locations/global/workloadIdentityPools/ci/providers/github
-      service_account: heph-cache@acme.iam.gserviceaccount.com
-  - run: heph run //app:build
-```
-
-That works because `access_token` hands `gcloud` these variables from your
-environment by default:
-
-| Variable | Selects |
-|---|---|
-| `CLOUDSDK_CONFIG` | The configuration directory. |
-| `CLOUDSDK_ACTIVE_CONFIG_NAME` | A named configuration in it. |
-| `CLOUDSDK_CORE_ACCOUNT` | One of its accounts. |
-| `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE` | A credentials file read in place of a login. `google-github-actions/auth` sets it. |
-
-`pass_env = [...]` replaces the list, and `pass_env = []` passes none. If you
-set your own, keep `CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE` in it for CI.
-Switching any of these values fetches a fresh token.
-
-## Setting up Azure
-
-```yaml title=".hephconfig"
-plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-azure-plugin.json
-caches:
-  shared:
-    uri: az://my-container@myaccount.blob.core.windows.net/heph-cache
-    credential: //auth:cache
-```
-
-```python title="auth/BUILD"
-target(
-    name = "cache",
-    driver = "auth.credential",
-    sources = [heph.auth.exec(
-        ["az", "account", "get-access-token", "--resource", "https://storage.azure.com/",
-         "--query", "{token: accessToken, expires: to_string(expires_on)}", "--output", "json"],
-        fields = {"token": "token"},
-        expires = "expires",
-        kind = "bearer",
-        login = [["az", "login"]],
-        pass_env = ["AZURE_CONFIG_DIR"],
-    )],
-    present = {"env": {"AZURE_STORAGE_TOKEN": "${token}"}},
-)
-```
-
-This needs Azure CLI 2.54 or later. On GitHub Actions, `azure/login` signs the
-same CLI in. Account keys and SAS tokens are not supported.
 
 ## Scoping settings to a cache
 
@@ -435,19 +271,5 @@ is safe: an object that is gone is a cache miss, and the target is built again.
 Targets whose output differs from build to build with the same inputs fill the
 bucket faster, because every version uploaded stays there.
 
-## In CI
-
-A typical CI setup: grant write access to CI runners and read access
-everywhere. The cache fills on every merged build and keeps subsequent runs
-fast for the whole team.
-
-```bash title="terminal"
-heph run //... --no-tui
-```
-
-No extra flags needed — heph reads and writes the remote automatically when
-`caches:` is configured.
-
-See [Using heph in CI](/docs/guides/ci) for the broader CI setup, and
-[`caches` in the configuration reference](/docs/reference/configuration#caches--remote-shared-caches)
-for the full set of options.
+For the full set of options, see
+[`caches` in the configuration reference](/docs/reference/configuration#caches--remote-shared-caches).

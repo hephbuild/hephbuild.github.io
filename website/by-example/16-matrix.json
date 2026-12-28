@@ -1,0 +1,54 @@
+{
+  "n": 16,
+  "slug": "matrix",
+  "title": "Matrix",
+  "group": "Composing targets",
+  "idea": "`heph.core.matrix()` declares one target per combination of values you list in the `BUILD` file.",
+  "intro": "When you need the same target for each platform or version, list the values once and let a function declare each variant.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "The cell function runs once per combination. Put the values in the name, so each cell is its own target.",
+          "code": "def _banner(os, arch):\n    return target(\n        name = f\"banner.{os}-{arch}\",\n        driver = \"bash\",\n        run = f\"echo 'release for {os}/{arch}' > $OUT\",\n        out = f\"banner-{os}-{arch}.txt\",\n    )\n"
+        },
+        {
+          "note": "`axes` are crossed. `exclude` removes combinations.",
+          "code": "heph.core.matrix(\n    axes = {\n        \"os\": [\"linux\", \"darwin\"],\n        \"arch\": [\"amd64\", \"arm64\"],\n    },\n    cell = _banner,\n    exclude = [\n        {\n            \"os\": \"darwin\",\n            \"arch\": \"amd64\",\n        },\n    ],\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Three ordinary targets came out. `heph query` lists them.",
+      "cmd": "heph query -e 'driver(bash)'",
+      "output": "//:banner.linux-amd64\n//:banner.linux-arm64\n//:banner.darwin-arm64"
+    },
+    {
+      "note": "One of them, by its name.",
+      "cmd": "heph run //:banner.linux-arm64 --cat-out",
+      "output": "release for linux/arm64",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss"
+    }
+  ],
+  "takeaway": "A matrix only writes the targets for you. Each cell is cached, queried and run like a target you typed.",
+  "see": [
+    {
+      "title": "Matrices",
+      "path": "/docs/plugins/buildfile-matrix"
+    }
+  ]
+}

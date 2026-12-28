@@ -24,7 +24,8 @@ A good heph CI run rests on three guarantees, plus cache reuse:
    ```
    `--frozen` computes the output but writes nothing, comparing against disk and
    exiting non-zero with a unified diff if they differ. Run it for every codegen
-   target (or via a label, e.g. `heph run codegen //... --frozen`). This catches
+   target, or by label if the repo has one for its generators, e.g.
+   `heph run -e 'label(gen) || label(format)' --frozen`. This catches
    anyone who forgot to run codegen locally, for both `copy` and `in_place`.
 
 3. **`.gitignore` for `copy` outputs is in sync.** Either run
@@ -34,7 +35,7 @@ A good heph CI run rests on three guarantees, plus cache reuse:
 4. **The actual build/tests**, reusing cache:
    ```bash
    heph run build //...                 # or your build label
-   heph run test //... -e //vendor/...  # run everything labelled "test"
+   heph run test //...                  # run everything labelled "test"
    ```
 
 **Warm cache.** Pin `version:` in `.hephconfig` so every CI job runs the
@@ -48,6 +49,6 @@ to a full commit so a job whose dependents are remote hits doesn't run nix. Keep
 nix installed on the runners all the same.
 
 Deliver: the concrete CI steps in the user's CI syntax (or a generic shell
-script), in the order validate → frozen codegen → build/test, with the cache
+script), in the order frozen codegen → build/test → validate, with the cache
 save/restore wrapping the build. Keep each step a single `heph` invocation where
 possible, and explain what each guard catches.

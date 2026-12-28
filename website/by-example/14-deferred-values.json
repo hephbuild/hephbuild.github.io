@@ -1,0 +1,76 @@
+{
+  "n": 14,
+  "slug": "deferred-values",
+  "title": "Deferred values",
+  "group": "Composing targets",
+  "idea": "`${read://…}` puts another target's output into an option, and the reference is the dependency.",
+  "intro": "Sometimes a target needs a value another target computes: a version, an image name. Reference it where it is used.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "VERSION",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "1.4.0"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`version` turns the file into a clean one-line output.",
+          "code": "target(\n    name = \"version\",\n    driver = \"bash\",\n    deps = [file(\"VERSION\")],\n    run = \"tr -d '\\\\n' < $SRC > $OUT\",\n    out = \"version.txt\",\n)\n"
+        },
+        {
+          "note": "`${read://:version}` is replaced by that output once it exists. `image` lists no `deps`: the reference is the edge.",
+          "code": "target(\n    name = \"image\",\n    driver = \"bash\",\n    env = {\"TAG\": \"myapp:${read://:version}\"},\n    run = \"echo $TAG > $OUT\",\n    out = \"image.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "heph builds `version`, then fills the value in.",
+      "cmd": "heph run //:image --cat-out",
+      "output": "myapp:1.4.0",
+      "summary": "matched 1 / 1, done 3, err 0, running 0, cache 0 hit / 2 miss"
+    },
+    {
+      "note": "The edge exists although `deps` is empty.",
+      "cmd": "heph inspect deps //:image",
+      "output": "//:version"
+    },
+    {
+      "note": "Reformatting `VERSION` reruns `version`, but its output is unchanged, so `image` stays cached.",
+      "cmd": "printf '1.4.0\\n\\n' > VERSION\nheph run //:image --cat-out",
+      "output": "myapp:1.4.0\n INFO matched 1 / 1, done 3, err 0, running 0, cache 1 hit / 1 miss",
+      "terminal": "myapp:1.4.0\n✓ 0.064s · 1 / 1 done · 1 cached · 0 failed"
+    },
+    {
+      "note": "A new value reruns both.",
+      "cmd": "echo 1.5.0 > VERSION\nheph run //:image --cat-out",
+      "output": "myapp:1.5.0",
+      "summary": "matched 1 / 1, done 3, err 0, running 0, cache 0 hit / 2 miss"
+    }
+  ],
+  "takeaway": "Use `deps` for files a command reads and `${read://…}` for a value an option needs.",
+  "see": [
+    {
+      "title": "Deferred values",
+      "path": "/docs/concepts/deferred-values"
+    }
+  ]
+}

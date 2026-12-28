@@ -1,14 +1,16 @@
 name: CI
 
-# Lint pull requests (and pushes to non-main branches) before they reach the
-# deploy workflow, which only runs on `main`. The shared ./.github/actions/setup
+# Lint pull requests before they reach the deploy workflow, which only runs on
+# `main`, and check that the output shown in
+# Heph by example is what the latest heph prints. That check also runs daily, to
+# notice a heph release that changed the output. The shared ./.github/actions/setup
 # composite installs the devenv environment so CI and local commands are
 # identical (see devenv.nix).
 
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
+  schedule:
+    - cron: "17 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,7 @@ concurrency:
 jobs:
   lint:
     name: Lint
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,3 +38,61 @@ jobs:
 
       - name: Lint
         run: lint
+
+  by-example:
+    name: Heph by example
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: devenv shell bash -- -e {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install heph
+        run: sh website/static/install.sh
+
+      - name: Check the examples
+        id: check
+        timeout-minutes: 10
+        run: check-by-example
+
+      # Hand over the fix, not just the failure: the same examples with the output
+      # heph really printed, as a patch. An agent can apply it without having heph.
+      - name: Write the fix
+        id: fix
+        timeout-minutes: 10
+        if: failure() && steps.check.outcome == 'failure'
+        run: |
+          check-by-example --update || true
+          git diff -- website/by-example > "$RUNNER_TEMP/by-example.patch"
+          if [ ! -s "$RUNNER_TEMP/by-example.patch" ]; then
+            echo "No patch: --update can't fix this one, read the check's output above."
+            exit 0
+          fi
+          echo "patch=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Heph by example no longer matches heph"
+            echo
+            echo "If the new output is right, apply it to the branch and commit. If it isn't, the change broke an example: fix that instead."
+            echo
+            echo '```bash'
+            echo "gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name by-example-fix --dir /tmp/by-example-fix"
+            echo "git apply /tmp/by-example-fix/by-example.patch"
+            echo '```'
+            echo
+            echo '````diff'
+            head -c 900000 "$RUNNER_TEMP/by-example.patch"
+            echo '````'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Heph by example::The expected output is in the by-example-fix artifact. Apply it with: gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name by-example-fix --dir /tmp/by-example-fix && git apply /tmp/by-example-fix/by-example.patch"
+
+      - name: Upload the fix
+        if: failure() && steps.fix.outputs.patch == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: by-example-fix
+          path: ${{ runner.temp }}/by-example.patch

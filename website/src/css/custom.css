@@ -28,6 +28,13 @@
   --ifm-code-font-size: 92%;
   --ifm-heading-font-weight: 600;
   --docusaurus-highlighted-code-line-bg: rgba(45, 91, 255, 0.08);
+
+  /* Code: files on a pale well, the terminal on a tinted one. */
+  --code-well: var(--bg-1);
+  --code-terminal: var(--ac-tint);
+  --code-word: #8a3ffc;
+  --code-string: var(--verify-600);
+  --code-number: #94660a;
 }
 
 /* `html[…]` because Infima sets its own dark palette at that specificity. */
@@ -51,6 +58,10 @@ html[data-theme='dark'] {
   --ifm-color-emphasis-200: var(--hair);
   --ifm-color-emphasis-300: var(--hair-strong);
   --docusaurus-highlighted-code-line-bg: rgba(90, 125, 255, 0.14);
+
+  --code-word: #c4a5ff;
+  --code-string: var(--verify-400);
+  --code-number: #e0ad3a;
 }
 
 html,
@@ -157,37 +168,27 @@ body:has(.theme-doc-markdown) .theme-doc-breadcrumbs {
   color: var(--ink);
 }
 
-/* H1 → the kit's 38px display title. */
+/* H1 → a large display title. */
 .theme-doc-markdown.markdown h1:first-child,
 article header h1 {
   font-family: var(--font-display);
-  font-size: 38px;
+  font-size: clamp(32px, 4.6vw, 48px);
   font-weight: var(--weight-semibold);
   line-height: 1.05;
-  letter-spacing: var(--tracking-tight);
+  letter-spacing: -0.035em;
   color: var(--ink);
-  margin: 0 0 14px;
+  margin: 0 0 16px;
 }
 
-/* H2 → 22px display, -0.02em, with the mono "#" anchor glyph in cobalt. No
-   hairline rule (the kit's <H2> is rule-less); spacing is the mock's 38/12. */
+/* H2 → 24px display, no rule and no marker. */
 .theme-doc-markdown.markdown h2 {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 24px;
   font-weight: var(--weight-semibold);
   line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-snug);
+  letter-spacing: -0.02em;
   color: var(--ink);
-  margin: 38px 0 12px;
-}
-.theme-doc-markdown.markdown h2::before {
-  content: '#';
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: var(--weight-medium);
-  color: var(--ac);
-  margin-right: 10px;
-  vertical-align: 1px;
+  margin: 40px 0 12px;
 }
 
 /* H3 → the kit's 19px sans subhead. */
@@ -226,7 +227,7 @@ article header h1 {
   text-decoration-color: var(--ac-line);
 }
 
-/* Tables: hairline grid with a mono uppercase header band.
+/* Tables: hairline grid with a plain header row.
 
    `display: table` replaces Infima's scrollable default, so wide reference
    tables get a scroll container of their own instead (the `table` override in
@@ -256,26 +257,29 @@ article header h1 {
 .theme-doc-markdown.markdown table {
   display: table;
   width: 100%;
-  border: 1px solid var(--hair);
-  border-radius: var(--r-md);
-  overflow: hidden;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.theme-doc-markdown.markdown table tr,
+.theme-doc-markdown.markdown table tr:nth-child(2n) {
+  border: 0;
+  background: none;
 }
 /* Reference tables pair a one-word cell with a paragraph-long one. Centring
    leaves the short cells floating in the middle of a tall row; align to the top
    so every column starts on the same line. */
 .theme-doc-markdown.markdown table th,
 .theme-doc-markdown.markdown table td {
+  padding: 9px 12px;
+  border: 1px solid var(--hair);
+  line-height: 1.6;
   vertical-align: top;
 }
 .theme-doc-markdown.markdown table thead th {
   background: var(--bg-3);
-  border-bottom: 1px solid var(--hair-strong);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  color: var(--fg-3);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  color: var(--ink);
 }
 
 /* --- Sidebar ------------------------------------------------------------- */
@@ -368,6 +372,34 @@ article header h1 {
   background: var(--ac);
 }
 
+/* Sub-group inside a group → a quiet label in line with the pages around it,
+   its own pages one step further in. The leaf rules above match its heading
+   too, so these undo them, active state included. */
+.menu__list .menu__list .menu__list-item-collapsible > .menu__link,
+.menu__list .menu__list .menu__list-item-collapsible > .menu__link:hover {
+  padding: 5px 12px 3px 26px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--faint);
+  background: transparent;
+}
+.menu__list .menu__list .menu__list-item-collapsible > .menu__link::before {
+  content: none;
+}
+.menu__list .menu__list > .theme-doc-sidebar-item-category:not(:first-child) {
+  margin-top: 12px;
+}
+/* Same left edge at every depth, so the active tint and rule line up. */
+.menu__list .menu__list .menu__list {
+  padding-left: 0;
+}
+.menu__list .menu__list .menu__list .menu__link {
+  padding-left: 38px;
+}
+
 /* --- Table of contents (right rail) -------------------------------------- */
 /* "ON THIS PAGE" mono eyebrow header above the list, like the kit's <DocToc>. */
 .table-of-contents {
@@ -442,24 +474,27 @@ article header h1 {
   color: var(--ac);
 }
 
-/* --- Prev / next pagination → blueprint cards ---------------------------- */
-.pagination-nav__link {
-  border: 1px solid var(--hair);
-  border-radius: var(--r-md);
-  transition: border-color var(--dur-fast) var(--ease-out);
+/* --- Prev / next pagination → plain links under a hairline ---------------- */
+.pagination-nav:has(a) {
+  border-top: 1px solid var(--hair);
+  padding-top: 14px;
 }
-.pagination-nav__link:hover {
-  border-color: var(--ac-line);
+.pagination-nav__link {
+  padding: 6px 0;
+  border: 0;
 }
 .pagination-nav__sublabel {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  font-size: 14px;
   color: var(--muted);
 }
 .pagination-nav__label {
+  font-size: 17px;
   font-weight: var(--weight-semibold);
+}
+/* No « », the side says it. */
+.pagination-nav__label::before,
+.pagination-nav__label::after {
+  content: none !important;
 }
 
 /* --- Navbar links → mono, to match the landing nav voice ----------------- */
@@ -534,10 +569,10 @@ body:has(.theme-doc-markdown) .navbar__brand::after {
 }
 
 /* ==========================================================================
-   Code wells — the docs kit renders code on a dark inset (`--bg-inset`) framed
-   by a light hairline, with an optional light title band (```lang title="…")
-   carrying the file name in mono. The prism token colours come from the
-   `blueprintCode` theme in docusaurus.config.ts (cobalt / verify-green).
+   Code — a pale well framed by a hairline, tinted when it is a terminal, with an
+   optional title band (```lang title="…") carrying the file name in mono. Token
+   colors come from `blueprintCode` in docusaurus.config.ts. Heph by example
+   (src/components/by-example) sits on the same wells.
    ========================================================================== */
 .theme-doc-markdown.markdown .theme-code-block,
 .theme-doc-markdown.markdown div[class*='codeBlockContainer'] {
@@ -546,73 +581,34 @@ body:has(.theme-doc-markdown) .navbar__brand::after {
   box-shadow: none;
   margin: 18px 0;
 }
+.theme-doc-markdown.markdown .theme-code-block:is(.language-bash, .language-sh, .language-shell, .language-console) {
+  --code-well: var(--code-terminal);
+  /* Commands and their output: a colored number or "done" means nothing here. */
+  --code-word: var(--ink);
+  --code-number: var(--ink);
+}
 
-/* Title band: light surface, hairline base, mono file label on the left and an
-   uppercase language tag on the right — the header row of the kit's <CodeBlock>.
-   The language is recovered from the container's `language-*` class. */
+/* Title band: the file name, on the well itself. */
 .theme-doc-markdown.markdown div[class*='codeBlockTitle'] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--bg-1);
+  padding: 8px 16px;
+  background: var(--code-well);
   border-bottom: 1px solid var(--hair);
   border-radius: 0;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 13px;
+  font-weight: var(--weight-medium);
   color: var(--muted);
 }
-.theme-doc-markdown.markdown div[class*='codeBlockTitle']::after {
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-.theme-doc-markdown.markdown .language-bash div[class*='codeBlockTitle']::after { content: 'shell'; }
-.theme-doc-markdown.markdown .language-shell div[class*='codeBlockTitle']::after { content: 'shell'; }
-.theme-doc-markdown.markdown .language-python div[class*='codeBlockTitle']::after { content: 'python'; }
-.theme-doc-markdown.markdown .language-go div[class*='codeBlockTitle']::after { content: 'go'; }
-.theme-doc-markdown.markdown .language-json div[class*='codeBlockTitle']::after { content: 'json'; }
-.theme-doc-markdown.markdown .language-yaml div[class*='codeBlockTitle']::after { content: 'yaml'; }
-.theme-doc-markdown.markdown .language-toml div[class*='codeBlockTitle']::after { content: 'toml'; }
 
-/* The well itself: near-black, line-height matching the kit's 1.85. */
 .theme-doc-markdown.markdown div[class*='codeBlockContent'] pre,
 .theme-doc-markdown.markdown pre.prism-code {
-  background: var(--bg-inset) !important;
+  background: var(--code-well) !important;
   border-radius: 0;
 }
 .theme-doc-markdown.markdown div[class*='codeBlockContent'] code {
-  font-size: var(--text-sm);
-  line-height: 1.85;
-}
-
-/* Line numbers on every well — a steel gutter counter, like the kit's
-   <CodeBlock>. Done in pure CSS (pseudo-element counters) so it applies
-   globally without per-block flags, and the digits never land in copied text. */
-.theme-doc-markdown.markdown pre.prism-code {
-  counter-reset: ln;
-}
-.theme-doc-markdown.markdown pre.prism-code .token-line {
-  counter-increment: ln;
-}
-.theme-doc-markdown.markdown pre.prism-code .token-line::before {
-  content: counter(ln);
-  display: inline-block;
-  width: 1.4em;
-  margin-right: 16px;
-  text-align: right;
-  color: #3a3f48;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-/* Selection inside the dark wells: the global 9%-accent tint (--selection)
-   washes out on near-black, so highlighted text reads as barely-changed. Force
-   a solid cobalt with white glyphs for legible drag-select. */
-.theme-doc-markdown.markdown pre.prism-code ::selection,
-.theme-doc-markdown.markdown div[class*='codeBlockContent'] ::selection {
-  background: rgba(45, 91, 255, 0.55);
-  color: #ffffff;
+  padding: 12px 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
 }
 
 /* Cobalt-tinted highlighted line, flush accent rule in the gutter. */
@@ -621,90 +617,53 @@ body:has(.theme-doc-markdown) .navbar__brand::after {
   box-shadow: inset 2px 0 0 var(--ac);
 }
 
-/* Copy / word-wrap buttons read on the dark well rather than the light default. */
+/* Copy / word-wrap buttons. */
 .theme-doc-markdown.markdown div[class*='codeBlockContent'] button[class*='copyButton'],
 .theme-doc-markdown.markdown div[class*='buttonGroup'] button {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--steel-300);
+  background: var(--code-well);
+  border: 1px solid var(--hair-2);
+  border-radius: 0;
+  color: var(--muted);
 }
 
 /* ==========================================================================
-   Callout — admonitions restyled as the docs kit's <Callout>: a cobalt-lined
-   tint panel with a mono uppercase label. The "note" variant carries the brand
-   accent; the others keep their semantic hue but the same flat, hairline frame.
+   Callout — a flat tint with a plain bold title. Notes and tips share the accent
+   tint; a warning is amber and a danger is red.
    ========================================================================== */
 .theme-doc-markdown.markdown .theme-admonition {
-  border: 1px solid var(--ac-line);
+  padding: 14px 16px;
+  border: 0;
   border-radius: 0;
-  background: var(--ac-soft);
+  background: var(--ac-tint);
   box-shadow: none;
+  color: var(--ink-2);
 }
-.theme-doc-markdown.markdown .theme-admonition .admonitionHeading,
+.theme-doc-markdown.markdown .theme-admonition-warning,
+.theme-doc-markdown.markdown .theme-admonition-caution {
+  background: var(--warning-quiet);
+}
+.theme-doc-markdown.markdown .theme-admonition-danger {
+  background: var(--danger-quiet);
+}
 .theme-doc-markdown.markdown .theme-admonition div[class*='admonitionHeading'] {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ac);
+  margin-bottom: 4px;
+  font-family: var(--font-sans);
+  font-size: inherit;
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+  color: var(--ink);
 }
-.theme-doc-markdown.markdown .theme-admonition svg {
-  color: var(--ac);
+/* The default titles are lowercase ("tip"). */
+.theme-doc-markdown.markdown .theme-admonition div[class*='admonitionHeading']::first-letter {
+  text-transform: uppercase;
+}
+.theme-doc-markdown.markdown .theme-admonition span[class*='admonitionIcon'] {
+  display: none;
 }
 /* Content's last paragraph keeps the global `p` 14px margin (higher specificity
    than Docusaurus' last-child reset) → dead space below the text. Zero it. */
 .theme-doc-markdown.markdown .theme-admonition > div:last-child > :last-child {
   margin-bottom: 0;
-}
-/* "note" → swap the icon for the cobalt registration cross, as in <Callout>. */
-.theme-doc-markdown.markdown .theme-admonition-note .admonitionHeading svg,
-.theme-doc-markdown.markdown .theme-admonition-note div[class*='admonitionHeading'] svg {
-  display: none;
-}
-.theme-doc-markdown.markdown .theme-admonition-note .admonitionHeading::before,
-.theme-doc-markdown.markdown .theme-admonition-note div[class*='admonitionHeading']::before {
-  content: '';
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 9px;
-  vertical-align: -2px;
-  background: var(--bp-cross) no-repeat center / contain;
-}
-/* Tip / success → verify-green; warning → amber; danger → red. Same flat frame. */
-.theme-doc-markdown.markdown .theme-admonition-tip,
-.theme-doc-markdown.markdown .alert--success {
-  border-color: rgba(22, 163, 106, 0.3);
-  background: var(--success-quiet);
-}
-.theme-doc-markdown.markdown .theme-admonition-tip .admonitionHeading,
-.theme-doc-markdown.markdown .alert--success div[class*='admonitionHeading'],
-.theme-doc-markdown.markdown .theme-admonition-tip svg,
-.theme-doc-markdown.markdown .alert--success svg {
-  color: var(--success);
-}
-.theme-doc-markdown.markdown .theme-admonition-warning,
-.theme-doc-markdown.markdown .alert--warning {
-  border-color: rgba(200, 146, 15, 0.35);
-  background: var(--warning-quiet);
-}
-.theme-doc-markdown.markdown .theme-admonition-warning .admonitionHeading,
-.theme-doc-markdown.markdown .alert--warning div[class*='admonitionHeading'],
-.theme-doc-markdown.markdown .theme-admonition-warning svg,
-.theme-doc-markdown.markdown .alert--warning svg {
-  color: var(--warning);
-}
-.theme-doc-markdown.markdown .theme-admonition-danger,
-.theme-doc-markdown.markdown .alert--danger {
-  border-color: rgba(214, 73, 78, 0.35);
-  background: var(--danger-quiet);
-}
-.theme-doc-markdown.markdown .theme-admonition-danger .admonitionHeading,
-.theme-doc-markdown.markdown .alert--danger div[class*='admonitionHeading'],
-.theme-doc-markdown.markdown .theme-admonition-danger svg,
-.theme-doc-markdown.markdown .alert--danger svg {
-  color: var(--danger);
 }
 
 /* ==========================================================================

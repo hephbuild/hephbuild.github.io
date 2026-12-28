@@ -1,0 +1,82 @@
+{
+  "n": 9,
+  "slug": "pinned-tools",
+  "title": "Pinned tools",
+  "group": "Tools and environment",
+  "idea": "A `nix` target pins a tool to an exact version, the same on every machine.",
+  "intro": "To get the same tool on a laptop, in CI and on every branch, put its version in the repo. Nix must be installed on the machine.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "tools/BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`nixpkgs` is pinned to a full commit, so every machine gets the same packages.",
+          "code": "target(\n    name = \"jq\",\n    driver = \"nix\",\n    nixpkgs = \"github:NixOS/nixpkgs/b6018f87da91d19d0ab4cf979885689b469cdd41\","
+        },
+        {
+          "note": "`packages` are what to install, `programs` the executables to expose as tools.",
+          "code": "    packages = [\"pkgs.jq\"],\n    programs = [\"jq\"],\n)"
+        }
+      ]
+    },
+    {
+      "path": "data.json",
+      "lang": "json",
+      "segments": [
+        {
+          "note": "",
+          "code": "{\"name\": \"heph\", \"tags\": [\"build\", \"cache\"]}"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "The consumer does not know where `jq` comes from. It lists a tool.",
+          "code": "target(\n    name = \"tags\",\n    driver = \"bash\",\n    tools = [\"//tools:jq\"],\n    deps = [file(\"data.json\")],\n    run = \"jq -r '.tags[]' data.json > $OUT && jq --version >> $OUT\",\n    out = \"tags.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "The first run fetches the pinned packages. Later runs are cache hits.",
+      "cmd": "heph run //:tags --cat-out",
+      "output": "build\ncache\njq-1.8.1",
+      "summary": "matched 1 / 1, done 4, err 0, running 0, cache 0 hit / 2 miss"
+    },
+    {
+      "note": "The version is the one the repo pins, whatever `jq` the machine has, if any.",
+      "cmd": "heph run //:tags --cat-out",
+      "output": "build\ncache\njq-1.8.1",
+      "summary": "matched 1 / 1, done 3, err 0, running 0, cache 2 hit / 0 miss"
+    }
+  ],
+  "takeaway": "A branch that pins another commit gets another version, with nothing to install or switch.",
+  "see": [
+    {
+      "title": "Nix",
+      "path": "/docs/plugins/nix"
+    },
+    {
+      "title": "Runners",
+      "path": "/docs/concepts/runners"
+    }
+  ],
+  "requires": [
+    "nix"
+  ]
+}

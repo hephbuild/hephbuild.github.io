@@ -1,6 +1,5 @@
 ---
 title: "Caching"
-sidebar_position: 5
 description: How heph turns input hashes into cache hits, and how to control and clean the cache.
 ---
 
@@ -137,19 +136,11 @@ Compression needs no configuration. A few artifacts are stored as-is instead:
 `heph tool gc` and `heph tool clean` report the space they free on disk, so a
 compressed artifact counts its compressed size.
 
-:::note
-A cache written by an older heph stays readable locally, so upgrading keeps
-the local cache warm. The remote cache is not: entries an older heph uploaded
-are not read, and the first builds after the upgrade repopulate it. Older and
-newer heph versions can share one bucket. Upgrade every heph that shares a cache
-directory together: see [Several runs at once](#several-runs-at-once).
-:::
-
 ## Several runs at once
 
 Several heph processes can use one cache directory at the same time. Each target
 is built by one of them at a time; the others wait for that build, and their
-progress output [names the run they wait on](/docs/guides/sessions#who-is-holding-the-lock).
+progress output [names the run they wait on](/docs/concepts/sessions#who-is-holding-the-lock).
 
 Rebuilding a target, with `--force` for example, doesn't wait for the runs that
 are using its previous output. Each run keeps the output it started with. If
@@ -160,46 +151,12 @@ switching to another one:
 //app:bin: its cached output (revision …) changed or was removed by another heph process while this build was using it; re-run
 ```
 
-:::warning
-Upgrade every heph that shares a cache directory together. Beside an older
-version, runs can still wait on each other forever, or fail because an output
-they need is gone.
-:::
-
 ## Remote shared cache
 
-A remote cache lets multiple machines share build artifacts. When one machine
-builds a target, its artifacts are pushed to the remote; any other machine with
-the same inputs pulls them instead of rebuilding.
-
-Configure one or more remote caches in `.hephconfig`:
-
-```yaml title=".hephconfig"
-caches:
-  shared:
-    uri: s3://my-bucket/heph-cache   # s3://, gs://, az://, https://, file://
-    credential: //auth:cache         # signs its requests; required for a cloud cache that writes
-```
-
-**Writes** happen on a background task after a local cache write — every
-writable remote receives the artifacts in parallel. The build's critical path
-does not wait on the network; heph stays open until all uploads drain.
-
-**Reads** happen on a local cache miss. heph tries remotes in ascending-latency
-order; the first cache holding a matching entry is a cache hit. Confirming the
-hit only costs a small metadata fetch — the output bytes themselves transfer
-later and lazily, and only for the outputs something actually reads. Latency
-is measured once per process (or loaded from a persisted file) and refreshed
-when the cache definitions change. Caches with a `credential:` are not measured
-and are read last, in config order.
-
-A failing remote never fails the build — errors are logged once and, after three
-consecutive failures, that cache is paused with an exponential backoff. It
-resumes automatically the next time a request to it succeeds.
-
-For the full set of options and supported backends, see
-[`caches` in the configuration reference](/docs/reference/configuration#caches--remote-shared-caches).
-For a step-by-step CI walkthrough, see the [Remote cache guide](/docs/guides/remote-cache).
+A remote cache lets machines share results: one builds a target, the others
+download its outputs instead of building it again. See
+[Remote cache](/docs/concepts/remote-cache) for how it behaves, and
+[Share a cache](/docs/guides/shared-cache) to set one up.
 
 ## Filesystem scan cache
 
@@ -254,19 +211,11 @@ space grows large), for a few seconds at most. There's nothing to configure.
 `heph tool gc` finishes the job as its last step, returning all of the free
 space. Its summary ends with the database's size and what the step did.
 
-:::note
-A cache created by an older heph version doesn't reclaim space on its own until
-it has been converted. The first `heph tool gc` on it does that by rewriting the
-whole database once — minutes on a large one, during which other heph
-processes' cache writes wait. The conversion is skipped, and the summary says
-how much free disk it needs, when the disk lacks room for the copy it makes.
-:::
-
 ### Failure logs
 
 When a target fails, heph keeps its log in its failure slot,
 `<homeDir>/failures/<target>/log.txt`, whichever driver ran it, along with any
-[`failure_out`](/docs/guides/failure-outputs) files and the list of fixes an
+[`failure_out`](/docs/concepts/failures) files and the list of fixes an
 `in_place` target wrote back. `heph inspect failure <addr>` prints where they
 are. The next run of that target (or a cache hit on it) clears the slot.
 Nothing else removes the slot of a target that is never built again, so

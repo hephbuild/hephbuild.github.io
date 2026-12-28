@@ -1,6 +1,5 @@
 ---
 title: "Configuration"
-sidebar_position: 2
 description: Every key in .hephconfig — registering plugins and tuning the engine.
 ---
 
@@ -13,7 +12,7 @@ engine-level settings. It is YAML.
 :::tip
 For completion and validation of `.hephconfig` in your editor, generate its
 schema with `heph tool config-schema`. See
-[Editor setup](/docs/guides/editor-setup#validating-hephconfig).
+[Editor setup](/docs/editor-setup#validating-hephconfig).
 :::
 
 ```yaml title=".hephconfig"
@@ -40,7 +39,7 @@ to any non-empty value:
 
 ```sh
 export HEPH_NO_SELF_UPDATE=1
-heph run //...
+heph run build //...
 ```
 
 This is useful in sandboxed environments or where you manage toolchains
@@ -207,10 +206,6 @@ homeDir: state/heph
 
 heph refuses a `homeDir` that resolves to the workspace root or above it (`.`, `..`, `/`, empty). `.` and `..` are resolved textually, not through symlinks.
 
-:::note
-The default was previously `.heph3`. An existing `.heph3` is no longer used; delete it, or set `homeDir: .heph3` to keep it.
-:::
-
 ### `fs.skip` vs per-plugin `skip`
 
 The `buildfile` and `go` plugins each accept their own `skip` option (under
@@ -287,11 +282,11 @@ order.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `uri` | string | — | Backend URI. The scheme selects the backend (see table below). |
-| `credential` | address | unset | The [credential](/docs/concepts/credentials) target that signs this cache's requests. Required on an S3, GCS or Azure cache that writes. See [A cache that writes needs a credential](/docs/guides/remote-cache#a-cache-that-writes-needs-a-credential). |
+| `credential` | address | unset | The [credential](/docs/concepts/credentials) target that signs this cache's requests. Required on an S3, GCS or Azure cache that writes. See [A cache that writes needs a credential](/docs/concepts/remote-cache#a-cache-that-writes-needs-a-credential). |
 | `read` | bool | `true` | Whether to consult this cache on a local miss. |
 | `write` | bool | `true` | Whether to push artifacts here after a local write. Writes happen on a background task — the build does not wait on the network. |
 | `concurrency` | number | `256` | Maximum in-flight requests to this cache at once. This is a shared ceiling across every target's pull/push against this cache, not a per-target limit. |
-| `endpoint` | string | unset | Base URL of an S3-compatible service to talk to instead of AWS (e.g. Cloudflare R2, MinIO). `s3://` caches only. See [Custom S3-compatible endpoints](/docs/guides/remote-cache#custom-s3-compatible-endpoints). |
+| `endpoint` | string | unset | Base URL of an S3-compatible service to talk to instead of AWS (e.g. Cloudflare R2, MinIO). `s3://` caches only. See [Custom S3-compatible endpoints](/docs/plugins/aws#custom-s3-compatible-endpoints). |
 | `region` | string | unset | Region to sign S3 requests for. `s3://` caches only; unset leaves the choice to the `AWS_REGION` environment variable, which in turn defaults to `us-east-1`. |
 
 Supported URI schemes:
@@ -318,11 +313,11 @@ them. When set, both override the corresponding environment variable
 Settings that say where a store is can also come from heph's own variables, per
 store kind (`HEPH_S3_*`, `HEPH_GCS_*`, `HEPH_AZURE_*`, `HEPH_HTTP_*`) or per
 named cache (`HEPH_CACHE_<NAME>_*`, derived from the cache's key above). See
-[Scoping settings to a cache](/docs/guides/remote-cache#scoping-settings-to-a-cache)
+[Scoping settings to a cache](/docs/concepts/remote-cache#scoping-settings-to-a-cache)
 for the precedence rules.
 
 Run `heph tool cache measure-latency` to force a fresh latency measurement and
-print per-cache round-trip times. See the [Remote cache guide](/docs/guides/remote-cache)
+print per-cache round-trip times. See the [Remote cache guide](/docs/concepts/remote-cache)
 for a complete walkthrough.
 
 ## `scratch` — branch-lineage policy
@@ -460,7 +455,7 @@ Set the `HEPH_PROFILES` environment variable to a comma-separated list of
 profile names to layer additional config files on top of `.hephconfig`:
 
 ```bash
-HEPH_PROFILES=ci heph run //...
+HEPH_PROFILES=ci heph run build //...
 ```
 
 For each name in the list, heph loads `<name>.hephconfig` from the workspace
@@ -499,5 +494,5 @@ caches:
 ```
 
 ```bash
-HEPH_PROFILES=dev heph run //...
+HEPH_PROFILES=dev heph run build //...
 ```

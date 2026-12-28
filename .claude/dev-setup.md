@@ -18,6 +18,7 @@ same ones the GitHub Actions workflow calls — use them, don't reinvent.
 | `dev`       | Docusaurus dev server on **port 3000** (builds uikit first). |
 | `build`     | Full production build: uikit, then the website.             |
 | `lint`      | ESLint across the whole repo, `--max-warnings 0`.           |
+| `check-by-example` | Runs every Heph by example page against the `heph` on `PATH`. |
 
 `npm run typecheck` runs `tsc` per workspace if you want types checked separately.
 

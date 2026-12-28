@@ -1,0 +1,60 @@
+{
+  "n": 25,
+  "slug": "approval",
+  "title": "Approval gates",
+  "group": "Checking and shipping",
+  "idea": "`approval = True` makes a target wait for a yes before it runs.",
+  "intro": "Some targets must never run by accident. An **approval gate** asks first, and can show you what is about to happen.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`plan` computes what would change. It is an ordinary cached target.",
+          "code": "target(\n    name = \"plan\",\n    driver = \"bash\",\n    run = \"echo '+ create bucket assets' > $OUT\",\n    out = \"plan.txt\",\n)\n"
+        },
+        {
+          "note": "`notice` names dep groups to show before asking.",
+          "code": "target(\n    name = \"apply\",\n    driver = \"bash\",\n    approval = {\n        \"required\": True,\n        \"notice\": [\"plan\"],\n    },\n    deps = {\"plan\": \":plan\"},"
+        },
+        {
+          "note": "A cache hit would skip the gate, so a gated target does not cache.",
+          "code": "    cache = False,\n    run = \"echo applied: > $OUT && cat $SRC_PLAN >> $OUT\",\n    out = \"applied.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "terminal": false,
+  "runs": [
+    {
+      "note": "In a terminal, heph would show the notice and prompt for `y` or `n`. This example runs without a terminal, so there is nothing to prompt on and the target refuses.",
+      "cmd": "heph run //:apply",
+      "output": " INFO notice plan:\n+ create bucket assets\n\n WARN approval: //:apply requires approval; pass --auto-approve to proceed\n✗ //:apply\n  approval //:apply: approval denied for //:apply\n1 failed: //:apply",
+      "exit": 1
+    },
+    {
+      "note": "Without a terminal, pass `--auto-approve` to proceed. The notice is still printed.",
+      "cmd": "heph run //:apply --auto-approve --cat-out",
+      "output": " INFO notice plan:\n+ create bucket assets\n\n INFO approval: auto-approved //:apply (--auto-approve)\napplied:\n+ create bucket assets",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 1 hit / 0 miss"
+    }
+  ],
+  "takeaway": "In a terminal heph shows the notice and waits for `y` or `n`. `--auto-approve` is a decision you write down in a pipeline, not a default.",
+  "see": [
+    {
+      "title": "Approval gates",
+      "path": "/docs/concepts/approval"
+    }
+  ]
+}

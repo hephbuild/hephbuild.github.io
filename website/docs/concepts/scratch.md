@@ -1,6 +1,5 @@
 ---
 title: "Scratch caches"
-sidebar_position: 7
 description: A named, mutable cache directory a target keeps between runs — for a compiler cache, a download cache, or any tool that maintains its own cache.
 ---
 
@@ -146,7 +145,7 @@ base instead of from nothing.
 
 ### Caches that need a credential
 
-When a remote cache names a [credential](/docs/guides/remote-cache#setting-up-a-cloud-cache),
+When a remote cache names a [credential](/docs/concepts/remote-cache#setting-up-a-cloud-cache),
 a build acquires it to restore a cold `remote = True` scratch, even for a
 target that doesn't use the remote cache itself (`cache = False`, `--force`).
 If that fails, the scratch starts cold and the build goes on.

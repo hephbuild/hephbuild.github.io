@@ -11,7 +11,7 @@ const COLS: { h: string; items: FooterLink[] }[] = [
     h: 'Product',
     items: [
       { label: 'Overview', href: '/docs' },
-      { label: 'Remote cache', href: '/docs/guides/remote-cache' },
+      { label: 'Remote cache', href: '/docs/guides/shared-cache' },
       { label: 'Reproducibility', href: '/docs/concepts/reproducibility' },
       { label: 'Changelog', href: `${GITHUB_URL}/releases` },
     ],
@@ -20,7 +20,7 @@ const COLS: { h: string; items: FooterLink[] }[] = [
     h: 'Docs',
     items: [
       { label: 'Getting started', href: '/docs/getting-started' },
-      { label: 'Your first build', href: '/docs/guides/first-build' },
+      { label: 'Heph by example', href: '/docs/by-example' },
       { label: 'heph in CI', href: '/docs/guides/ci' },
       { label: 'CLI reference', href: '/docs/reference/cli' },
     ],

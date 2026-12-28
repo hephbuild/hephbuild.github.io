@@ -1,6 +1,5 @@
 ---
 title: "Addresses"
-sidebar_position: 3
 description: How targets are named — package, name, output-group selector, and the built-in @heph packages.
 ---
 
@@ -79,7 +78,7 @@ An address can carry arguments after `@`, comma-separated:
 
 Put a value that holds a `,`, a `|` or a space in double quotes, and quote the
 whole address for your shell. A target takes only the arguments it is known to take: its
-[params](/docs/guides/attached-targets#params), and its provider's own
+[params](/docs/concepts/params), and its provider's own
 arguments (the Go plugin's `v`, the filesystem plugin's `f`, `p`, `e`, …).
 Any other argument is refused, and the message names what the target does
 take. A target declared with `target()` and no `params` takes none.

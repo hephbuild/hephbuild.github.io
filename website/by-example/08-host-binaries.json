@@ -1,0 +1,70 @@
+{
+  "n": 8,
+  "slug": "host-binaries",
+  "title": "Host binaries",
+  "group": "Tools and environment",
+  "idea": "The machine's own programs are not on a target's `PATH` until you declare them.",
+  "intro": "A target sees its tools and heph's builtin utilities, and nothing else. A program installed on the machine has to be asked for by name.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`cat`, `tr` and `wc` are builtin utilities: they ship with heph and behave the same on Linux and macOS.",
+          "code": "target(\n    name = \"builtin\",\n    driver = \"bash\",\n    run = \"echo hello | tr a-z A-Z | wc -c > $OUT\",\n    out = \"builtin.txt\",\n)\n"
+        },
+        {
+          "note": "`git` is installed on this machine, but this target does not declare it.",
+          "code": "target(\n    name = \"undeclared\",\n    driver = \"bash\",\n    run = \"git --version > $OUT\",\n    out = \"git.txt\",\n)\n"
+        },
+        {
+          "note": "`//@heph/bin:<name>` is the program of that name on the host `PATH`, as a target.",
+          "code": "target(\n    name = \"declared\",\n    driver = \"bash\",\n    tools = [\"//@heph/bin:git\"],\n    run = \"git --version > /dev/null && echo 'git found' > $OUT\",\n    out = \"git.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Builtins need no declaration.",
+      "cmd": "heph run //:builtin --cat-out",
+      "output": "6",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "An undeclared host program is not found.",
+      "cmd": "heph run //:undeclared",
+      "output": "✗ //:undeclared · exit status 127\n    ╭─[log · 1 line]\n  1 │ bash: line 1: git: command not found\n    ╰────\n  full log: /ws/.heph/failures/_undeclared-47e57ef717c6648ca9b56e91d756609c/log.txt\n  log: heph log //:undeclared\n1 failed: //:undeclared",
+      "terminal": "bash: line 1: git: command not found\n✗ //:undeclared · exit status 127 · heph log //:undeclared\n✗ 0.043s · 0 / 1 done · 0 cached · 1 failed (1 root)",
+      "exit": 1
+    },
+    {
+      "note": "Declared, it runs.",
+      "cmd": "heph run //:declared --cat-out",
+      "output": "git found",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    }
+  ],
+  "takeaway": "`//@heph/bin` makes a host program explicit, but each machine still supplies its own version. The next example pins one.",
+  "see": [
+    {
+      "title": "Hostbin",
+      "path": "/docs/plugins/hostbin"
+    },
+    {
+      "title": "Builtin tools",
+      "path": "/docs/concepts/builtin-tools"
+    }
+  ]
+}

@@ -1,6 +1,5 @@
 ---
 title: "Sandbox"
-sidebar_position: 6
 description: The isolated directory a target runs in, why isolation matters, and how to inspect it.
 ---
 
@@ -147,4 +146,4 @@ what the target sees.
 A failed target's sandbox is removed once its failure is recorded. To look at
 the tree the run actually failed in, rerun with `--keep-failed-sandboxes`; the
 failure box prints the kept sandbox's path. See
-[Keeping the failed sandbox](/docs/guides/failure-outputs#keeping-the-failed-sandbox).
+[Keeping the failed sandbox](/docs/concepts/failures#keeping-the-failed-sandbox).

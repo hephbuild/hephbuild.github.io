@@ -1,0 +1,77 @@
+{
+  "n": 24,
+  "slug": "workspace-checks",
+  "title": "Workspace checks",
+  "group": "Checking and shipping",
+  "idea": "`heph validate` and the built-in check targets catch a broken workspace without building it.",
+  "intro": "Before running anything, CI can ask two questions: does every target resolve, and are the `BUILD` files well-formed?",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`pack` depends on a target nobody declares.",
+          "code": "target(\n    name = \"lib\",\n    driver = \"bash\",\n    run = \"echo lib > $OUT\",\n    out = \"lib.txt\",\n)\n\ntarget(\n    name = \"pack\",\n    driver = \"bash\",\n    deps = [\":lib\", \":docs\"],\n    run = \"cat $SRC > $OUT\",\n    out = \"pack.txt\",\n)"
+        },
+        {
+          "note": "And this line is not formatted.",
+          "code": "target(name=\"notes\",driver=\"bash\",run=\"echo notes > $OUT\",out=\"notes.txt\")"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "`validate` resolves every target and reports every problem. Nothing runs.",
+      "cmd": "heph validate",
+      "output": "✗ //:pack\n  //:pack depends on //:docs, which no provider defines (`deps`, declared at BUILD:11:5)\n     ╭─[BUILD:11:5]\n  11 │     deps = [\":lib\", \":docs\"],\n     │     ────\n     ╰────\n\nerror: validation failed: 1 problem\n! selection incomplete: 1 skipped while matching `//...`\n  1 target could not be resolved (provider buildfile)\n      //:pack   //:pack depends on //:docs, which no provider defines (`deps`, declared at BUILD:11:5)\n                at BUILD:11:5\n  Targets that matched were still processed; 1 target could not be checked against the selector, so it may also have matched.\n  Fix the cause and re-run, or pass --fail-fast to stop at the first one with its full error.",
+      "exit": 1
+    },
+    {
+      "note": "Every package has check targets. Select them by label.",
+      "cmd": "heph run -e 'label(format-check) || label(lint-check)'",
+      "output": "✗ //:build-format-check\n  1 finding in // (see heph inspect failure //:build-format-check)\n    ╭─[log · 3 lines]\n  1 │ BUILD:15:1: format: not formatted; this is the first line that differs from the formatter's output\n  2 │ 1 finding in //\n  3 │ run heph run //:build-format to fix\n    ╰────\n  full log: /ws/.heph/failures/_build_format_check-f51f32536287d53fa9b6a05094e25555/log.txt\n  log: heph log //:build-format-check\n1 failed: //:build-format-check",
+      "terminal": "✗ 0.028s · 1 / 2 done · 0 cached · 1 failed (1 root)\n\n✗ //:build-format-check\n  1 finding in // (see heph inspect failure //:build-format-check)\n    ╭─[log · 3 lines]\n  1 │ BUILD:15:1: format: not formatted; this is the first line that differs from the formatter's output\n  2 │ 1 finding in //\n  3 │ run heph run //:build-format to fix\n    ╰────\n  log: heph log //:build-format-check",
+      "exit": 1
+    },
+    {
+      "note": "Fix the dependency: in `BUILD`, change the line in `pack` to `deps = [\":lib\"],`. Then let the `fix` label format the file.",
+      "edit": {
+        "path": "BUILD",
+        "find": "deps = [\":lib\", \":docs\"],",
+        "replace": "deps = [\":lib\"],"
+      },
+      "cmd": "heph run -e 'label(fix)'\ntail -6 BUILD",
+      "output": "target(\n    name = \"notes\",\n    driver = \"bash\",\n    run = \"echo notes > $OUT\",\n    out = \"notes.txt\",\n)",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "Both gates pass.",
+      "cmd": "heph validate && heph run -e 'label(format-check) || label(lint-check)'",
+      "output": "",
+      "summary": "matched 2 / 2, done 3, err 0, running 0, cache 0 hit / 2 miss"
+    }
+  ],
+  "takeaway": "Run both first in CI. They are cheap, and they turn a confusing late failure into an early, exact one.",
+  "see": [
+    {
+      "title": "Workspace validation",
+      "path": "/docs/reference/validate"
+    },
+    {
+      "title": "Checking BUILD files",
+      "path": "/docs/plugins/buildfile-checks"
+    }
+  ]
+}

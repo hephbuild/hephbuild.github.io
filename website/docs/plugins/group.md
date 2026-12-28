@@ -1,6 +1,5 @@
 ---
 title: "Group"
-sidebar_position: 6
 description: Bundle targets under one address.
 ---
 
@@ -63,16 +62,16 @@ target(
 
 ## Running a group
 
-What `heph run` downloads from a [remote cache](/docs/guides/remote-cache)
+What `heph run` downloads from a [remote cache](/docs/concepts/remote-cache)
 depends on how you select the group:
 
 ```bash title="terminal"
-heph run //app:g             # members' output files are downloaded
-heph run //...               # cached members stay in the remote cache
-heph run //... --list-out    # output files are downloaded
+heph run //app:g                    # members' output files are downloaded
+heph run build //...                # cached members stay in the remote cache
+heph run build //... --list-out     # output files are downloaded
 ```
 
-When a pattern such as `//...`, or a label, matches a group, its members are
+When a label or a pattern matches a group, its members are
 treated as if the pattern had matched them. Members that aren't cached are
 built, and [generated files](/docs/concepts/codegen) are still written to your
 tree.
@@ -80,41 +79,3 @@ tree.
 To get the files, name the group, or ask for output with `--list-out`,
 `--cat-out` or `--copy-out`. A member with
 [`support_files`](/docs/plugins/exec) and no outputs is always downloaded.
-
-## Upgrading from a group that moved files
-
-`include`, `exclude`, `strip_prefix`, `prefix`, `rename` and `resources` are no
-longer accepted on a `group`: setting one is an error. Replace the group with:
-
-- **one dep:** `driver = "relocate"`, with `deps` changed to `dep`;
-- **several deps:** [`heph.relocate.files`](./relocate.md#relocating-several-targets).
-
-```python title="BUILD"
-# before
-target(
-    name = "etc",
-    driver = "group",
-    deps = ["//a:conf", "//b:conf"],
-    strip_prefix = "out",
-    prefix = "etc",
-)
-
-# after
-heph.relocate.files(
-    name = "etc",
-    deps = ["//a:conf", "//b:conf"],
-    strip_prefix = "{package}/out",
-    prefix = "etc",
-)
-```
-
-Check these when you move one over:
-
-- **Paths start at the workspace root only.** Patterns relative to the dep's
-  package no longer match: `exclude = ["out/secret"]` on a dep in `app` becomes
-  `["app/out/secret"]`.
-- **`strip_prefix` must fit every file that is left.** It used to skip the
-  ones it didn't fit.
-- **An `exclude` pattern must match a file**, unless it starts with `**`.
-- **`resources`** moves to the `relocate`. On a group that only collects, drop
-  it.

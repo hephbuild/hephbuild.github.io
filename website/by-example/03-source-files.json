@@ -1,0 +1,95 @@
+{
+  "n": 3,
+  "slug": "source-files",
+  "title": "Source files",
+  "group": "Basics",
+  "idea": "Workspace files reach a target through `deps`, and their contents are part of its hash.",
+  "intro": "A target reads workspace files by declaring them. `file()` names one file and `glob()` names many.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "words/a.txt",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "alpha"
+        }
+      ]
+    },
+    {
+      "path": "words/b.txt",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "beta"
+        }
+      ]
+    },
+    {
+      "path": "notes.md",
+      "lang": "markdown",
+      "segments": [
+        {
+          "note": "A file no target declares.",
+          "code": "# Notes"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`glob()` matches files relative to the package. The matches are the target's inputs.",
+          "code": "target(\n    name = \"count\",\n    driver = \"bash\",\n    deps = [glob(\"words/*.txt\")],"
+        },
+        {
+          "note": "`$SRC` holds the paths of everything in `deps`.",
+          "code": "    run = \"cat $SRC | wc -l > $OUT\",\n    out = \"count.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Two files, two lines.",
+      "cmd": "heph run //:count --cat-out",
+      "output": "2",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    },
+    {
+      "note": "Editing a file no target declares changes nothing: a cache hit.",
+      "cmd": "echo more >> notes.md\nheph run //:count --cat-out",
+      "output": "2\n INFO matched 1 / 1, done 2, err 0, running 0, cache 1 hit / 0 miss",
+      "terminal": "2\n✓ 0.008s · 1 / 1 done · 1 cached · 0 failed"
+    },
+    {
+      "note": "A new file that the glob matches is a new input, so the target runs again.",
+      "cmd": "echo gamma > words/c.txt\nheph run //:count --cat-out",
+      "output": "3",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 1 miss"
+    }
+  ],
+  "takeaway": "You never tell heph what changed. It works that out from what each target declares.",
+  "see": [
+    {
+      "title": "Filesystem",
+      "path": "/docs/plugins/fs"
+    },
+    {
+      "title": "Buildfile: authoring BUILD files",
+      "path": "/docs/plugins/buildfile#authoring-build-files"
+    }
+  ]
+}

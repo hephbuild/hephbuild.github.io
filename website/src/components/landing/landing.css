@@ -434,3 +434,14 @@
   .heph-card::after { transition: none; }
   .heph-x { rotate: none; }
 }
+
+/* Three links, the logo and the theme button have to fit a phone. */
+@media (max-width: 480px) {
+  .heph-nav-logo { padding: 0 8px !important; }
+  .heph-nav-theme { padding-right: 4px; }
+  .heph-nav-docs a {
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    letter-spacing: 0.04em !important;
+  }
+}

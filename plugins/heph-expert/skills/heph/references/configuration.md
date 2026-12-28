@@ -99,7 +99,9 @@ caches:
   `present = heph.gcp.token_env()`. On GitHub Actions,
   `google-github-actions/auth` is enough; no `gcloud auth login` step.
 
-Recipes per cloud: `https://hephbuild.github.io/docs/guides/remote-cache.md`.
+Setting one up: `https://hephbuild.github.io/docs/guides/shared-cache.md`. Behaviour:
+`https://hephbuild.github.io/docs/concepts/remote-cache.md`. Per cloud: `https://hephbuild.github.io/docs/plugins/aws.md`,
+`gcp.md`, `azure.md`.
 
 ## `scratch` — branch-lineage policy
 

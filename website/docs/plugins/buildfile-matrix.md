@@ -1,6 +1,5 @@
 ---
 title: "Matrices"
-sidebar_position: 6
 description: Declare many variants of a target — one per platform, version or flag set — from one heph.core.matrix() call.
 ---
 
@@ -156,8 +155,7 @@ axis values in the target name; otherwise remove one declaration, or make them i
 ```
 
 Identical declarations, such as the same `.star` helper called twice, collapse
-into one. Previously the first of two same-named declarations won and the
-second was silently dropped.
+into one.
 
 ## Errors
 

@@ -1,0 +1,99 @@
+{
+  "n": 26,
+  "slug": "deploy",
+  "title": "Build to deploy",
+  "group": "Checking and shipping",
+  "idea": "A release is a small graph: a version, a build, a package, and a gated deploy.",
+  "intro": "This last example puts the pieces together. Each target is one idea from an earlier example.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "VERSION",
+      "lang": "text",
+      "segments": [
+        {
+          "note": "",
+          "code": "1.0.0"
+        }
+      ]
+    },
+    {
+      "path": "app.sh",
+      "lang": "bash",
+      "segments": [
+        {
+          "note": "The program we ship. `@VERSION@` is filled in by the build.",
+          "code": "#!/bin/sh\necho \"app @VERSION@\""
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "A deferred value: the version as a clean one-line output.",
+          "code": "target(\n    name = \"version\",\n    driver = \"bash\",\n    deps = [file(\"VERSION\")],\n    run = \"tr -d '\\\\n' < $SRC > $OUT\",\n    out = \"version.txt\",\n)\n"
+        },
+        {
+          "note": "The build stamps the version in. Two output groups: the program and its checksum.",
+          "code": "target(\n    name = \"build\",\n    driver = \"bash\",\n    labels = [\"build\"],\n    deps = {\"src\": file(\"app.sh\")},\n    run = [\n        \"sed 's/@VERSION@/${read://:version}/' $SRC_SRC > $OUT_BIN\",\n        \"chmod +x $OUT_BIN\",\n        \"sha256sum $OUT_BIN | cut -c1-12 > $OUT_SUM\",\n    ],\n    out = {\n        \"bin\": \"build/app\",\n        \"sum\": \"build/app.sha256\",\n    },\n)\n"
+        },
+        {
+          "note": "A test uses the program as a tool.",
+          "code": "target(\n    name = \"test\",\n    driver = \"bash\",\n    labels = [\"test\"],\n    tools = [\":build|bin\"],\n    run = \"app | grep -q '^app [0-9]' && echo ok > $OUT\",\n    out = \"test.txt\",\n)\n"
+        },
+        {
+          "note": "`relocate` lays the files out for release without copying them.",
+          "code": "target(\n    name = \"dist\",\n    driver = \"relocate\",\n    dep = \":build\",\n    strip_prefix = \"build\",\n    prefix = \"release\",\n)\n"
+        },
+        {
+          "note": "The deploy is gated, shows what it ships, and never caches. Here it only prints; yours would upload.",
+          "code": "target(\n    name = \"deploy\",\n    driver = \"bash\",\n    approval = {\n        \"required\": True,\n        \"notice\": [\"sum\"],\n    },\n    cache = False,\n    deps = {\n        \"dist\": \":dist\",\n        \"sum\": \":build|sum\",\n        \"test\": \":test\",\n    },\n    run = 'echo \"deployed ${read://:version}:\" > $OUT; ls release >> $OUT',\n    out = \"deploy.log\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Tests first, by label.",
+      "cmd": "heph run test //...",
+      "output": "",
+      "summary": "matched 1 / 1, done 5, err 0, running 0, cache 0 hit / 3 miss"
+    },
+    {
+      "note": "Deploy. Everything it needs is already cached.",
+      "cmd": "heph run //:deploy --auto-approve --cat-out",
+      "output": " INFO notice sum:\nc6c678f9aca4\n\n INFO approval: auto-approved //:deploy (--auto-approve)\ndeployed 1.0.0:\napp\napp.sha256",
+      "terminal": "deployed 1.0.0:\napp\napp.sha256",
+      "summary": "matched 1 / 1, done 7, err 0, running 0, cache 3 hit / 0 miss"
+    },
+    {
+      "note": "Bump the version. Only what depends on it runs again.",
+      "cmd": "echo 1.1.0 > VERSION\nheph run //:deploy --auto-approve --cat-out",
+      "output": " INFO notice sum:\n9a1d0082b499\n\n INFO approval: auto-approved //:deploy (--auto-approve)\ndeployed 1.1.0:\napp\napp.sha256",
+      "terminal": "deployed 1.1.0:\napp\napp.sha256",
+      "summary": "matched 1 / 1, done 7, err 0, running 0, cache 0 hit / 3 miss"
+    }
+  ],
+  "takeaway": "Nothing here is special-cased for releases. It is targets, edges and a gate.",
+  "see": [
+    {
+      "title": "Build images and deploy",
+      "path": "/docs/guides/deploy"
+    },
+    {
+      "title": "Choose the right feature",
+      "path": "/docs/guides/choose-the-right-feature"
+    }
+  ]
+}

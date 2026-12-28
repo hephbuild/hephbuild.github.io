@@ -27,7 +27,7 @@ target(
     codegen = "copy",          # also land files in the tree for editors/gofmt
     labels = ["go_src"],
     deps = {"src": glob("<inputs>")},
-    out = glob("<generated outputs>"),
+    out = "<generated outputs>",
     run = "<generator command>",
 )
 ```
@@ -62,7 +62,7 @@ target(
     driver = "bash",
     labels = ["go_test_data"],
     deps = {"src": glob("<fixture inputs>")},
-    out = glob("testdata/*"),
+    out = "testdata/*",
     run = "<fixture generator>",
 )
 ```

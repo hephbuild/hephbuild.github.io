@@ -1,6 +1,5 @@
 ---
 title: Plugins
-sidebar_position: 1
 description: The plugins that supply heph's functionality — the drivers targets execute through, the providers that discover them, and the hooks that observe build events.
 slug: /plugins
 ---
@@ -80,16 +79,20 @@ so it registers no driver.
 
 | Plugin                      | Purpose                                                          |
 |-----------------------------|--------------------------------------------------------------|
-| [Buildfile](./buildfile.md) | Scans the workspace for BUILD files and parses target definitions. |
+| [Buildfile](./buildfile.md) | Scans the workspace for BUILD files and parses target definitions. Also [formats and checks them](./buildfile-checks.md), and declares [matrices](./buildfile-matrix.md). |
 | [Query](./query.md)         | Selects targets dynamically by label, package, prefix, or output.  |
 
 ## Credentials
 
 Credential plugins add ways to obtain a [credential](/docs/concepts/credentials)
-and to hand it to a target.
+and to hand it to a target. The cloud ones also store a
+[remote cache](/docs/concepts/remote-cache).
 
 | Plugin              | Purpose                                                          |
 |---------------------|------------------------------------------------------------------|
+| [AWS](./aws.md)     | S3 caches, and credentials from SSO, a CI identity or ECR. |
+| [Azure](./azure.md) | Azure Blob Storage caches, and workload identity. |
+| [GCP](./gcp.md)     | Cloud Storage caches, and credentials from `gcloud` or a CI identity. |
 | [GitHub](./gh.md)   | Tokens from a GitHub App, the Actions job or your own login, for private repositories and release assets. |
 
 ## Hooks

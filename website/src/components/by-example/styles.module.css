@@ -1,0 +1,340 @@
+/* The layout of these pages only: notes on the left, code on the right, on a wide
+   page without a sidebar. The look (type, wells, colors) is the site's, in
+   src/css/custom.css. */
+
+.file {
+  margin: 0 0 28px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.name {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.mode {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.note {
+  padding: 12px 24px 12px 0;
+  border-bottom: 1px solid var(--hair);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.note > :last-child {
+  margin-bottom: 0 !important;
+}
+
+.code {
+  height: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  background: var(--code-well);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.code code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.code:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: -2px;
+}
+
+/* --- Terminal ------------------------------------------------------------ */
+.run {
+  position: relative;
+  min-width: 0;
+}
+
+.run .code {
+  background: var(--code-terminal);
+}
+
+.cmd {
+  font-weight: var(--weight-medium);
+}
+
+/* Drawn, not text, so that selecting a command doesn't pick it up. */
+.cmd::before {
+  content: '$ ';
+  color: var(--ac);
+}
+
+.output {
+  color: var(--muted);
+}
+
+.views {
+  display: flex;
+  align-self: stretch;
+  gap: 18px;
+}
+
+.view,
+.copy {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.view {
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: var(--weight-medium);
+  color: var(--muted);
+}
+
+.view:hover {
+  color: var(--ink);
+}
+
+.view[aria-pressed='true'] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--ac);
+}
+
+.copy {
+  margin-left: auto;
+  padding: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.copy:hover {
+  color: var(--ac);
+}
+
+/* Each command has its own, out of the way until it is wanted. */
+.run .copy {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--code-terminal);
+}
+
+@media (hover: hover) and (min-width: 721px) {
+  .run .copy {
+    opacity: 0;
+  }
+
+  .run:hover .copy,
+  .run:focus-within .copy {
+    opacity: 1;
+  }
+}
+
+.view:focus-visible,
+.copy:focus-visible {
+  outline: 2px solid var(--ac);
+}
+
+.versionError {
+  margin: 12px 0 !important;
+}
+
+/* --- Around the code ------------------------------------------------------ */
+.trail {
+  margin: 0 0 14px !important;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.takeaway {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  background: var(--ac-tint);
+}
+
+.takeaway strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.takeaway > :last-child {
+  margin-bottom: 0 !important;
+}
+
+.see {
+  color: var(--muted);
+}
+
+.see ul {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.see li {
+  display: inline;
+}
+
+.see li::before {
+  content: ' ';
+}
+
+.see li:not(:last-child)::after {
+  content: ',';
+}
+
+/* --- Overview ------------------------------------------------------------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.hero > :first-child p {
+  font-size: 17px;
+}
+
+.hero > :first-child p + p {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.start {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 11px 18px;
+  background: var(--ac);
+  color: var(--paper) !important;
+  font-weight: var(--weight-semibold);
+  text-decoration: none !important;
+}
+
+.start:hover {
+  background: var(--ink);
+}
+
+.taste .file {
+  margin: 0;
+}
+
+.toc {
+  columns: 2;
+  column-gap: 48px;
+  margin-top: 36px;
+  border-top: 2px solid var(--ink);
+}
+
+.toc section {
+  break-inside: avoid;
+  padding-top: 22px;
+}
+
+.toc h2 {
+  margin: 0 0 8px !important;
+  font-size: 20px !important;
+}
+
+.toc ol {
+  margin: 0;
+  padding-left: 30px;
+}
+
+.toc li {
+  margin: 0;
+  padding: 7px 0;
+}
+
+.toc li::marker {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toc li a {
+  font-weight: var(--weight-semibold);
+}
+
+.toc li span {
+  display: block;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* --- The page ------------------------------------------------------------- */
+:global(html[class*='docs-doc-id-by-example/'] main article),
+:global(html[class*='docs-doc-id-by-example/'] main .pagination-nav) {
+  max-width: 1160px;
+  margin-inline: auto;
+}
+
+:global(html[class*='docs-doc-id-by-example/'] .theme-doc-markdown.markdown) {
+  max-width: none;
+  padding: 20px 0 24px;
+}
+
+:global(html[class*='docs-doc-id-by-example/'] .theme-doc-markdown.markdown > p) {
+  max-width: 68ch;
+}
+
+:global(html[class*='docs-doc-id-by-example/'] .theme-doc-markdown.markdown > header + p) {
+  margin-bottom: 20px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .toc {
+    columns: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .note {
+    padding: 14px 0 8px;
+    border-bottom: 0;
+  }
+
+  .note:empty {
+    display: none;
+  }
+
+  .code {
+    font-size: 13px;
+  }
+}

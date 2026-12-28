@@ -1,0 +1,65 @@
+{
+  "n": 6,
+  "slug": "output-groups",
+  "title": "Output groups",
+  "group": "Basics",
+  "idea": "A target can name several outputs, and a dependent can take just one.",
+  "intro": "When a target produces more than one thing, name each output. Consumers then depend on the part they use.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "A dict for `out` names groups. Each gets its own variable: `$OUT_BIN`, `$OUT_DOC`.",
+          "code": "target(\n    name = \"compile\",\n    driver = \"bash\",\n    run = [\n        \"printf '#!/bin/sh\\\\necho app v1\\\\n' > $OUT_BIN\",\n        \"chmod +x $OUT_BIN\",\n        \"echo 'usage: app' > $OUT_DOC\",\n    ],\n    out = {\n        \"bin\": \"app\",\n        \"doc\": \"app.txt\",\n    },\n)\n"
+        },
+        {
+          "note": "`|doc` selects one group. This target never sees `app`.",
+          "code": "target(\n    name = \"manual\",\n    driver = \"bash\",\n    deps = [\":compile|doc\"],\n    run = \"echo sandbox: $(ls) > $OUT && cat $SRC >> $OUT\",\n    out = \"manual.txt\",\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Only the `doc` group is in the sandbox.",
+      "cmd": "heph run //:manual --cat-out",
+      "output": "sandbox: app.txt\nusage: app",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 2 miss"
+    },
+    {
+      "note": "On the command line, `--output` picks groups.",
+      "cmd": "heph run //:compile --output bin --list-out",
+      "output": "app",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss"
+    },
+    {
+      "note": "`--copy-out` copies outputs into a directory of yours.",
+      "cmd": "heph run //:compile --output bin --copy-out dist\n./dist/app",
+      "output": "app v1",
+      "summary": "matched 1 / 1, done 1, err 0, running 0, cache 1 hit / 0 miss"
+    }
+  ],
+  "takeaway": "Narrow edges keep a consumer cached when an output it doesn't use changes.",
+  "see": [
+    {
+      "title": "Dependencies: outputs and groups",
+      "path": "/docs/concepts/dependencies#outputs-and-groups"
+    },
+    {
+      "title": "Exec: output groups",
+      "path": "/docs/plugins/exec#output-groups"
+    }
+  ]
+}

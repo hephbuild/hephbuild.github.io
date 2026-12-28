@@ -1,5 +1,4 @@
 ---
-sidebar_position: 2
 title: Getting started
 description: Install heph and write your first .hephconfig.
 ---
@@ -19,5 +18,9 @@ every machine and CI run runs the same heph release:
 version: <HEPH_VERSION>
 ```
 
-From here, enable the [plugins](/docs/plugins) that you require and get building!
-A good plugin to get started is [buildfile](/docs/plugins/buildfile).
+Next:
+
+- **Learn heph**: start with [Hello world](/docs/by-example/hello-world), the
+  first page of Heph by example.
+- **Use it in your repo**: follow [Set up a repo](/docs/guides/set-up-a-repo).
+- **Set up your editor**: see [Editor setup](/docs/editor-setup).

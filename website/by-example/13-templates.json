@@ -1,0 +1,71 @@
+{
+  "n": 13,
+  "slug": "templates",
+  "title": "Templates",
+  "group": "Composing targets",
+  "idea": "The `template` driver renders a file from declared variables, without a shell.",
+  "intro": "Filling in a config file is a job for a driver, not for `sed`. A template can only use the variables you give it.",
+  "files": [
+    {
+      "path": ".hephconfig",
+      "lang": "yaml",
+      "segments": [
+        {
+          "note": "The same `.hephconfig` as in [Hello world](/docs/by-example/hello-world).",
+          "code": "version: <HEPH_VERSION>\nplugins:\n  - builtin: buildfile\n  - builtin: bash"
+        }
+      ]
+    },
+    {
+      "path": "app.conf.j2",
+      "lang": "jinja",
+      "segments": [
+        {
+          "note": "",
+          "code": "listen {{ host }}:{{ port }}\ntls {{ tls }}"
+        }
+      ]
+    },
+    {
+      "path": "BUILD",
+      "lang": "python",
+      "segments": [
+        {
+          "note": "`src` is the template file and `vars` the values it may use.",
+          "code": "target(\n    name = \"conf\",\n    driver = \"template\",\n    src = file(\"app.conf.j2\"),\n    out = \"app.conf\",\n    vars = {\n        \"host\": \"0.0.0.0\",\n        \"port\": \"8080\",\n        \"tls\": \"on\",\n    },\n)"
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "note": "Render it.",
+      "cmd": "heph run //:conf --cat-out",
+      "output": "listen 0.0.0.0:8080\ntls on",
+      "summary": "matched 1 / 1, done 2, err 0, running 0, cache 0 hit / 0 miss"
+    },
+    {
+      "note": "Remove `\"tls\": \"on\",` from `vars`. A variable the template uses and `vars` lacks is an error, not an empty string.",
+      "edit": {
+        "path": "BUILD",
+        "find": "        \"tls\": \"on\",\n",
+        "replace": ""
+      },
+      "cmd": "heph run //:conf",
+      "output": "✗ //:conf\n  template //:conf: template uses a variable that `vars` does not supply: tls. Supplied: host, port\n1 failed: //:conf",
+      "terminal": "✗ 0.008s · 0 / 1 done · 0 cached · 1 failed (1 root)\n\n✗ //:conf\n  template //:conf: template uses a variable that `vars` does not supply: tls. Supplied: host, port",
+      "exit": 1
+    }
+  ],
+  "takeaway": "For fixed text use `textfile`, for text with variables use `template`, and keep `bash` for real commands.",
+  "see": [
+    {
+      "title": "Template",
+      "path": "/docs/plugins/template"
+    },
+    {
+      "title": "Textfile",
+      "path": "/docs/plugins/textfile"
+    }
+  ]
+}

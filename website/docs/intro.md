@@ -1,6 +1,5 @@
 ---
 slug: /
-sidebar_position: 1
 title: Introduction
 description: What heph is, and how one set of commands serves people, agents and CI.
 ---
@@ -20,7 +19,7 @@ Documentation for deprecated v0 can be found [here](https://hephbuild.github.io/
 - **Portable.** The repo pins its tools, so everyone runs the same versions, and
   switching branch switches them too.
 - **Fast.** The same inputs reuse the last result, even one from another
-  machine when you share a [remote cache](./guides/remote-cache.md).
+  machine when you share a [remote cache](/docs/concepts/remote-cache).
 - **Reproducible.** Repeat a CI run at your desk, with the same inputs and the
   same tools. OS-level isolation is on the roadmap. See
   [Reproducibility](./concepts/reproducibility.md).
@@ -99,9 +98,10 @@ Nix, devenv or a container engine has to be installed on the machine first.
 
 ## Next steps
 
-- [Your first build](./guides/first-build.md) — from empty repo to a cached
-  build in four steps.
-- [Targets &amp; rules](./concepts/targets.md) — how the graph is defined.
+- [Heph by example](/docs/by-example) — learn heph one runnable page at a time.
+- [Set up a repo](./guides/set-up-a-repo.md) — the baseline for a repo of your
+  own.
+- [Targets](./concepts/targets.md) — how the graph is defined.
 - [Reproducibility](./concepts/reproducibility.md) — how to repeat
   a run and get the same result.
 - [CLI reference](./reference/cli.md) — the commands you'll use daily.

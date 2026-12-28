@@ -1,10 +1,9 @@
 ---
-title: "Checking BUILD files"
-sidebar_position: 5
-description: Typecheck and format-check BUILD files with the build-lint-check, build-format-check and build-format targets every package gets.
+title: "Formatting and checking BUILD files"
+description: "Format BUILD files, typecheck them, and run both checks in CI, with the targets every package gets."
 ---
 
-# Checking BUILD files
+# Formatting and checking BUILD files
 
 Every package with a BUILD file gets three targets. They are always on, and
 need no setup beyond the `buildfile` plugin:
@@ -38,6 +37,59 @@ heph validate && heph run -e 'label(lint-check) || label(format-check)'
 A bare `label()` in `-e` selects across the whole workspace, wherever it is run
 from. Run `heph validate` first: it is what reports a
 [shadowed check](#shadowing).
+
+## Formatting
+
+`heph tool build-fmt` rewrites BUILD files in place to a canonical style —
+consistent indentation, argument spacing, and quote normalization. Run it with
+`--check` in CI to enforce formatting without writing.
+
+```bash title="terminal"
+heph tool build-fmt              # format every BUILD file in the workspace
+heph tool build-fmt //pkg/...    # scope to a package matcher
+heph tool build-fmt -            # read from stdin, write formatted result to stdout
+```
+
+With no argument the formatter walks the whole workspace and rewrites every
+BUILD file it finds. With a [package matcher](/docs/reference/addresses), only
+the matched packages are touched.
+
+The stdin mode (`-`) reads source from stdin and writes the formatted result to
+stdout. It is useful for editor integrations and shell pipelines.
+
+Pass `--check` to report unformatted files and exit non-zero without writing.
+The `build-format-check` target does the same, cached, one package at a time.
+
+### Opting a file out
+
+Add `# heph:fmt skip-file` as the first comment in a BUILD file to leave it
+untouched by the formatter:
+
+```python title="BUILD"
+# heph:fmt skip-file
+target(name  =  "generated",   driver = "exec")   # preserved exactly as written
+```
+
+The directive must appear before the first statement. A file with this directive
+passes `--check` even when it is not formatted.
+
+### Configuration
+
+The formatter reads the `buildfile` plugin options from `.hephconfig`. Both
+settings are shared with the buildfile provider, so the formatter and the
+provider always agree on which files are BUILD files and how they are indented.
+
+```yaml title=".hephconfig"
+plugins:
+  - builtin: buildfile
+    options:
+      indent: 4
+```
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `indent` | number | `4` | Spaces per indentation level. |
+| `patterns` | `string[]` | `["BUILD", "*.BUILD"]` | File names (and globs) the formatter treats as BUILD files, matching what the buildfile provider uses. |
 
 ## What the typecheck covers
 
@@ -238,7 +290,7 @@ plugins:
 ```
 
 The typecheck always runs; only the annotation rule sits behind the option.
-With it on, the [editor](./editor-setup.md) also marks each missing annotation
+With it on, the [editor](/docs/editor-setup) also marks each missing annotation
 at its parameter. Type errors are not shown in the editor; only
 `build-lint-check` reports them.
 
@@ -271,7 +323,7 @@ first line that differs, and ends with `run heph run //pkg:build-format to fix`.
 The lines go to the target's failure log. Read it with
 `heph inspect failure <addr>`, or get its path with
 `heph inspect failure --json <addr>`. See
-[Failure outputs](./failure-outputs.md).
+[Failure outputs](/docs/concepts/failures).
 
 ## Which package checks a file
 
@@ -293,22 +345,3 @@ There are no reserved names. A target you declare as `build-format`,
 `build-format-check` or `build-lint-check` shadows the check: your target is used in its
 place. `heph validate` fails on every such conflict, names
 where the target was declared, and tells you to rename or remove it.
-
-## What changes on upgrade
-
-- `label(fix)` and `label(format)` now include `build-format`, so running them
-  rewrites unformatted BUILD files in place.
-- `label(lint-check)` and `label(format-check)` now include the BUILD checks,
-  so they can fail on type errors or unformatted BUILD files.
-- Calls to an unannotated `def` are checked against its inferred return type,
-  and a parameter with a literal default has that literal's type. Common new
-  findings: `f(1.5)` against `n = 1`, `f(None)` against `name = ""`, and passing
-  `deps = "//a:b"` to a wrapper declared with `deps = []`, which types it
-  `list`. Annotate the parameter to widen it (`deps: heph.types.Deps = []`).
-- With `requireTypeAnnotations` on, a parameter whose default is a list, dict
-  or tuple (`srcs = []`, `creds = {}`, `t = ()`) needs an annotation with no
-  `Any` in it. The finding suggests one.
-- An existing target named like a check keeps working but makes
-  `heph validate` fail until renamed.
-- A plugin named `types` no longer loads: the name is reserved for
-  `heph.types`.

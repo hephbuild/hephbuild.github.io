@@ -12,7 +12,7 @@ description: >-
   .hephconfig, diagnosing why a target rebuilt or a cache missed, or setting up
   heph in CI — even when the user does not say the word "heph" explicitly but
   the files or commands make it clear.
-version: 0.1.2
+version: 0.1.3
 ---
 
 # heph
@@ -65,6 +65,7 @@ is self-contained and mirrors the official docs.
 | Writing/editing BUILD files: `target()`, `file()`, `glob()`, `load()`, `heph.core`, exec driver fields, env vars, dep kinds, output groups, codegen modes | `references/authoring.md` |
 | Running heph: every CLI command and flag (`run`, `inspect …`, `query`, `validate`, `tool gc/codegen/completions`) | `references/cli.md` |
 | `.hephconfig`: registering plugins, `version`, `homeDir`, `memCache`, `fuse`, `lock` | `references/configuration.md` |
+| Choosing between two fields or drivers that both seem to work (`deps` vs `tools`, `env` vs a credential, matrix vs params, copy vs in_place) | Fetch <https://hephbuild.github.io/docs/guides/choose-the-right-feature.md> |
 | Which plugin/driver/provider does what (exec, fs, group, relocate, hostbin, nix, textfile, go, buildfile, query) and addresses | `references/plugins.md` |
 
 > **Go is its own plugin.** Setting up or debugging Go under heph — enabling the
@@ -73,6 +74,10 @@ is self-contained and mirrors the official docs.
 > — is owned by the dedicated **`heph-go`** plugin (skill `heph-go`, agent
 > `heph-go-expert`, commands `/heph-go:*`). Hand Go-specific work off to it; this
 > skill keeps only the general model and a one-paragraph pointer in `plugins.md`.
+
+For a pattern that is known to run, copy one of the
+[Heph by example](https://hephbuild.github.io/docs/by-example) pages: each is a
+complete workspace with its commands and their real output.
 
 ## Operating rules when helping in a heph workspace
 
@@ -93,7 +98,7 @@ is self-contained and mirrors the official docs.
    common source of "why did/didn't this rebuild" confusion. See
    `references/authoring.md`.
 6. **Driver-defined vs engine-defined fields.** `target()` only interprets
-   `name`, `driver`, `labels`, `transitive`. Everything else (`run`, `deps`,
+   `name`, `driver`, `labels`, `transitive`, `approval`. Everything else (`run`, `deps`,
    `out`, `env`, `cache`, `codegen`, …) is forwarded verbatim to the named
    driver, which defines its meaning. Check the driver's page when unsure.
 7. **CI = warm cache + frozen codegen.** `heph run <target> --frozen` asserts
