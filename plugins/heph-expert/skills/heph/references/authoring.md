@@ -51,7 +51,7 @@ Only these fields are interpreted by the engine/buildfile:
 | `name` | yes | Target name within its package. May not contain `@`, `:`, `\|`, `/` or a space (a matrix cell like `linux/amd64` must be spelled without `/`). |
 | `driver` | no* | Driver that executes it (`bash`, `exec`, `nix`, `group`, …). Required when `defaultDriver` is not set in the buildfile provider options. |
 | `labels` | no | Label or list of labels, used by `query` and matchers. Each must match `[A-Za-z0-9_-]+` — a label outside that grammar fails the `target()` call. |
-| `transitive` | no | Sandbox settings propagated to dependents. |
+| `transitive` | no | Sandbox settings propagated to dependents. Refused on an entrypoint (nothing can depend on it): use its own `deps`/`tools`/`env`. |
 | `approval` | no | `True`, or `{"required": True, "notice": ["<dep group>"]}`: ask before executing; without a terminal, refused unless `--auto-approve`. A cache hit doesn't ask, so pair it with `cache = False`. Refused on an entrypoint: gate a `cache = False` target in its `deps` instead. |
 | `doc` | no | Title (first line) and body, dedented. Shown on lenses, hovers, completion. Never reaches a hash. |
 | `params` | no | `{"name": heph.core.param()}` (required) or `heph.core.param(default = "…")`. Read as `${param:name}` in `run`/`env` (exec/bash) and `http_fetch`'s `url`; refused elsewhere. A required param makes the target a **family**: the bare address is refused, selections skip it. Bind with `//p:t@name=V` or `heph run --param name=V`. A target takes only its params plus its provider's address args; a param-less `target()` takes none. Max 8, names `[a-z][a-z0-9_]{0,31}`. |

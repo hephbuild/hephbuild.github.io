@@ -60,24 +60,34 @@ either way — only how the files get there differs.
 
 ## Output collisions
 
-Every file in a sandbox has exactly one owner. If two different dependencies
-each try to place a file at the same path, the build fails instead of
-silently picking one:
+Every file in a sandbox has exactly one owner. When two inputs get in each
+other's way, the build fails instead of silently picking one:
 
 ```text
 output collision: pkg/go.mod is produced by two different targets
 (//pkg:_a and //pkg:_b); a sandbox file may be provided by only one target
 ```
 
-The check runs before the sandbox is assembled, so a conflict is caught
-immediately rather than producing a sandbox whose contents depend on
-materialization order.
+Three cases are refused, whatever the order of the inputs:
+
+| Case | Example |
+|---|---|
+| Two targets bring the same path, even with the same bytes. | `//pkg:_a` and `//pkg:_b` both output `pkg/go.mod`. |
+| Two outputs of one target bring the same path, but only one is executable, or they are symlinks to different places. | `run.sh` is executable in one output and not in the other. |
+| One input brings a file or a symlink at a path, and another brings something below it, even if the symlink leads to a directory. | `lib -> usr/lib` from one dependency, `lib/x` from another. |
+
+The error names both inputs and the path, from the workspace root.
+
+The check runs when a target executes, before its sandbox is assembled. A
+result that is already cached is still served, so a collision can fail on one
+machine and not on another until the target executes there too.
 
 A dependency reached more than once — through a diamond in the build graph, or
 by listing the same target twice — is not a collision: the same target
 claiming the same path repeatedly still resolves to one file. Two targets are
-also free to populate different files under a shared parent directory; only
-the file paths themselves are compared.
+also free to populate different files under a shared parent directory, as long
+as neither brings that directory as a symlink. A `glob()` and a `file()` may
+overlap too: they bring the same workspace file.
 
 To resolve a real collision, narrow one dependency so it no longer overlaps
 the other — for example, exclude the conflicting path from a
@@ -91,6 +101,9 @@ deps = [
     ":go_mod",   # already provides go.mod and go.sum
 ],
 ```
+
+You can also move one dependency's files to another path with
+[`relocate`](/docs/plugins/relocate).
 
 ## Symlinks in outputs
 
