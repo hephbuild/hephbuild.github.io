@@ -368,6 +368,48 @@ article header h1 {
   background: var(--ac);
 }
 
+/* A page at the top level, beside the groups (the Heph by example overview). */
+.menu > .menu__list > .menu__list-item > .menu__link {
+  font-size: 13.5px;
+  padding: 7px 12px;
+  color: var(--ink-2);
+}
+.menu > .menu__list > .menu__list-item > .menu__link--active {
+  background: var(--ac-soft);
+  color: var(--ac);
+  font-weight: var(--weight-semibold);
+  border-radius: 0;
+  box-shadow: inset 2px 0 0 var(--ac);
+}
+
+/* Sub-group inside a group → a quiet label in line with the pages around it,
+   its own pages one step further in. The leaf rules above match its heading
+   too, so these undo them, active state included. */
+.menu__list .menu__list .menu__list-item-collapsible > .menu__link,
+.menu__list .menu__list .menu__list-item-collapsible > .menu__link:hover {
+  padding: 5px 12px 3px 26px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--faint);
+  background: transparent;
+}
+.menu__list .menu__list .menu__list-item-collapsible > .menu__link::before {
+  content: none;
+}
+.menu__list .menu__list > .theme-doc-sidebar-item-category:not(:first-child) {
+  margin-top: 12px;
+}
+/* Same left edge at every depth, so the active tint and rule line up. */
+.menu__list .menu__list .menu__list {
+  padding-left: 0;
+}
+.menu__list .menu__list .menu__list .menu__link {
+  padding-left: 38px;
+}
+
 /* --- Table of contents (right rail) -------------------------------------- */
 /* "ON THIS PAGE" mono eyebrow header above the list, like the kit's <DocToc>. */
 .table-of-contents {

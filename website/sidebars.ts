@@ -36,8 +36,7 @@ const sidebars: SidebarsConfig = {
         {
           type: 'category',
           label: 'By language',
-          collapsible: true,
-          collapsed: false,
+          collapsible: false,
           items: [
             'guides/go-monorepo',
             {
@@ -50,8 +49,7 @@ const sidebars: SidebarsConfig = {
         {
           type: 'category',
           label: 'Migrate from',
-          collapsible: true,
-          collapsed: false,
+          collapsible: false,
           items: [
             'guides/migrate-from-make',
             'guides/migrate-from-ci-yaml',
@@ -70,8 +68,7 @@ const sidebars: SidebarsConfig = {
         {
           type: 'category',
           label: 'The model',
-          collapsible: true,
-          collapsed: false,
+          collapsible: false,
           items: [
             'concepts/targets',
             'concepts/dependencies',
@@ -84,8 +81,7 @@ const sidebars: SidebarsConfig = {
         {
           type: 'category',
           label: 'Target features',
-          collapsible: true,
-          collapsed: false,
+          collapsible: false,
           items: [
             'concepts/codegen',
             'concepts/entrypoints',
@@ -103,8 +99,7 @@ const sidebars: SidebarsConfig = {
         {
           type: 'category',
           label: 'Running heph',
-          collapsible: true,
-          collapsed: false,
+          collapsible: false,
           items: [
             'concepts/remote-cache',
             'concepts/sessions',
