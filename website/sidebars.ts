@@ -39,13 +39,7 @@ const sidebars: SidebarsConfig = {
           collapsible: false,
           items: [
             'guides/go-monorepo',
-            {
-              type: 'link',
-              label: 'Request a language',
-              // Opens a dialog that leads here first, then to a new issue.
-              href: 'https://github.com/hephbuild/heph/issues?q=is%3Aissue+in%3Atitle+%22Language+support%22',
-              customProps: { dialog: 'request-language' },
-            },
+            'guides/request-a-language',
           ],
         },
         {
