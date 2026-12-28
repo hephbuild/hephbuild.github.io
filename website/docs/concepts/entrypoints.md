@@ -33,7 +33,9 @@ invoked on its own, by address.
 | `workdir` | `"caller"` | Where the command runs: `"caller"` (the directory you ran `heph` from), `"tree_root"` (the workspace root, in your tree), `"tree_package"` (the directory of the package the target is declared in, in your tree), or `"sandbox"` (a private sandbox, as a build runs; nothing written there survives the run). |
 
 `out`, `cache`, `codegen`, `support_files`, `pass_env`, `runtime_pass_env`,
-`runtime_env` and `runner` are refused on an entrypoint.
+`runtime_env` and `runner` are refused on an entrypoint. So is
+[`approval`](/docs/concepts/approval): put it on a `cache = False` target in the
+entrypoint's `deps` instead.
 
 The command sees your environment unchanged, with the target's `env` and
 credentials layered on top. `$HEPH_ROOT` is the real workspace root.
@@ -58,7 +60,7 @@ heph run //web:dev --raw
 
 Use `--raw` when a tool needs real Ctrl-Z or exact terminal behavior, and from
 scripts and agents: stdout carries only the tool's output, stderr only
-failures. With no progress display, an `approval`-gated target is refused
+failures. With no progress display, an `approval`-gated dependency is refused
 unless you pass `--auto-approve`.
 
 To see which mode a run took, and why:

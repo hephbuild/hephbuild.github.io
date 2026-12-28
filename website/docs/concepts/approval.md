@@ -11,7 +11,8 @@ changes, database migrations — where an accidental run must be prevented.
 
 ## Declaring an approval gate
 
-Add `approval = True` to any target:
+Add `approval = True` to any target heph builds. An
+[entrypoint](/docs/concepts/entrypoints) can't declare it.
 
 ```python title="BUILD"
 target(
@@ -48,7 +49,7 @@ before approving.
 | `True` | Gate is required; no notice. |
 | `False` (default) | No gate. |
 | `{"required": True, "notice": ["group", ...]}` | Gate is required; listed input groups are rendered as the notice. |
-| `{"required": False, "notice": [...]}` | Notice only — content is shown but no approval is required. |
+| `{"required": False, "notice": [...]}` | No gate; the notice isn't shown. |
 
 Unknown keys in the map form are an error, so typos fail loudly instead of
 silently disabling the gate.

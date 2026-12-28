@@ -180,7 +180,7 @@ everything else is handed verbatim to the **driver**:
 | `driver` | no* | The driver that executes it (`bash`, `go.golist`, `group`, …). Required when `defaultDriver` is not set. |
 | `labels` | no | A label or list of labels (`None` means none), used by [query](./query.md) and matchers. Each must match `[A-Za-z0-9_-]+` — a `target()` with a label outside that grammar fails to evaluate. |
 | `transitive` | no | Sandbox settings propagated to targets that depend on this one. |
-| `approval` | no | `True`, or `{"required": True, "notice": [...]}` to gate execution on explicit user confirmation. See [Approval gates](/docs/concepts/approval). |
+| `approval` | no | `True`, or `{"required": True, "notice": [...]}` to gate execution on explicit user confirmation. Refused on an entrypoint. See [Approval gates](/docs/concepts/approval). |
 
 :::note
 Any other keyword (`run`, `deps`, `out`, `env`, `cache`, `codegen`, …) is
