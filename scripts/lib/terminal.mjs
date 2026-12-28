@@ -2,7 +2,10 @@
 // ends. heph shows a live dashboard in a terminal: the raw bytes are mostly
 // frames it erased again, so they are played on a screen here.
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { closeSync, constants, mkdtempSync, openSync, rmSync, writeSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const ROWS = 200;
 // Wide enough that heph wraps no line of an example.
@@ -114,22 +117,36 @@ export function runInTerminal(cmd, { cwd, env, timeout }) {
     // The pager and the columns of `ls` are not what an example is about.
     const setup = `stty rows ${ROWS} cols ${COLS}; ls() { command ls -1 "$@"; }`;
     const script = process.platform === "darwin"
-      ? 'script -q /dev/null bash -c "$CMD"'
-      : 'script -qec "$CMD" /dev/null';
-    // script wants a pipe or a terminal as its input, and Node gives a socket.
-    const child = spawn("bash", ["-c", `${script} < <(cat 2>/dev/null)`], {
+      ? 'script -q /dev/null bash -c "$CMD" < <(exec cat "$INPUT")'
+      : 'exec script -qec "$CMD" /dev/null < "$INPUT"';
+    // script wants a pipe or a terminal as its input, and Node gives a socket. On
+    // Linux it never ends once its input has, nor with a second child of its own,
+    // such as a cat. So: a named pipe, held open for reading and writing. The
+    // script of macOS refuses a named pipe, but is fine with a cat.
+    const dir = mkdtempSync(join(tmpdir(), "terminal-"));
+    const fifo = join(dir, "input");
+    execFileSync("mkfifo", [fifo]);
+    // eslint-disable-next-line no-bitwise
+    const input = openSync(fifo, constants.O_RDWR | constants.O_NONBLOCK);
+    let open = true;
+    const cleanUp = () => {
+      if (!open) return;
+      open = false;
+      closeSync(input);
+      rmSync(dir, { recursive: true, force: true });
+    };
+    const child = spawn("bash", ["-c", script], {
       cwd,
       env: {
-        ...env, SHELL: "/bin/bash", TERM: "xterm-256color", GIT_PAGER: "cat", CMD: `${setup}\n${cmd}`,
+        ...env, SHELL: "/bin/bash", TERM: "xterm-256color", GIT_PAGER: "cat", CMD: `${setup}\n${cmd}`, INPUT: fifo,
       },
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: ["ignore", "pipe", "pipe"],
       detached: true,
     });
-    const screen = new Screen((s) => child.stdin.write(s));
+    const screen = new Screen((s) => open && writeSync(input, s));
     const decoder = new TextDecoder();
     let note = "";
     const read = (d) => screen.write(decoder.decode(d, { stream: true }));
-    child.stdin.on("error", () => {});
     child.stdout.on("data", read);
     child.stderr.on("data", read);
     const kill = () => {
@@ -143,11 +160,12 @@ export function runInTerminal(cmd, { cwd, env, timeout }) {
     }, timeout);
     child.on("error", (err) => {
       clearTimeout(timer);
+      cleanUp();
       done({ output: String(err), exit: -1 });
     });
     child.on("exit", () => {
       clearTimeout(timer);
-      child.stdin.end();
+      cleanUp();
     });
     child.on("close", (code) => {
       done({ output: screen.text() + note, exit: code ?? -1 });
