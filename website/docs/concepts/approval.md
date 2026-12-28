@@ -12,7 +12,7 @@ changes, database migrations — where an accidental run must be prevented.
 ## Declaring an approval gate
 
 Add `approval = True` to any target heph builds. An
-[entrypoint](#gating-an-entrypoint) can't declare it.
+[entrypoint](/docs/concepts/entrypoints) can't declare it.
 
 ```python title="BUILD"
 target(
@@ -119,32 +119,3 @@ target(
 ```
 
 With `cache = False` the target always runs, so the gate always fires.
-
-## Gating an entrypoint
-
-An [entrypoint](/docs/concepts/entrypoints) that requires approval is refused
-with an error: you start it yourself, so running one never asks. To be asked
-before each run, gate a target it depends on:
-
-```python title="db/BUILD"
-target(
-    name = "confirm",
-    driver = "bash",
-    approval = True,
-    cache = False,
-    run = "true",
-)
-
-target(
-    name = "console",
-    driver = "bash",
-    entrypoint = True,
-    deps = [":confirm"],
-    run = "./console.sh",
-    workdir = "tree_package",
-)
-```
-
-`heph run //db:console` asks for `//db:confirm` first. If you reject it, the
-run stops before the command starts. Keep `cache = False` on the gated target:
-without it, heph asks only when that target is rebuilt.
