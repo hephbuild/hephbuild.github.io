@@ -24,8 +24,11 @@ website/static/search/ort/…               # ~31 MB — the ONNX WebAssembly ru
 
 All three are **generated and gitignored** — never commit or hand-edit them.
 Embeddings are cached against a digest of the corpus, so a build that didn't
-touch the docs skips the model entirely; downloaded weights live in
-`website/.search-cache/` (also gitignored). A first build on a cold cache needs
+touch the docs skips the model entirely. Otherwise only the chunks whose text
+changed are embedded: the other vectors, and the downloaded weights, come from
+`website/.search-cache/` (also gitignored, and cached in CI). Chunks are embedded
+one at a time because a batch changes the vectors; keep it that way, or cached and
+fresh ones stop matching. A first build on a cold cache needs
 network access to huggingface.co.
 
 The browser loads none of this up front: the index comes down on idle and the

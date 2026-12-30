@@ -1,0 +1,29 @@
+name: Site cache
+description: >-
+  Cache what the site build generates and rarely changes: the search embeddings
+  and the playground's VM image. Shared by deploy.yml and preview.yml.
+
+runs:
+  using: composite
+  steps:
+    # The docs hash saves a new entry whenever they change, and the prefix restores
+    # the latest one: the build then embeds only the chunks that differ.
+    - name: Cache search embeddings
+      uses: actions/cache@v5
+      with:
+        path: website/.search-cache
+        key: search-${{ runner.os }}-${{ hashFiles('website/plugins/orama-search/**', 'package-lock.json') }}-${{ hashFiles('website/docs/**', 'website/by-example/**') }}
+        restore-keys: search-${{ runner.os }}-${{ hashFiles('website/plugins/orama-search/**', 'package-lock.json') }}-
+
+    # The image holds Alpine packages as of the day it is built, so rebuild it
+    # weekly to pick up their updates.
+    - name: Get the week
+      id: week
+      shell: bash
+      run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache playground VM image
+      uses: actions/cache@v5
+      with:
+        path: website/.playground-cache
+        key: playground-${{ runner.os }}-${{ steps.week.outputs.week }}-${{ hashFiles('website/plugins/playground-vm/**', 'package-lock.json') }}
