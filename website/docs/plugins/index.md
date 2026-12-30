@@ -14,6 +14,8 @@ when you write `driver = "bash"` in a BUILD file, you are reaching for a driver
 registered by the [Exec](./exec.md) plugin; when heph scans the workspace for
 BUILD files, that is a provider at work.
 
+To add your own, see [Write a plugin](/docs/plugin-authoring).
+
 ## Naming
 
 A plugin's drivers are named `<plugin>.<driver>` in a BUILD file: `driver = "oci.pull"`, `driver = "go.lint"`, `driver = "devenv.runner"`, `driver = "auth.credential"`. A plugin's functions are `heph.<plugin>.<function>`, such as `heph.fs.glob` and `heph.auth.env`. A driver that carries the plugin's own name, like `bash` or `group`, is written bare.

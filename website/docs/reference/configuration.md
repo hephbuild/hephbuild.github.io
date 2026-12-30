@@ -144,6 +144,8 @@ plugins:
 
 `path:` and `url:` plugins are supported on Unix only.
 
+To make one, see [Write a plugin](/docs/plugin-authoring).
+
 ### Pinning manifests with checksums
 
 A `url:` entry accepts an optional `checksum` field that pins the SHA-256 of
