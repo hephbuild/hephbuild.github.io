@@ -27,7 +27,7 @@ function Table(props: ComponentProps<'table'>): ReactNode {
 export default {
   ...MDXComponents,
   table: Table,
-  // Heph by example, placed by plugins/by-example/remark.ts.
+  // By example, placed by plugins/by-example/remark.ts.
   ExampleFile,
   ExampleFiles,
   ExampleHero,

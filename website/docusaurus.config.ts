@@ -6,7 +6,7 @@ import { ogDocs, ogPages } from './src/og/render';
 import remarkByExample from './plugins/by-example/remark';
 
 /**
- * Code colors, for every code block and for Heph by example. They are variables
+ * Code colors, for every code block and for By example. They are variables
  * (`--code-*` in src/css/custom.css), so one theme serves both color modes.
  */
 const blueprintCode: PrismTheme = {
@@ -55,7 +55,7 @@ const config: Config = {
   onBrokenLinks: 'throw',
 
   plugins: [
-    // Heph by example: writes docs/by-example from by-example/*.json. The remark
+    // By example: writes docs/by-example from by-example/*.json. The remark
     // plugin given to the docs preset below lays those pages out.
     './plugins/by-example/index.ts',
     // Pages that moved keep their old URL. The browser carries the #anchor over.
@@ -150,7 +150,7 @@ const config: Config = {
         {
           to: '/docs', label: 'Docs', position: 'left', activeBaseRegex: '^/docs(?!/by-example)',
         },
-        { to: '/docs/by-example', label: 'Heph by example', position: 'left' },
+        { to: '/docs/by-example', label: 'By example', position: 'left' },
         { to: '/playground', label: 'Playground', position: 'left' },
         // Search sits left, right after the wordmark — the blueprint DocTopNav
         // search field. (Without an explicit item Docusaurus auto-appends it to

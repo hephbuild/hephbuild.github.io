@@ -59,7 +59,7 @@ Ranking knobs (`BOOST`, `HYBRID_WEIGHTS`, `MIN_SIMILARITY`, `TYPO_TOLERANCE`) an
 sizes are plugin options. Chunk order feeds the cache digest — keep it
 deterministic or every build re-embeds the corpus.
 
-## Heph by example (`website/by-example`)
+## By example (`website/by-example`)
 
 One JSON file per example: its files, the commands to run, and the output the
 page shows. `index.json` holds the order and the groups. The pages in

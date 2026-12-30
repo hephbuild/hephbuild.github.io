@@ -4,7 +4,7 @@ import { EXAMPLES_DIR } from './examples';
 import { writePages } from './pages';
 
 /**
- * Heph by example: /docs/by-example, generated from website/by-example/*.json.
+ * By example: /docs/by-example, generated from website/by-example/*.json.
  *
  * The pages are written when the plugin starts, before the docs plugin looks for
  * them, and again when an example changes under the dev server.

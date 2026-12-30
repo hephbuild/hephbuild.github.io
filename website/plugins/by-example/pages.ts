@@ -78,12 +78,12 @@ function overviewPage(index: ExampleIndex, examples: Example[]): string {
   const numbers = new Map(examples.map((e, i) => [e.slug, { ...e, n: i + 1 }]));
   return [
     frontMatter({
-      title: 'Heph by example',
+      title: 'By example',
       description: 'Learn heph one idea at a time, with complete workspaces to run and their real output.',
       hide_table_of_contents: true,
       custom_edit_url: `${GITHUB_DOCS_URL}/tree/main/website/by-example/index.json`,
     }),
-    '# Heph by example',
+    '# By example',
     index.thesis,
     'To follow along, [install heph](/docs/getting-started) and paste each page\'s files into an '
       + 'empty directory. The output shown is what heph really printed. Hashes and times will differ '

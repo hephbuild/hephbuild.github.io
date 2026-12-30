@@ -1,4 +1,4 @@
-// Checks that Heph by example tells the truth: builds each example's workspace
+// Checks that By example tells the truth: builds each example's workspace
 // from website/by-example/*.json, runs its commands against the real heph CLI,
 // and compares the output and exit code with what the page shows.
 //

@@ -76,7 +76,7 @@ is self-contained and mirrors the official docs.
 > skill keeps only the general model and a one-paragraph pointer in `plugins.md`.
 
 For a pattern that is known to run, copy one of the
-[Heph by example](https://hephbuild.github.io/docs/by-example) pages: each is a
+[By example](https://hephbuild.github.io/docs/by-example) pages: each is a
 complete workspace with its commands and their real output.
 
 ## Operating rules when helping in a heph workspace

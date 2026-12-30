@@ -21,6 +21,6 @@ version: <HEPH_VERSION>
 Next:
 
 - **Learn heph**: start with [Hello world](/docs/by-example/hello-world), the
-  first page of Heph by example.
+  first page of By example.
 - **Use it in your repo**: follow [Set up a repo](/docs/guides/set-up-a-repo).
 - **Set up your editor**: see [Editor setup](/docs/editor-setup).

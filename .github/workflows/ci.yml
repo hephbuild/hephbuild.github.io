@@ -2,7 +2,7 @@ name: CI
 
 # Lint pull requests before they reach the deploy workflow, which only runs on
 # `main`, and check that the output shown in
-# Heph by example is what the latest heph prints. That check also runs daily, to
+# By example is what the latest heph prints. That check also runs daily, to
 # notice a heph release that changed the output. The shared ./.github/actions/setup
 # composite installs the devenv environment so CI and local commands are
 # identical (see devenv.nix).
@@ -40,7 +40,7 @@ jobs:
         run: lint
 
   by-example:
-    name: Heph by example
+    name: By example
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -75,7 +75,7 @@ jobs:
           fi
           echo "patch=true" >> "$GITHUB_OUTPUT"
           {
-            echo "### Heph by example no longer matches heph"
+            echo "### By example no longer matches heph"
             echo
             echo "If the new output is right, apply it to the branch and commit. If it isn't, the change broke an example: fix that instead."
             echo
@@ -88,7 +88,7 @@ jobs:
             head -c 900000 "$RUNNER_TEMP/by-example.patch"
             echo '````'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "::error title=Heph by example::The expected output is in the by-example-fix artifact. Apply it with: gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name by-example-fix --dir /tmp/by-example-fix && git apply /tmp/by-example-fix/by-example.patch"
+          echo "::error title=By example::The expected output is in the by-example-fix artifact. Apply it with: gh run download $GITHUB_RUN_ID --repo $GITHUB_REPOSITORY --name by-example-fix --dir /tmp/by-example-fix && git apply /tmp/by-example-fix/by-example.patch"
 
       - name: Upload the fix
         if: failure() && steps.fix.outputs.patch == 'true'
