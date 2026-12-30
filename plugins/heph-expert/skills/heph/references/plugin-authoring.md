@@ -55,6 +55,9 @@ sets `remote_cache_writes: true`.
 
 ## Native
 
+**Proof of concept:** heph is in alpha and the native plugin interface is not
+frozen yet. A new release can require updating and rebuilding the plugin.
+
 `plugin-sdk` is a path dependency into a heph checkout where
 `devenv shell -- gen` ran. Export `plugin_sdk::export!(PluginDef::new(build))`.
 `entries` lists exactly the kinds the library provides; omit `host.requires` in

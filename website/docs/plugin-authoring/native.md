@@ -5,6 +5,12 @@ description: Write a plugin as a compiled library, for speed or for components t
 
 # Native plugins
 
+:::warning[Proof of concept]
+Native plugins are a proof of concept. heph is in alpha, and the plugin interface
+is not frozen yet: a new release can change it, and you may have to update and
+rebuild your plugin.
+:::
+
 A native plugin is a shared library (a cdylib), written in Rust, that heph loads
 into its own process. Write one when the plugin does heavy work itself, or when
 it provides a driver, a provider or another component that
