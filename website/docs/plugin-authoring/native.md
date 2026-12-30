@@ -1,6 +1,6 @@
 ---
 title: "Native plugins"
-description: Authoring a plugin as a compiled library, for speed or for components that Starlark can't provide.
+description: Write a plugin as a compiled library, for speed or for components that Starlark can't provide.
 ---
 
 # Native plugins

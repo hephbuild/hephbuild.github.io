@@ -1,6 +1,6 @@
 ---
 title: "Starlark plugins"
-description: Authoring a plugin whose functions declare targets, with no build step.
+description: Write a plugin whose functions declare targets, with no build step.
 ---
 
 # Starlark plugins
