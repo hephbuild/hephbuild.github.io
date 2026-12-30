@@ -571,7 +571,7 @@ body:has(.theme-doc-markdown) .navbar__brand::after {
 /* ==========================================================================
    Code — a pale well framed by a hairline, tinted when it is a terminal, with an
    optional title band (```lang title="…") carrying the file name in mono. Token
-   colors come from `blueprintCode` in docusaurus.config.ts. Heph by example
+   colors come from `blueprintCode` in docusaurus.config.ts. By example
    (src/components/by-example) sits on the same wells.
    ========================================================================== */
 .theme-doc-markdown.markdown .theme-code-block,

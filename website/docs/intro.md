@@ -98,7 +98,7 @@ Nix, devenv or a container engine has to be installed on the machine first.
 
 ## Next steps
 
-- [Heph by example](/docs/by-example) — learn heph one runnable page at a time.
+- [By example](/docs/by-example) — learn heph one runnable page at a time.
 - [Set up a repo](./guides/set-up-a-repo.md) — the baseline for a repo of your
   own.
 - [Targets](./concepts/targets.md) — how the graph is defined.

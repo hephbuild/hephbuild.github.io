@@ -168,7 +168,7 @@ waits for it. See [Sessions](/docs/concepts/sessions).
 - Check a field or a flag against the page for that plugin before you use it.
   `heph tool plugins` and `heph inspect functions` say what this workspace
   really has.
-- Start from [heph by example](/docs/by-example/hello-world) for a pattern
+- Start from [By example](/docs/by-example/hello-world) for a pattern
   that is known to run, and
   [Choose the right feature](/docs/guides/choose-the-right-feature) before you
   pick a field.

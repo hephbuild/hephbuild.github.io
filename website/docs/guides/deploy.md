@@ -23,7 +23,7 @@ The rule that shapes this guide: **artifacts are cached, actions are not.**
 | Compute a plan against live infrastructure | Reads the outside world. | No: `cache = False` |
 | Push, publish, apply, migrate | Action. Changes the outside world. | No: `cache = False` |
 
-[heph by example: Deploy](/docs/by-example/deploy) runs a complete small
+[By example: Deploy](/docs/by-example/deploy) runs a complete small
 version of this.
 
 ## 1. Package the artifact

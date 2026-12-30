@@ -20,7 +20,7 @@ const COLS: { h: string; items: FooterLink[] }[] = [
     h: 'Docs',
     items: [
       { label: 'Getting started', href: '/docs/getting-started' },
-      { label: 'Heph by example', href: '/docs/by-example' },
+      { label: 'By example', href: '/docs/by-example' },
       { label: 'heph in CI', href: '/docs/guides/ci' },
       { label: 'CLI reference', href: '/docs/reference/cli' },
     ],

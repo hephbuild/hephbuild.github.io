@@ -200,7 +200,7 @@ export function ExampleRun({
 export function ExampleTrail({ group }: { group?: string }): ReactNode {
   return (
     <p className={styles.trail}>
-      <Link to="/docs/by-example">Heph by example</Link>
+      <Link to="/docs/by-example">By example</Link>
       {group && ` / ${group}`}
     </p>
   );

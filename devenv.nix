@@ -34,7 +34,7 @@
   scripts.lint.exec = "npm run lint";
   scripts.build.exec = "npm run build";
   scripts.dev.exec = "npm run start";
-  # Run every Heph by example page against the heph on PATH (or $HEPH_BIN) and
+  # Run every By example page against the heph on PATH (or $HEPH_BIN) and
   # compare the output. Usage: check-by-example [--update] [--keep] [slug...]
   scripts.check-by-example.exec = "node scripts/check-by-example.mjs \"$@\"";
   # Screenshot a URL. Usage: screenshot <url> [out.png] [desktop|mobile]

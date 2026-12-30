@@ -8,7 +8,7 @@ import { useLatestVersion } from '../../hooks/useLatestVersion';
 
 const NAV_LINKS = [
   { to: '/docs', label: 'DOCS' },
-  { to: '/docs/by-example', label: 'EXAMPLES' },
+  { to: '/docs/by-example', label: 'BY EXAMPLE' },
   { to: '/playground', label: 'PLAYGROUND' },
 ];
 

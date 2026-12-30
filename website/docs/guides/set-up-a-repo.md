@@ -14,7 +14,7 @@ This is the baseline. Every other guide starts from it. It takes about ten
 minutes, and most of it is deciding names.
 
 If you have never written a target, read the first six pages of
-[heph by example](/docs/by-example/hello-world) first.
+[By example](/docs/by-example/hello-world) first.
 
 ## 1. Pin heph and choose plugins
 
