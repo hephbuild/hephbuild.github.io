@@ -67,6 +67,12 @@ Install a host only if you trust it with all of them.
 
 ## Provide a host
 
+:::warning[Proof of concept]
+A host is a native plugin, and [native plugins](./native.md) are a proof of
+concept. heph is in alpha, and the plugin interface is not frozen yet: a new
+release can change it, and you may have to update and rebuild your host.
+:::
+
 Provide a host when several plugins would share a language or a format that heph
 doesn't read. For a single plugin, a native plugin is less work.
 

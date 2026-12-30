@@ -22,13 +22,19 @@ platform, and rebuild it after each edit.
 ## Get the SDK
 
 You need a stable Rust toolchain, a C compiler and [devenv](https://devenv.sh).
-The SDK is not on a package registry. Use it from a checkout of heph, and
+The SDK is not published yet. Use it from a checkout of heph, and
 generate its code first:
 
 ```bash title="terminal"
 git clone https://github.com/hephbuild/heph
 (cd heph && devenv shell -- gen)   # again after each git pull
 ```
+
+## When the SDK will be published
+
+We will publish the SDK and its crates when heph gets closer to a release with a
+frozen plugin interface. You will then depend on a published version, with no
+checkout of heph. Until then, use the checkout above.
 
 ## Create the library
 

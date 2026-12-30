@@ -59,7 +59,8 @@ sets `remote_cache_writes: true`.
 frozen yet. A new release can require updating and rebuilding the plugin.
 
 `plugin-sdk` is a path dependency into a heph checkout where
-`devenv shell -- gen` ran. Export `plugin_sdk::export!(PluginDef::new(build))`.
+`devenv shell -- gen` ran. The SDK and its crates will be published closer to a
+frozen release. Export `plugin_sdk::export!(PluginDef::new(build))`.
 `entries` lists exactly the kinds the library provides; omit `host.requires` in
 the development manifest. Plugin code is in no cache key: put all that changes
 an output into the target's hash.
