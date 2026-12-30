@@ -399,6 +399,44 @@ article header h1 {
 .menu__list .menu__list .menu__list .menu__link {
   padding-left: 38px;
 }
+/* A page with pages under it (`className: 'sidebar-page-group'`) → its heading is a
+   page too, so it looks and behaves like the leaves around it. Selected only on
+   the page itself, not on the ones under it. */
+.menu__list .menu__list > .sidebar-page-group:not(:first-child) {
+  margin-top: 0.25rem;
+}
+.menu__list .menu__list .sidebar-page-group > .menu__list-item-collapsible > .menu__link,
+.menu__list .menu__list .sidebar-page-group > .menu__list-item-collapsible > .menu__link:hover {
+  padding: 7px 12px 7px 26px;
+  font-size: 13.5px;
+  font-weight: inherit;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.menu__list .menu__list .sidebar-page-group > .menu__list-item-collapsible > .menu__link:hover {
+  color: var(--ink);
+}
+.menu__list .menu__list .sidebar-page-group > .menu__list-item-collapsible > .menu__link[aria-current='page'] {
+  color: var(--ac);
+  font-weight: var(--weight-semibold);
+}
+.menu__list .menu__list .sidebar-page-group > .menu__list-item-collapsible > .menu__link[aria-current='page']::before {
+  content: '';
+  display: block;
+  width: 2px;
+  height: auto;
+  margin: 0;
+}
+/* Infima forces the link's own background off here, so the row carries it. */
+.menu__list .menu__list .sidebar-page-group > .menu__list-item-collapsible {
+  background: transparent;
+}
+.menu__list .menu__list .sidebar-page-group > .menu__list-item-collapsible:hover {
+  background: var(--bg-4);
+}
+.menu__list .menu__list .sidebar-page-group > .menu__list-item-collapsible:has(> [aria-current='page']) {
+  background: var(--ac-soft);
+}
 
 /* --- Table of contents (right rail) -------------------------------------- */
 /* "ON THIS PAGE" mono eyebrow header above the list, like the kit's <DocToc>. */
