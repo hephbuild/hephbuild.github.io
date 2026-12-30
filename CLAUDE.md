@@ -142,6 +142,15 @@ Do **not** hand-edit binding nodes into the lockfile — npm won't pick the chan
 consistently and `npm install` will revert it. Adding a new build platform (e.g. linux-arm64
 CI runner) needs nothing extra: a clean regen records every platform npm knows about.
 
+## TypeScript 7 (and why TypeScript 6 is still installed)
+
+`tsc` is TypeScript 7, the native compiler, installed as `@typescript/native`. It has
+no equivalent of the old compiler API, which typescript-eslint and `vite-plugin-dts`
+import from `typescript`, so that name is an alias for TypeScript 6
+(`@typescript/typescript6`, whose own command is `tsc6`). Drop the alias once both
+support 7. Don't add a plain `typescript` dependency to a workspace: it brings a second
+`tsc`. Check with `npx tsc -v`.
+
 ## Screenshots (Playwright)
 
 Browsers come from nixpkgs, NOT `npx playwright install`. The npm `playwright` dep is pinned to match `pkgs.playwright-driver` (currently **1.59.1**) — when bumping one, bump the other (`nix eval --raw nixpkgs#playwright-driver.version`).

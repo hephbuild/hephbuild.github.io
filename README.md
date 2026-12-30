@@ -36,7 +36,7 @@ provider mounted globally via a swizzled `src/theme/Root.tsx`.
 ## Toolchain
 
 - **Node 24** (provided by devenv)
-- **TypeScript 6** — strict, all TypeScript, no JavaScript
+- **TypeScript 7** — strict, all TypeScript, no JavaScript
 - **Vite 8** for the uikit library build
 - **ESLint** — Airbnb preset + `airbnb-typescript`, strict (`--max-warnings 0`)
 
