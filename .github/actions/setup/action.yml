@@ -66,7 +66,7 @@ runs:
 
     - name: Install dependencies
       if: inputs.install-dependencies == 'true' && steps.node-modules.outputs.cache-hit != 'true'
-      shell: devenv --profile ci shell bash -- -e {0}
+      shell: devenv --profile=ci shell bash -- -e {0}
       run: install
 
     # Saved here and not at the end of the job, when the build has added its own

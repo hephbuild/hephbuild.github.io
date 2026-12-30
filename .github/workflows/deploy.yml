@@ -33,7 +33,7 @@ jobs:
     # script; `-e` makes bash fail fast.
     defaults:
       run:
-        shell: devenv --profile ci shell bash -- -e {0}
+        shell: devenv --profile=ci shell bash -- -e {0}
     steps:
       - name: Checkout
         uses: actions/checkout@v6

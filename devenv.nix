@@ -27,9 +27,10 @@
     ONNXRUNTIME_NODE_INSTALL_CUDA = "skip";
   };
 
-  # CI enters the shell with `devenv --profile ci shell`. Same tools and scripts,
+  # CI enters the shell with `devenv --profile=ci shell`. Same tools and scripts,
   # without the browsers: nothing there takes screenshots, and they are 1 GB for
   # every job to restore.
+  # Keep the `=`: devenv 2.1, which CI runs, rejects `--profile ci shell`.
   profiles.ci.module = {
     env.PLAYWRIGHT_BROWSERS_PATH = lib.mkForce "";
   };
