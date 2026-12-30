@@ -4,10 +4,14 @@ import { PLAYGROUND_PROXY } from '../../constants';
 // one install.sh pulls from). The playground VM is linux/arm64.
 const ARTIFACTS_REPO = 'hephbuild/heph-artifacts-v1';
 const BINARY_ASSET = 'heph_linux_arm64';
-const PLUGIN_LIB = /^heph-(.+)-plugin_linux_arm64\.so$/;
+// A plugin's library, published only as zstd. Plugins without one (Starlark, or
+// on another plugin's host) are left out.
+const PLUGIN_LIB = /^plugin-(.+)-lib_linux_arm64\.zst$/;
+// The same in releases from before `plugin-<name>.json`.
+const OLD_PLUGIN_LIB = /^heph-(.+)-plugin_linux_arm64\.so$/;
 // Plugins with nothing to do in the playground: devenv needs Nix, gha needs a
-// GitHub Actions run.
-const SKIPPED_PLUGINS = new Set(['devenv', 'gha']);
+// GitHub Actions run, wasm only runs other plugins.
+const SKIPPED_PLUGINS = new Set(['devenv', 'gha', 'wasm']);
 
 export interface Release {
   tag: string;
@@ -15,16 +19,17 @@ export interface Release {
   latest: boolean;
   /** The heph binary for linux/arm64. */
   binary: string;
-  /** External plugins shipped with this release, by manifest stem (`heph-go-plugin`). */
+  /** External plugins shipped with this release, by name. */
   plugins: PluginAsset[];
   /** Byte size of every asset, by name. */
   sizes: Record<string, number>;
 }
 
 export interface PluginAsset {
-  /** Manifest stem, e.g. `heph-go-plugin`. */
-  stem: string;
+  /** Its name, e.g. `go`. */
+  id: string;
   manifest: string;
+  /** The library's asset, without the `.zst` of its compressed copy. */
   lib: string;
 }
 
@@ -38,14 +43,14 @@ interface GhRelease {
 function toRelease(r: GhRelease, latestTag: string): Release {
   const names = new Set(r.assets.map((a) => a.name));
   const plugins = [...names]
-    .map((lib) => PLUGIN_LIB.exec(lib)?.[1])
-    .filter((id): id is string => !!id && !SKIPPED_PLUGINS.has(id) && names.has(`heph-${id}-plugin.json`))
-    .sort()
-    .map((id): PluginAsset => ({
-      stem: `heph-${id}-plugin`,
-      manifest: `heph-${id}-plugin.json`,
-      lib: `heph-${id}-plugin_linux_arm64.so`,
-    }));
+    .map((name): PluginAsset | null => {
+      const id = PLUGIN_LIB.exec(name)?.[1];
+      if (id) return { id, manifest: `plugin-${id}.json`, lib: `plugin-${id}-lib_linux_arm64` };
+      const oldId = OLD_PLUGIN_LIB.exec(name)?.[1];
+      return oldId ? { id: oldId, manifest: `heph-${oldId}-plugin.json`, lib: name } : null;
+    })
+    .filter((p): p is PluginAsset => !!p && !SKIPPED_PLUGINS.has(p.id) && names.has(p.manifest))
+    .sort((a, b) => a.id.localeCompare(b.id));
   return {
     tag: r.tag_name,
     latest: r.tag_name === latestTag,
@@ -181,7 +186,8 @@ function collect(): Sink {
 
 /**
  * Decodes a zstd stream as it arrives, so decoding overlaps the download.
- * The result must come to `expected` bytes, the plain asset's size.
+ * The result must come to `expected` bytes, the plain asset's size, unless 0:
+ * not known.
  */
 async function zstdDecoder(expected: number): Promise<Sink> {
   const { Decompress } = await import('fzstd');
@@ -251,7 +257,7 @@ async function download(
 /**
  * Download one asset through the proxy, retrying a dropped or stalled
  * transfer. With `decodedSize`, the asset is a zstd stream that decodes to
- * that many bytes, and the decoded bytes are returned.
+ * that many bytes (0: not known), and the decoded bytes are returned.
  */
 async function downloadRetrying(
   release: Release,
@@ -280,7 +286,7 @@ async function downloadRetrying(
  * Download a release asset through the proxy, reporting bytes as they land
  * (see transferSize). Where the release publishes a zstd copy, that is
  * fetched and decoded instead, about a quarter of the bytes; should it fail,
- * the plain asset is fetched. Release tags are immutable, so the decoded
+ * the plain asset is fetched, if the release has it. Release tags are immutable, so the decoded
  * asset is kept in Cache Storage under its GitHub URL and later boots skip
  * the download.
  */
@@ -304,7 +310,7 @@ export async function fetchAsset(
   const blob = zst
     ? await downloadRetrying(release, zst, release.sizes[name] ?? 0, onBytes, signal)
       .catch((e: unknown) => {
-        if (signal?.aborted) throw e;
+        if (signal?.aborted || !(name in release.sizes)) throw e;
         // eslint-disable-next-line no-console -- the boot carries on regardless
         console.warn(`${zst} failed, fetching ${name} instead:`, e);
         onBytes(0);

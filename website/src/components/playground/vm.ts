@@ -5,7 +5,9 @@ import {
 import {
   COMPAT_LIB, COMPLETION, HEPH_BIN, IMAGE_PATH,
 } from './image';
-import { fetchAsset, transferSize, type Release } from './releases';
+import {
+  assetUrl, fetchAsset, transferSize, type Release,
+} from './releases';
 
 export type Stage = 'download' | 'boot' | 'install' | 'ready';
 
@@ -48,7 +50,7 @@ const ROOT = { user: 'root', cwd: '/root' } as const;
 // Options a plugin refuses to load without. The go plugin needs a toolchain;
 // `host` uses the one `apk add go` installs.
 const PLUGIN_OPTIONS: Record<string, string> = {
-  'heph-go-plugin': '    options:\n      gotool: host\n',
+  go: '    options:\n      gotool: host\n',
 };
 
 /**
@@ -168,6 +170,34 @@ export async function checkBrowser(): Promise<void> {
   }
 }
 
+interface PluginManifest {
+  /** The format's number; releases from before `plugin-<name>.json` have none. */
+  manifest?: number;
+  name: string;
+  version?: string;
+  assets?: Record<string, { url?: string }[]>;
+}
+
+/**
+ * A published manifest, changed to use the library `lib` beside it. The plugin's
+ * other files keep their URLs, made absolute: heph downloads them when a target
+ * needs them.
+ */
+function mountedManifest(m: PluginManifest, lib: string, tag: string): object {
+  if (m.manifest === undefined) {
+    return {
+      name: m.name,
+      version: m.version,
+      artifacts: [{ os: 'linux', arch: 'arm64', path: `./${lib}` }],
+    };
+  }
+  const assets = Object.fromEntries(Object.entries(m.assets ?? {}).map(([name, variants]) => [
+    name,
+    variants.map((v) => (v.url ? { ...v, url: new URL(v.url, assetUrl(tag, '')).href } : v)),
+  ]));
+  return { ...m, assets: { ...assets, lib: [{ os: 'linux', arch: 'arm64', local: lib }] } };
+}
+
 /**
  * Download heph + every plugin of `release`, boot and set up a VM meanwhile,
  * and install them. Plugins are mounted read-only; the binary is copied
@@ -237,16 +267,12 @@ export async function bootPlayground(
     const tree: Record<string, Uint8Array | string> = {};
     await Promise.all(release.plugins.map(async (p) => {
       const text = await assets.get(p.manifest)!.text();
-      const m = JSON.parse(text) as { name: string; version?: string };
-      tree[p.manifest] = JSON.stringify({
-        name: m.name,
-        version: m.version,
-        artifacts: [{ os: 'linux', arch: 'arm64', path: `./${p.lib}` }],
-      }, null, 2);
+      const m = JSON.parse(text) as PluginManifest;
+      tree[p.manifest] = JSON.stringify(mountedManifest(m, p.lib, release.tag), null, 2);
       tree[p.lib] = new Uint8Array(await assets.get(p.lib)!.arrayBuffer());
     }));
     const entries = release.plugins
-      .map((p) => `  - path: ${PLUGIN_DIR}/${p.manifest}\n${PLUGIN_OPTIONS[p.stem] ?? ''}`)
+      .map((p) => `  - path: ${PLUGIN_DIR}/${p.manifest}\n${PLUGIN_OPTIONS[p.id] ?? ''}`)
       .join('');
     if (release.plugins.length) {
       onProgress({ stage: 'install', detail: `${release.plugins.length} plugins` });
@@ -264,7 +290,7 @@ export async function bootPlayground(
         ...Object.entries(ex.files).map(([path, content]): [string, string] => [`${root}/${path}`, content]),
       ];
     });
-    const pluginNames = release.plugins.map((p) => p.stem.replace(/^heph-|-plugin$/g, ''));
+    const pluginNames = release.plugins.map((p) => p.id);
     files.push(['/etc/heph-welcome', WELCOME(release.tag, EXAMPLES, pluginNames)]);
     // One script of heredocs instead of a round-trip per file: much faster.
     const script = files.map(([path, content]) => (
