@@ -193,7 +193,9 @@ The full setups for each store are on the plugin pages:
 
 :::note
 A build never fails because the cache is unreachable or the credential is
-missing. heph warns, turns that cache off for the run, and builds locally.
+missing. heph warns, turns that cache off for the run, and builds locally. It does
+fail when a target the credential needs, such as its CLI, fails to build. See
+[When a target the credential needs fails](/docs/concepts/remote-cache#when-a-target-the-credential-needs-fails).
 :::
 
 ## 5. Check that it works
