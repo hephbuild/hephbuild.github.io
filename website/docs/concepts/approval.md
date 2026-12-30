@@ -62,9 +62,9 @@ decision:
 - Press `y` to approve and continue execution.
 - Press `n` to reject — the target fails immediately with a clear error.
 
-In the full TUI the prompt appears inline on the progress view. In a plain
-terminal session the notice prints to stderr and heph reads your answer from the
-controlling terminal.
+The prompt appears inline on the progress view. With `--no-tui` there is no
+prompt, even in a terminal: the run behaves as a
+[non-interactive one](#non-interactive-runs).
 
 ### Getting notified
 
@@ -95,7 +95,21 @@ heph run //infra:deploy --auto-approve
 
 `--auto-approve` approves all gated targets in the run without prompting. The
 notice still prints to stderr — the decision is automatic but the notice is
-never suppressed.
+never suppressed. It is framed like a target's log, and names the target it is
+for:
+
+```text
+ INFO approval: what //infra:deploy shows before it runs
+    ╭─[plan · 3 lines]
+  1 │ + bucket
+  2 │ ~ table
+  3 │ - queue
+    ╰────
+ INFO approval: auto-approved //infra:deploy (--auto-approve)
+```
+
+The notice is shown in full up to 4 MiB. Past that it is cut, and its last line
+says how to see the rest. An empty notice prints `(empty)`.
 
 :::warning
 Running without a terminal and without `--auto-approve` fails with a clear

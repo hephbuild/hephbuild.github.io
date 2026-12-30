@@ -204,9 +204,10 @@ target(
 
 ```bash title="terminal"
 $ heph run //infra:deploy
- INFO notice plan:
-would roll out to eu-west-1
-
+ INFO approval: what //infra:deploy shows before it runs
+    ╭─[plan · 1 line]
+  1 │ would roll out to eu-west-1
+    ╰────
  WARN approval: //infra:deploy requires approval; pass --auto-approve to proceed
 ✗ //infra:deploy
   approval //infra:deploy: approval denied for //infra:deploy
@@ -222,9 +223,10 @@ The pipeline that is allowed to deploy says so explicitly:
 
 ```bash title="terminal"
 $ heph run //infra:deploy --auto-approve
- INFO notice plan:
-would roll out to eu-west-1
-
+ INFO approval: what //infra:deploy shows before it runs
+    ╭─[plan · 1 line]
+  1 │ would roll out to eu-west-1
+    ╰────
  INFO approval: auto-approved //infra:deploy (--auto-approve)
 ```
 
