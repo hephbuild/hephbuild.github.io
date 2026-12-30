@@ -141,7 +141,7 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: 'category',
-      label: 'Write a plugin',
+      label: 'Authoring a plugin',
       collapsible: false,
       items: [
         'plugin-authoring/index',

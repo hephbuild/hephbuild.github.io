@@ -1,10 +1,10 @@
 ---
-title: "Write a plugin"
+title: "Authoring a plugin"
 description: When to write a heph plugin, and how to choose between Starlark, a native library and another plugin's host.
 slug: /plugin-authoring
 ---
 
-# Write a plugin
+# Authoring a plugin
 
 A plugin adds functions, drivers, providers and other components to heph. You
 can keep one in your repo for your own team, or publish it for others.

@@ -144,7 +144,7 @@ plugins:
 
 `path:` and `url:` plugins are supported on Unix only.
 
-To make one, see [Write a plugin](/docs/plugin-authoring).
+To make one, see [Authoring a plugin](/docs/plugin-authoring).
 
 ### Pinning manifests with checksums
 

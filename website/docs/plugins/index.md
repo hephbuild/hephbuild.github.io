@@ -14,7 +14,7 @@ when you write `driver = "bash"` in a BUILD file, you are reaching for a driver
 registered by the [Exec](./exec.md) plugin; when heph scans the workspace for
 BUILD files, that is a provider at work.
 
-To add your own, see [Write a plugin](/docs/plugin-authoring).
+To add your own, see [Authoring a plugin](/docs/plugin-authoring).
 
 ## Naming
 
