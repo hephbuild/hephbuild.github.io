@@ -41,7 +41,7 @@ own). Sources under `https://hephbuild.github.io/docs/plugins/` and
 |---|---|---|
 | Buildfile | Scan the workspace for Starlark BUILD files and parse `target()` definitions. | Built-in; register under `plugins:` as `builtin: buildfile`. |
 | Query | Select targets dynamically by label/package/prefix/output, returning a group. | Built-in, always on. |
-| Go | Analyze Go packages and generate build/test targets (also registers the `go_*` drivers). | External plugin — not compiled in. Load via `plugins: - path:` or `- url:` pointing at `heph-go-plugin.json`. For Go work, defer to the `heph-go` plugin. |
+| Go | Analyze Go packages and generate build/test targets (also registers the `go_*` drivers). | External plugin — not compiled in. Load via `plugins: - path:` or `- url:` pointing at `plugin-go.json`. For Go work, defer to the `heph-go` plugin. |
 
 ## Runners
 
@@ -53,8 +53,8 @@ bare host. The exec drivers (`exec`/`bash`) take a `runner` field/option (see
 
 | Plugin | Driver | Describes | Registration |
 |---|---|---|---|
-| Devenv | `devenv.runner` | A [devenv](https://devenv.sh) shell. | External plugin. Load via `plugins: - path:` or `- url:` pointing at `heph-devenv-plugin.json`. |
-| OCI | `oci.runner` | A running container, held open for the build. | Part of the `oci` plugin's manifest (`heph-oci-plugin.json`). |
+| Devenv | `devenv.runner` | A [devenv](https://devenv.sh) shell. | External plugin. Load via `plugins: - path:` or `- url:` pointing at `plugin-devenv.json`. |
+| OCI | `oci.runner` | A running container, held open for the build. | Part of the `oci` plugin's manifest (`plugin-oci.json`). |
 
 Full contract (the `runner.json` shape, environment composition, writing your
 own): `concepts.md` → *Runners*, or
@@ -242,7 +242,7 @@ needed, else exclude it (`… && !//x:y`) to silence the warning.
   key, and the group name is not in it.
 
 ### GitHub (`heph.gh.*`)
-External plugin: load `heph-gh-plugin.json` under `plugins:`. Its functions go
+External plugin: load `plugin-gh.json` under `plugins:`. Its functions go
 in an `auth.credential` target.
 - **Sources:** `heph.gh.app_token(app_id, private_key_env, owner,
   repositories=, permissions=, api_url=)` = a GitHub App installation token;

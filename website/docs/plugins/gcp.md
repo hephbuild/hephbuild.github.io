@@ -13,8 +13,8 @@ Cloud and hand them to a target.
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-gcp-plugin.json
-    checksum: sha256:<hex>   # optional; pin from heph-gcp-plugin.json.sha256
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-gcp.json
+    checksum: sha256:<hex>   # from plugin-gcp.json.sha256
 ```
 
 ## Remote cache

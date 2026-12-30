@@ -15,12 +15,12 @@ The `gh` plugin does two things:
 ## Enabling it
 
 The GitHub plugin is an **external plugin**: a shared library with a manifest
-file (`heph-gh-plugin.json`).
+file (`plugin-gh.json`).
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-gh-plugin.json
-    checksum: sha256:<hex>   # optional; pin from heph-gh-plugin.json.sha256
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-gh.json
+    checksum: sha256:<hex>   # from plugin-gh.json.sha256
 ```
 
 See [Pinning manifests with checksums](/docs/reference/configuration#pinning-manifests-with-checksums)
@@ -251,7 +251,7 @@ so local runs are unaffected:
 
 ```yaml title="ci.hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-gh-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-gh.json
     checksum: sha256:<hex>
     options:
       hook:

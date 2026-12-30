@@ -23,9 +23,33 @@ A plugin's drivers are named `<plugin>.<driver>` in a BUILD file: `driver = "oci
 List every loaded plugin with the full name of each driver, function and runner it provides:
 
 ```bash title="terminal"
-heph tool plugins
-heph tool plugins --json
+heph tool plugin list
+heph tool plugin list --json
 ```
+
+## heph's own plugins
+
+Some plugins ship as separate files with each heph release, and are added by
+URL. The manifest of each is named `plugin-<name>.json`:
+
+| Plugin | Manifest |
+|---|---|
+| [AWS](./aws.md) | `plugin-aws.json` |
+| [Azure](./azure.md) | `plugin-azure.json` |
+| [Devenv](./devenv.md) | `plugin-devenv.json` |
+| [GCP](./gcp.md) | `plugin-gcp.json` |
+| [GitHub](./gh.md) | `plugin-gh.json` |
+| [Go](./go.md) | `plugin-go.json` |
+| [OCI](./oci.md) | `plugin-oci.json` |
+
+Add one with its URL. heph pins it by checksum in `.hephconfig`:
+
+```bash title="terminal"
+heph tool plugin add https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
+```
+
+Coming from an older heph? See
+[Upgrading plugin entries](/docs/reference/configuration#upgrading-plugin-entries).
 
 ## Drivers
 

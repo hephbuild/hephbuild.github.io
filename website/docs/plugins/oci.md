@@ -26,17 +26,16 @@ This plugin registers ten drivers: `oci.docker_build`, `oci.image`,
 
 The OCI plugin is an **external plugin** — it is not compiled into the heph
 binary. It ships as a shared library (cdylib) with a manifest file
-(`heph-oci-plugin.json`) and takes no options.
+(`plugin-oci.json`) and takes no options.
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-oci-plugin.json
-    checksum: sha256:<hex>   # optional; pin from heph-oci-plugin.json.sha256
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-oci.json
+    checksum: sha256:<hex>   # from plugin-oci.json.sha256
 ```
 
-The `checksum` field is optional but recommended — it pins the manifest to a
-known digest so a tampered or misdelivered manifest is rejected before
-loading. See [Pinning manifests with checksums](/docs/reference/configuration#pinning-manifests-with-checksums)
+The `checksum` is required: heph refuses to load a manifest that doesn't match
+it. See [Pinning manifests with checksums](/docs/reference/configuration#pinning-manifests-with-checksums)
 for details.
 
 ## Building an image

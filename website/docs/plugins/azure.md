@@ -14,8 +14,8 @@ The Azure plugin serves Azure Blob Storage
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-azure-plugin.json
-    checksum: sha256:<hex>   # optional; pin from heph-azure-plugin.json.sha256
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-azure.json
+    checksum: sha256:<hex>   # from plugin-azure.json.sha256
 ```
 
 ## Remote cache

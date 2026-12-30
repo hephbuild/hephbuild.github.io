@@ -13,8 +13,8 @@ hand them to a target.
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-aws-plugin.json
-    checksum: sha256:<hex>   # optional; pin from heph-aws-plugin.json.sha256
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-aws.json
+    checksum: sha256:<hex>   # from plugin-aws.json.sha256
 ```
 
 ## Remote cache

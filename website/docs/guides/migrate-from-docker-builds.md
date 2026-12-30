@@ -50,7 +50,8 @@ Set heph up with [Set up a repo](/docs/guides/set-up-a-repo), and add the
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-oci-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-oci.json
+    checksum: sha256:<hex>
 ```
 
 Say this is the Dockerfile:

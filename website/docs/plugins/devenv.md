@@ -20,18 +20,17 @@ This plugin registers a single driver, `devenv.runner`.
 
 The Devenv plugin is an **external plugin** — it is not compiled into the heph
 binary. It ships as a shared library (cdylib) with a manifest file
-(`heph-devenv-plugin.json`). Requires `devenv` on the host `PATH` (or pinned
+(`plugin-devenv.json`). Requires `devenv` on the host `PATH` (or pinned
 via the `bin` option below).
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-devenv-plugin.json
-    checksum: sha256:<hex>   # optional; pin from heph-devenv-plugin.json.sha256
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-devenv.json
+    checksum: sha256:<hex>   # from plugin-devenv.json.sha256
 ```
 
-The `checksum` field is optional but recommended — it pins the manifest to a
-known digest so a tampered or misdelivered manifest is rejected before
-loading. See [Pinning manifests with checksums](/docs/reference/configuration#pinning-manifests-with-checksums)
+The `checksum` is required: heph refuses to load a manifest that doesn't match
+it. See [Pinning manifests with checksums](/docs/reference/configuration#pinning-manifests-with-checksums)
 for details.
 
 ### Options
