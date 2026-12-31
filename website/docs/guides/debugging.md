@@ -95,16 +95,16 @@ $ # … whatever made it rebuild …
 $ heph inspect hashin --inputs //:bundle > after.txt
 $ diff before.txt after.txt
 1c1
-< fdf506b165bb8d22
+< k4-2696ad2f1b2118fe
 ---
-> a70c6ea2259d34e0
-5c5
-<   f886af0998703d77 output| all_groups
+> k4-5ffe4b5a01ad2419
+9c9
+<   //@heph/fs:file@f=src/util.txt f886af0998703d77 output| all_groups
 ---
->   4549ad11c5fa73e6 output| all_groups
+>   //@heph/fs:file@f=src/util.txt 4549ad11c5fa73e6 output| all_groups
 ```
 
-Line 5 belongs to `src/util.txt`: that input changed. When the changed input
+Line 9 is `src/util.txt`: that input changed. When the changed input
 is another target, repeat the question on that target.
 
 | The input that keeps changing | Fix |

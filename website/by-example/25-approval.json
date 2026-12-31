@@ -40,13 +40,13 @@
     {
       "note": "In a terminal, heph would show the notice and prompt for `y` or `n`. This example runs without a terminal, so there is nothing to prompt on and the target refuses.",
       "cmd": "heph run //:apply",
-      "output": " INFO notice plan:\n+ create bucket assets\n\n WARN approval: //:apply requires approval; pass --auto-approve to proceed\n✗ //:apply\n  approval //:apply: approval denied for //:apply\n1 failed: //:apply",
+      "output": " INFO approval: what //:apply shows before it runs\n    ╭─[plan · 1 line]\n  1 │ + create bucket assets\n    ╰────\n WARN approval: //:apply requires approval; pass --auto-approve to proceed\n✗ //:apply\n  approval //:apply: approval denied for //:apply\n1 failed: //:apply",
       "exit": 1
     },
     {
       "note": "Without a terminal, pass `--auto-approve` to proceed. The notice is still printed.",
       "cmd": "heph run //:apply --auto-approve --cat-out",
-      "output": " INFO notice plan:\n+ create bucket assets\n\n INFO approval: auto-approved //:apply (--auto-approve)\napplied:\n+ create bucket assets",
+      "output": " INFO approval: what //:apply shows before it runs\n    ╭─[plan · 1 line]\n  1 │ + create bucket assets\n    ╰────\n INFO approval: auto-approved //:apply (--auto-approve)\napplied:\n+ create bucket assets",
       "summary": "matched 1 / 1, done 2, err 0, running 0, cache 1 hit / 0 miss"
     }
   ],
