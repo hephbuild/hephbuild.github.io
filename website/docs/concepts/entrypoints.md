@@ -35,7 +35,9 @@ invoked on its own, by address.
 `out`, `cache`, `codegen`, `support_files`, `pass_env`, `runtime_pass_env`,
 `runtime_env` and `runner` are refused on an entrypoint. So is
 [`approval`](/docs/concepts/approval): put it on a `cache = False` target in the
-entrypoint's `deps` instead.
+entrypoint's `deps` instead. `transitive` is refused too, because nothing can
+depend on an entrypoint: put what its own run needs in its `deps`, `tools` and
+`env`.
 
 The command sees your environment unchanged, with the target's `env` and
 credentials layered on top. `$HEPH_ROOT` is the real workspace root.

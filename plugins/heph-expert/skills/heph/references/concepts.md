@@ -84,6 +84,14 @@ present inputs through a FUSE overlay — opt-in via the `fuse` block in
 `.hephconfig` (`true | false | auto`; `auto` decides per target). Contents are
 identical either way; only how the files get there differs.
 
+**Output collisions.** Two inputs in each other's way fail the target with
+`output collision: …`, whatever their order: two targets bringing one path (even
+with the same bytes), two outputs of one target disagreeing on a path's
+executable bit or symlink destination, or one input bringing a file/symlink at a
+path and another something below it (`lib -> usr/lib` and `lib/x`). Fix: exclude
+the path from a glob, depend on one output group, or move files with `relocate`.
+Checked only when the target executes, so a cached result is still served.
+
 **Inspecting.** When a target fails, step inside with
 `heph run <addr> --shell` (bash driver): you get the exact inputs, tools and
 env, can list `$SRC_*`, and re-run the command by hand.
