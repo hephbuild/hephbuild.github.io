@@ -54,6 +54,25 @@ const config: Config = {
 
   onBrokenLinks: 'throw',
 
+  future: {
+    // Rspack, SWC and Lightning CSS instead of webpack, Babel and cssnano.
+    faster: {
+      rspackBundler: true,
+      rspackPersistentCache: true,
+      swcJsLoader: true,
+      swcJsMinimizer: true,
+      lightningCssMinimizer: true,
+      mdxCrossCompilerCache: true,
+      ssgWorkerThreads: true,
+      gitEagerVcs: true,
+      // Off: it writes `href=/>`, which the OpenGraph plugin then rewrites to an
+      // empty `href`, breaking the logo's link in the static pages.
+      swcHtmlMinimizer: false,
+    },
+    // Needed by the static-page worker threads that `faster` turns on.
+    v4: { removeLegacyPostBuildHeadAttribute: true },
+  },
+
   plugins: [
     // By example: writes docs/by-example from by-example/*.json. The remark
     // plugin given to the docs preset below lays those pages out.
