@@ -99,7 +99,7 @@ and the `heph.aws.*` sources. Register it first:
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-aws-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-aws.json
     checksum: sha256:<hex>
 ```
 

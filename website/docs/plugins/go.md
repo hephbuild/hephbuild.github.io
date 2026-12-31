@@ -26,33 +26,32 @@ interact with them directly.
 
 The Go plugin is an **external plugin** — it is not compiled into the heph
 binary. It ships as a shared library (cdylib) with a manifest file
-(`heph-go-plugin.json`). A single `plugins:` entry loads the provider and all
-four drivers at once.
+(`plugin-go.json`). A single `plugins:` entry loads the provider and all
+its drivers at once.
 
 Use `url:` to have heph fetch and cache the plugin automatically:
 
 ```yaml title=".hephconfig"
 plugins:
   - builtin: exec
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-go-plugin.json
-    checksum: sha256:<hex>   # optional; pin from heph-go-plugin.json.sha256
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
+    checksum: sha256:<hex>   # from plugin-go.json.sha256
 ```
 
 The Go plugin's test targets run with the `exec` driver, so keep
 `builtin: exec` in the list. For a walk-through from an empty config to CI, see
 [Set up a Go monorepo](/docs/guides/go-monorepo).
 
-The `checksum` field is optional but recommended — it pins the manifest to a
-known digest so a tampered or misdelivered manifest is rejected before loading.
-See [Pinning manifests with checksums](/docs/reference/configuration#pinning-manifests-with-checksums)
+The `checksum` is required: heph refuses to load a manifest that doesn't match
+it. See [Pinning manifests with checksums](/docs/reference/configuration#pinning-manifests-with-checksums)
 for details.
 
 ## Configuration
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-go-plugin.json
-    checksum: sha256:<hex>   # optional
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
+    checksum: sha256:<hex>
     options:
       gotool: "1.27.0"       # required — pinned version, "host", or a target address
       skip: []               # optional
@@ -66,10 +65,10 @@ plugins:
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `gotool` | `string` | **required** | Go toolchain to use. Set to a pinned version like `"1.27.0"` to download the SDK hermetically from `go.dev/dl`, `"host"` to use the `go` binary already on the host's `PATH`, or a target address like `"//@heph/bin:go"` to use the toolchain a target produces. |
-| `govet` | `string` (target address) | the plugin's own published `heph-govet` build | The `heph-govet` binary that [lint and format targets](#linting-and-formatting) run. See [Pinning the analyzer binary](#pinning-the-analyzer-binary). |
+| `govet` | `string` (target address) | the `heph-govet` that ships with the plugin | The `heph-govet` binary that [lint and format targets](#linting-and-formatting) run. See [Pinning the analyzer binary](#pinning-the-analyzer-binary). |
 | `cctool` | `string` (target address) | the host's `cc`, via [hostbin](./hostbin.md) (`//@heph/bin:cc`) | The C compiler a [race-detector](#race-detector) build stages where it needs cgo. Only resolved when such a build actually runs. |
 | `runner` | `string` (target address) | unset | Exec [runner](/docs/concepts/runners) every Go tool (`go list`, `go tool compile`/`asm`/`pack`, `gofmt`, `heph-govet`) runs under, or `"local"`. Reaches the `go_*` drivers as their default and this provider's own `bash` targets (the standard library install, the third-party module download) as their `runner` field. See [Running Go tools under a runner](#running-go-tools-under-a-runner). |
-| `checksums` | `map[string, string]` | `{}` | Expected SHA-256 digests for hermetic SDK tarballs, keyed `"<version>/<goos>/<goarch>"` (e.g. `"1.27.0/linux/amd64"`), and for `govet` release downloads, keyed `"govet/<tag>/<goos>/<goarch>"`. Look up SDK values at [go.dev/dl/?mode=json](https://go.dev/dl/?mode=json). When a key is missing the download is unverified (a warning is logged). SDK checksums have no effect when `gotool = "host"`. |
+| `checksums` | `map[string, string]` | `{}` | Expected SHA-256 digests for hermetic SDK tarballs, keyed `"<version>/<goos>/<goarch>"` (e.g. `"1.27.0/linux/amd64"`). Look up values at [go.dev/dl/?mode=json](https://go.dev/dl/?mode=json). When a key is missing the download is unverified (a warning is logged). Has no effect when `gotool = "host"`. |
 | `dlv` | `string` (target address) | unset | The target whose single output is the `dlv` executable that `test_debug` runs. See [Debugging a test](#debugging-a-test). |
 | `skip` | `string[]` | `[]` | Workspace-relative glob patterns for directories to exclude from Go package discovery. |
 | `walk_db` | path | `<homeDir>/heph-plugin-go-fswalk.db` | Path to the filesystem walk cache database. |
@@ -239,7 +238,8 @@ Each pattern is matched against the workspace-relative path of the directory.
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-go-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
+    checksum: sha256:<hex>
     options:
       gotool: "1.27.0"
       skip:
@@ -381,7 +381,7 @@ heph ships no delve. The `dlv` option names a target whose single output is the
 
 ```yaml title=".hephconfig"
 plugins:
-  - path: ~/.heph/plugins/go/heph-go-plugin.json
+  - path: ~/.heph/plugins/go/plugin-go.json
     options:
       gotool: "1.26.4"
       dlv: "//@heph/bin:dlv"
@@ -729,11 +729,9 @@ formatters:
 
 ### Pinning the analyzer binary
 
-Lint and format targets run through `heph-govet`, a binary the plugin
-downloads and verifies automatically the first time it's needed — nothing to
-configure by default. The default download is itself an [HTTP Fetch](./http-fetch.md)
-target, checksum-verified against a digest baked into the plugin at release
-time.
+Lint and format targets run through `heph-govet`, a binary that ships with the
+plugin. heph downloads it the first time a target needs it, and verifies it
+against the plugin's manifest. There is nothing to configure.
 
 Point the `govet` option at a different target address to use another build
 instead — for example one that compiles `heph-govet` from a local source
@@ -748,9 +746,6 @@ options:
 Building `heph-govet` from source needs a Go toolchain of at least the
 version its own module targets — set `gotool` accordingly, or the build
 fails. The plugin's default published binary is unaffected either way.
-
-Add a `"govet/<tag>/<goos>/<goarch>"` entry to `checksums` to verify a pinned
-`govet` release download other than the plugin's own build.
 
 ## Logs
 

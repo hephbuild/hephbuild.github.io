@@ -27,12 +27,13 @@ You should not interact with these drivers directly; they are internal plumbing.
 ## Registration
 
 The Go plugin is an **external plugin** (not compiled into the heph binary). A
-single `plugins:` entry loads the provider and all four drivers:
+single `plugins:` entry loads the provider and all its drivers:
 
 ```yaml title=".hephconfig"
 plugins:
   - builtin: exec          # required: the test targets run with it
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/<HEPH_VERSION_URL>/heph-go-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
+    checksum: sha256:<hex> # from plugin-go.json.sha256; required
     options:
       gotool: "1.27.0"       # required — pinned version, "host", or a target address
       skip: []               # optional
@@ -46,10 +47,10 @@ plugins:
 | Option     | Type                 | Default      | Description |
 |------------|----------------------|--------------|-------------|
 | `gotool`   | `string`             | **required** | Go toolchain to use. Set to a pinned version like `"1.27.0"` (hermetic SDK downloaded from `go.dev/dl`), `"host"` (use the `go` binary already on the host's `PATH`), or a target address like `"//@heph/bin:go"` (use the toolchain a target produces). |
-| `govet`    | `string` (target addr) | the plugin's own published `heph-govet` build | The `heph-govet` binary lint/format targets run — see "Linting and formatting" below. |
+| `govet`    | `string` (target addr) | the `heph-govet` that ships with the plugin | The `heph-govet` binary lint/format targets run — see "Linting and formatting" below. |
 | `cctool`   | `string` (target addr) | the host's `cc` via the `hostbin` provider (`//@heph/bin:cc`) | The C compiler a race-detector build stages where it needs cgo — see "Race detector" below. Only resolved when such a build actually runs. |
 | `runner`   | `string` (target addr) | unset        | Exec runner every Go tool (`go list`, `go tool compile`/`asm`/`pack`, `gofmt`, `heph-govet`) runs under, or `"local"`. Reaches the `go_*` drivers as their default and this provider's own `bash` targets (the std install, the thirdparty download) as their `runner` field. See "Running under a runner" below. |
-| `checksums` | `map[string, string]` | `{}`        | Expected SHA-256 digests for hermetic SDK tarballs, keyed `"<version>/<goos>/<goarch>"` (e.g. `"1.27.0/linux/amd64"`), and for `govet` release downloads, keyed `"govet/<tag>/<goos>/<goarch>"`. Look up SDK values at https://go.dev/dl/?mode=json. Without an entry the download is unverified (warning logged). SDK entries have no effect when `gotool = "host"`. |
+| `checksums` | `map[string, string]` | `{}`        | Expected SHA-256 digests for hermetic SDK tarballs, keyed `"<version>/<goos>/<goarch>"` (e.g. `"1.27.0/linux/amd64"`). Look up values at https://go.dev/dl/?mode=json. Without an entry the download is unverified (warning logged). No effect when `gotool = "host"`. |
 | `dlv`      | `string` (target addr) | unset      | Absolute address of a target whose single output is the `dlv` executable `test_debug`/`xtest_debug` run (e.g. `//@heph/bin:dlv`). Unset: the debug families exist but declare no endpoint, and running one fails naming the option. See "Editor test targets" below. |
 | `skip`     | `string[]`           | `[]`         | Workspace-relative glob patterns for directories to exclude from Go package discovery. Each pattern is matched against the directory's workspace-relative path. |
 | `walk_db`  | path                 | `<homeDir>/heph-plugin-go-fswalk.db` | Path to the filesystem walk cache database. |
@@ -429,11 +430,10 @@ extra-rules}`; `settings.goimports.local-prefixes` (sorts/groups only — does n
 add missing imports); `exclusions.{generated,paths}` same shape as linter
 exclusions.
 
-`heph-govet` (the analyzer/formatter binary) downloads automatically via a
-built-in `http_fetch` target — nothing to configure by default. Point the
+`heph-govet` (the analyzer/formatter binary) ships with the plugin
+and downloads the first time it is needed — nothing to configure. Point the
 `govet` provider option at another target address (e.g. a local build) to use
-a different binary; pin a non-default release download with a
-`"govet/<tag>/<goos>/<goarch>"` entry in `checksums`. Building it from
+a different binary. Building it from
 source needs a `gotool` at least as new as that module's own target version,
 or the build fails; the plugin's default published binary is unaffected.
 
@@ -821,7 +821,7 @@ actually needs the bytes to satisfy `//go:embed` patterns.
 | Unsure which `provider_state` a package actually sees | multiple ancestors declare the same key | Run `heph inspect states //pkg --inherited` to see the whole chain, root first. |
 | A named `link` dep group ends up merged with the plugin's own deps | named group reused an internal group name (`link_deps`, `lib_*`, `gosdk`, …) | Rename the group — named groups are staged verbatim, not namespaced. |
 | `heph query all <pkg>` shows no `lint-check`/`lint`/`format-check`/`format` | no `.golangci.yml`/`.golangci.yaml` at the package's module root, or `provider_state(lint = False)` applies | Add a golangci config to opt the module in; check `provider_state` (`lint = False` only drops `lint-check`/`lint`, not `format`/`format-check`). |
-| `lint`/`format` targets fail to resolve; error mentions `govet` | the `govet` option addr can't be built/fetched (e.g. a release asset that doesn't exist) | Point `govet` at a working target address, or clear an incorrect override so the default download is used. |
+| `lint`/`format` targets fail to resolve; error mentions `govet` | the `govet` option addr can't be built, or names a `//@heph/go/govet/…` target, which no longer exists | Point `govet` at a working target address, or clear an incorrect override so the one that ships with the plugin is used. |
 | Suppressed finding still reports | `//nolint` names `gosimple`/`stylecheck`, or isn't at the start of the comment | For any SA/S/ST/QF finding, use `//nolint:staticcheck`; the directive must start the comment. |
 | Lint targets fail with "looks like a golangci-lint v1 config" | `.golangci.yml` uses v1 keys or the `gosimple`/`stylecheck` names | Convert with `golangci-lint migrate`. |
 | `lint-check` newly reports staticcheck or `inline` findings | `default: standard` runs govet + staticcheck; govet's `inline` is on by default | `default: none` + `enable: [govet]`; or `linters.settings.govet.disable: [inline]`. |

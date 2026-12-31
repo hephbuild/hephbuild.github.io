@@ -55,20 +55,20 @@
       "summary": "matched 1 / 1, done 3, err 0, running 0, cache 0 hit / 1 miss"
     },
     {
-      "note": "The first line is the input hash. Below it, each input and its own hash. Keep a copy.",
+      "note": "The first line is the input hash. Below it, the target's definition, then each input with its own hash. Keep a copy.",
       "cmd": "heph inspect hashin --inputs //:bundle 2>/dev/null | tee before.txt",
-      "output": "fdf506b165bb8d22\n//@heph/fs:file@f=src/main.txt id=dep|main selection=all\n  731dde0ba579b1d1 output| all_groups\n//@heph/fs:file@f=src/util.txt id=dep|util selection=all\n  f886af0998703d77 output| all_groups"
+      "output": "k4-2696ad2f1b2118fe\ndriver bash\ndef_hash 35653733626232303537643765613334\noutput|\n  file bundle.txt\n//@heph/fs:file@f=src/main.txt id=dep|main selection=all\n  //@heph/fs:file@f=src/main.txt 731dde0ba579b1d1 output| all_groups\n//@heph/fs:file@f=src/util.txt id=dep|util selection=all\n  //@heph/fs:file@f=src/util.txt f886af0998703d77 output| all_groups"
     },
     {
       "note": "Change one file. The run is a miss.",
       "cmd": "echo changed >> src/util.txt\nheph run //:bundle",
       "output": " INFO matched 1 / 1, done 3, err 0, running 0, cache 0 hit / 1 miss",
-      "terminal": "✓ 0.077s · 1 / 1 done · 0 cached · 0 failed"
+      "terminal": "✓ 0.033s · 1 / 1 done · 0 cached · 0 failed"
     },
     {
       "note": "Compare. The line that moved is the reason.",
       "cmd": "heph inspect hashin --inputs //:bundle 2>/dev/null > after.txt\ndiff before.txt after.txt",
-      "output": "1c1\n< fdf506b165bb8d22\n---\n> a70c6ea2259d34e0\n5c5\n<   f886af0998703d77 output| all_groups\n---\n>   4549ad11c5fa73e6 output| all_groups",
+      "output": "1c1\n< k4-2696ad2f1b2118fe\n---\n> k4-5ffe4b5a01ad2419\n9c9\n<   //@heph/fs:file@f=src/util.txt f886af0998703d77 output| all_groups\n---\n>   //@heph/fs:file@f=src/util.txt 4549ad11c5fa73e6 output| all_groups",
       "exit": 1
     }
   ],

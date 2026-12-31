@@ -74,7 +74,7 @@ Every key below is optional.
 |-------------|-------------------------------|---------|-------------|
 | `version`   | string                        | unset   | Pins the heph release for this workspace. When set, heph automatically downloads and re-execs into the pinned version on startup. See [Pinning the version](#pinning-the-version). |
 | `versionFlavour` | string                   | `""` (std) | Selects which release flavour self-upgrade downloads: `""` for std, or `debug` for the unstripped build. See [Pinning a release flavour](#pinning-a-release-flavour). |
-| `plugins`   | list of plugin entries        | `[]`    | Plugins to register. Each entry sets exactly one of `builtin`, `path`, or `url`, plus an optional `options` map and, for `url:` entries, an optional `checksum`. |
+| `plugins`   | list of plugin entries        | `[]`    | Plugins to register. Each entry sets exactly one of `builtin`, `path`, or `url`, plus an optional `options` map and, for `url:` entries, a required `checksum`. |
 | `homeDir`   | path                          | `.heph` | Where heph keeps its home and cache. Relative paths are under the workspace root; absolute paths are used as written. No `~` or `$VAR` expansion. Must be a subdirectory of the workspace root or elsewhere — not the root itself or a parent of it. See [Home directory](#home-directory). |
 | `fs`        | `{skip: string[]}`            | `{}`    | Workspace-wide ignore patterns shared with all tree-walking plugins. |
 | `memCache`  | `{perEntryBytes, capacityBytes}` | unset | In-memory cache sizing. |
@@ -91,8 +91,8 @@ Every key below is optional.
 | Key       | Loads |
 |-----------|-------|
 | `builtin` | A compiled-in plugin by name (e.g. `buildfile`, `exec`). |
-| `path`    | A local `*-plugin.json` manifest (relative to the workspace root, or absolute). |
-| `url`     | A remote `*-plugin.json` manifest — downloaded and cached in `~/.heph/plugins/`. |
+| `path`    | A local plugin manifest (relative to the workspace root, or absolute). |
+| `url`     | A published plugin manifest — downloaded and cached in `~/.heph/plugins/`. |
 
 Each entry also accepts an optional `options` map passed to that plugin:
 
@@ -104,12 +104,12 @@ plugins:
   - builtin: exec
     options:
       coreutils: true   # builtin utilities on every target's PATH (default)
-  - path: ./path/to/my-plugin.json
+  - path: ./path/to/plugin.json
     options:
       some_option: value
 ```
 
-`url:` entries also accept a `checksum` field to pin the downloaded manifest — see [Pinning manifests with checksums](#pinning-manifests-with-checksums).
+`url:` entries also need a `checksum`, which pins the downloaded manifest — see [Pinning manifests with checksums](#pinning-manifests-with-checksums).
 
 The keys allowed inside `options` are defined by each plugin — see its page
 (for example [Buildfile](/docs/plugins/buildfile), [Exec](/docs/plugins/exec),
@@ -124,53 +124,71 @@ page states which.
 
 ### External plugins (`path:` and `url:`)
 
-An external plugin ships as a shared library (cdylib) paired with a
-`*-plugin.json` manifest. The manifest names the plugin and lists per-platform
-library artifacts; heph picks the right one for the current host.
+An external plugin is a manifest and the files it lists. The manifest names the
+plugin and, where files differ per platform, heph picks the right ones for the
+current host.
 
 `path:` points at a manifest on disk (relative to the workspace root, or
 absolute, or `~/`-prefixed). `url:` fetches the manifest from a URL; the
-downloaded manifest and library are cached in `~/.heph/plugins/<os>-<arch>/`
-and reused on subsequent runs.
+downloaded manifest and files are cached in `~/.heph/plugins/` and reused on
+subsequent runs.
 
 ```yaml title=".hephconfig"
 plugins:
   # Local manifest on disk
-  - path: ./path/to/my-plugin.json
+  - path: ./path/to/plugin.json
 
   # Remote manifest — downloaded and cached automatically
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/<HEPH_VERSION_URL>/heph-go-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
+    checksum: sha256:<hex>
 ```
 
 `path:` and `url:` plugins are supported on Unix only.
 
+To make one, see [Authoring a plugin](/docs/plugin-authoring).
+
 ### Pinning manifests with checksums
 
-A `url:` entry accepts an optional `checksum` field that pins the SHA-256 of
-the downloaded manifest. heph verifies the manifest against this digest before
+A `url:` entry needs a `checksum`, the SHA-256 of the downloaded manifest. heph verifies the manifest against this digest before
 trusting anything it declares — a mismatch is a hard error.
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/<HEPH_VERSION_URL>/heph-go-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
     checksum: sha256:<hex>
 ```
 
-The checksum is published alongside each manifest as a `<manifest>.sha256`
-sidecar file (e.g. `heph-go-plugin.json.sha256`). Copy the value from that
-sidecar into `checksum:` to lock the manifest to a known-good digest.
+`heph tool plugin add <url>` writes the entry with its checksum. To write it
+yourself, copy the content of the `<manifest>.sha256` file published next to the
+manifest (e.g. `plugin-go.json.sha256`).
 
 The field anchors a **trust chain**: the config pins the manifest → the manifest
-pins each per-host artifact (cdylib) with its own `checksum` entry → the loaded
-binary is verified. Both levels must pass before any plugin code runs.
+pins each file with its own `checksum` → each file is verified. Both levels must
+pass before any plugin code runs.
 
 | Format | Meaning |
 |--------|----------|
 | `sha256:<hex>` | SHA-256 digest in lowercase hex. The only supported algorithm. |
 
-`checksum` is optional. Omitting it skips manifest verification; per-artifact
-checksums embedded in the manifest still apply when present. `checksum` is only
-valid for `url:` entries — `builtin:` and `path:` entries reject it.
+A `url:` entry without a `checksum` is refused. `builtin:` and `path:` entries
+reject the field.
+
+### Upgrading plugin entries
+
+heph's own plugins were published as `heph-<name>-plugin.json`, and are now
+`plugin-<name>.json`. Changing the version in an old URL is not enough. Run this
+once per plugin, with the URL from the new release:
+
+```bash title="terminal"
+heph tool plugin add https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
+```
+
+It replaces the URL and the checksum of the plugin's entry, and keeps its
+`options`. If a [profile](#profiles--layered-config-overlays) has its own entry
+for the plugin, run it again with that profile in `HEPH_PROFILES`.
+
+This replaces only plugins that are too old for your heph. To move any other
+plugin to a new version, remove its entry and add the new URL.
 
 ## `fs` — workspace ignore patterns
 

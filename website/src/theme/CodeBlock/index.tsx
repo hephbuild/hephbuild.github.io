@@ -10,31 +10,9 @@ type Props = WrapperProps<typeof CodeBlockType>;
 // Shown in place of the version when resolution fails — the reader swaps it out.
 const VERSION_PLACEHOLDER = '<VERSION>';
 
-// Language arrives as the `language` prop (JSX) or a `language-xxx` className
-// (markdown code fence).
-function resolveLanguage(props: Props): string | undefined {
-  if (typeof props.language === 'string') return props.language;
-  if (typeof props.className === 'string') {
-    const m = props.className.match(/language-(\w+)/);
-    if (m) return m[1];
-  }
-  return undefined;
-}
-
-// Title can arrive parsed (`title` prop, JSX usage) or raw inside the code-fence
-// metastring (`title="..."`, markdown usage). Resolve both.
-function resolveTitle(props: Props): string | undefined {
-  if (typeof props.title === 'string') return props.title;
-  if (typeof props.metastring === 'string') {
-    const m = props.metastring.match(/title="([^"]*)"|title='([^']*)'/);
-    if (m) return m[1] ?? m[2];
-  }
-  return undefined;
-}
-
 /**
- * Wraps the theme `CodeBlock`: for a yaml `.hephconfig` block that uses it, substitutes
- * the latest released heph version into the source — `<HEPH_VERSION>` becomes the
+ * Wraps the theme `CodeBlock`: in a block that names the latest released heph
+ * version, substitutes it into the source — `<HEPH_VERSION>` becomes the
  * release tag and `<HEPH_VERSION_URL>` the URL-encoded version, without its `v`.
  * While loading they show `v…` and `latest`; if resolution fails it renders an error notice above
  * the block and shows `<VERSION>` as a placeholder. Other blocks pass through.
@@ -44,9 +22,7 @@ export default function CodeBlockWrapper(props: Props): ReactNode {
   const { children } = props;
 
   if (
-    resolveLanguage(props) === 'yaml'
-    && resolveTitle(props) === '.hephconfig'
-    && typeof children === 'string'
+    typeof children === 'string'
     && /<HEPH_VERSION(_URL)?>/.test(children)
   ) {
     const v = error ? VERSION_PLACEHOLDER : (version ?? 'latest');

@@ -58,7 +58,7 @@ heph inspect labels                             # the kinds of work this repo ha
 heph query -e 'label(test) && //payments/...'   # the targets of one kind, in one place
 heph query test //... --fields addr,doc         # addresses with their one-line docs, as JSON
 heph inspect file lib/greet/greet_test.go --json   # what can I run for this file?
-heph tool plugins                               # which drivers and functions exist here
+heph tool plugin list                               # which drivers and functions exist here
 ```
 
 `heph inspect file --json` returns ready-to-run rows: each has an `argv` and a
@@ -166,7 +166,7 @@ waits for it. See [Sessions](/docs/concepts/sessions).
 
 - Prefer `heph query` and `heph inspect` to reading `BUILD` files in bulk.
 - Check a field or a flag against the page for that plugin before you use it.
-  `heph tool plugins` and `heph inspect functions` say what this workspace
+  `heph tool plugin list` and `heph inspect functions` say what this workspace
   really has.
 - Start from [By example](/docs/by-example/hello-world) for a pattern
   that is known to run, and

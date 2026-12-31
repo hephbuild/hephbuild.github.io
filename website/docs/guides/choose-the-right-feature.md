@@ -84,6 +84,7 @@ Three questions settle most of them:
 | To unpack an archive | `archive.extract` | `tar` in `bash` | It selects members and strips prefixes without a tool. |
 | A plain command with arguments | `exec` | `bash` | No shell is involved. Use `bash` when you need pipes, globs or `&&`. |
 | The same targets in many packages | A function in a `.BUILD` file, and `load()` | Copy and paste | One definition to fix. |
+| One supported way to build something, with its own scripts and tools | A [Starlark plugin](/docs/plugin-authoring/starlark) | A `.star` file that every package loads | It ships its files, needs no `load()`, and can be published. |
 | One target per combination of values (OS, arch, version) | `heph.core.matrix` | A loop that builds target names by hand | Rows are addressed as `name@key=value`, and can be selected and excluded. |
 | A value chosen by whoever runs the target | `params` | A matrix, or an environment variable | A param is filled at run time: `heph run //:t@name=value`. A matrix is fixed in the `BUILD` file. |
 | Targets for files you don't want to list | A provider (Go), or a `glob()` with `attach` | One hand-written target per file | New files get targets with no edit. |

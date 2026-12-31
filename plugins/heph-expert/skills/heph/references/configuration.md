@@ -34,11 +34,17 @@ plugins:
 | Key | Loads |
 |---|---|
 | `builtin` | A compiled-in plugin by name (e.g. `buildfile`, `exec`). |
-| `path` | A local `*-plugin.json` manifest (relative to the workspace root, or absolute). |
-| `url` | A remote `*-plugin.json` manifest — downloaded and cached in `~/.heph/plugins/`. |
+| `path` | A local plugin manifest (relative to the workspace root, or absolute). |
+| `url` | A published manifest (`plugin-<name>.json`) — downloaded and cached in `~/.heph/plugins/`. Needs `checksum: sha256:<hex>`, the content of `<manifest>.sha256`; refused without it. |
 
 Each entry also accepts an optional `options` map. The allowed keys are defined
 by each plugin (see `plugins.md`).
+
+`heph tool plugin add <manifest-url>` writes a `url:` entry with its checksum,
+or replaces one that is too old for this heph, keeping its `options`. To upgrade
+any other, remove its entry first. heph's own plugins moved from
+`heph-<name>-plugin.json` to `plugin-<name>.json`: changing the version in an old
+URL is not enough.
 
 ```yaml title=".hephconfig"
 plugins:
@@ -47,7 +53,7 @@ plugins:
       patterns: [BUILD, "*.BUILD"]
       skip: [vendor, "third_party/**"]
   - builtin: bash
-  - path: tools/heph-go-plugin.json
+  - path: tools/plugin-go.json
     options:
       gotool: "//@heph/bin:go"
 ```
@@ -74,7 +80,8 @@ memCache:
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: <release>/heph-aws-plugin.json   # serves s3://
+  - url: <release>/plugin-aws.json   # serves s3://
+    checksum: sha256:<hex>
 caches:
   shared:
     uri: s3://my-bucket/heph-cache
@@ -82,8 +89,8 @@ caches:
     credential: //auth:cache              # an auth.credential target
 ```
 
-- Plugin per scheme: `s3://` → `heph-aws-plugin.json`, `gs://` →
-  `heph-gcp-plugin.json`, `az://` → `heph-azure-plugin.json`. `https://` and
+- Plugin per scheme: `s3://` → `plugin-aws.json`, `gs://` →
+  `plugin-gcp.json`, `az://` → `plugin-azure.json`. `https://` and
   `file://` need none.
 - Only `credential:` signs an S3/GCS/Azure cache; ambient logins and `AWS_*` /
   `GOOGLE_*` / `AZURE_*` keys are ignored. Material: `aws` for S3, `bearer` for

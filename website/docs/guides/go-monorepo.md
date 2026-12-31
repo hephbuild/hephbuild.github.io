@@ -26,7 +26,7 @@ plugins:
   - builtin: buildfile
   - builtin: bash
   - builtin: exec
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-go-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-go.json
     checksum: sha256:<hex>
     options:
       gotool: "1.27.0"
@@ -40,7 +40,7 @@ plugins:
 - `checksums` verify the SDK download, one entry per platform you build on.
   Take the values from [go.dev/dl](https://go.dev/dl/?mode=json).
 - `checksum` pins the plugin itself. Copy it from the
-  `heph-go-plugin.json.sha256` file published next to the manifest.
+  `plugin-go.json.sha256` file published next to the manifest.
 - Keep `builtin: exec` in the list. The targets that run a single test need
   it.
 

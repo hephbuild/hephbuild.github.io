@@ -67,7 +67,8 @@ in `.hephconfig`:
 
 ```yaml title=".hephconfig"
 plugins:
-  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/heph-aws-plugin.json
+  - url: https://github.com/hephbuild/heph-artifacts-v1/releases/download/v<HEPH_VERSION_URL>/plugin-aws.json
+    checksum: sha256:<hex>
 caches:
   shared:
     uri: s3://my-bucket/heph-cache
@@ -77,16 +78,16 @@ caches:
 
 | `uri` scheme | Plugin manifest | Credential material |
 |---|---|---|
-| `s3://`, `s3a://` | [`heph-aws-plugin.json`](/docs/plugins/aws) | `aws`: `access_key_id`, `secret_access_key`, optional `session_token` |
-| `gs://` | [`heph-gcp-plugin.json`](/docs/plugins/gcp) | `bearer`: `token` |
-| `az://`, `adl://`, `azure://`, `abfs://`, `abfss://` | [`heph-azure-plugin.json`](/docs/plugins/azure) | `bearer`: `token` |
+| `s3://`, `s3a://` | [`plugin-aws.json`](/docs/plugins/aws) | `aws`: `access_key_id`, `secret_access_key`, optional `session_token` |
+| `gs://` | [`plugin-gcp.json`](/docs/plugins/gcp) | `bearer`: `token` |
+| `az://`, `adl://`, `azure://`, `abfs://`, `abfss://` | [`plugin-azure.json`](/docs/plugins/azure) | `bearer`: `token` |
 
 heph serves `https://`, `http://` and `file://` caches itself, with no plugin.
 An `https://` cache can name a credential too (`bearer`, or `basic` with a
 username and password); a `file://` cache takes none.
 
 Without the plugin, a cloud cache stops the commands that would use it. `heph
-tool plugins` lists each configured plugin and the schemes it serves.
+tool plugin list` shows each configured plugin and the schemes it serves.
 
 The credential is acquired only when a target misses locally and looks in the
 remote cache, or when a cold

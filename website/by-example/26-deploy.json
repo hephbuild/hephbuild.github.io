@@ -73,14 +73,14 @@
     {
       "note": "Deploy. Everything it needs is already cached.",
       "cmd": "heph run //:deploy --auto-approve --cat-out",
-      "output": " INFO notice sum:\nc6c678f9aca4\n\n INFO approval: auto-approved //:deploy (--auto-approve)\ndeployed 1.0.0:\napp\napp.sha256",
+      "output": " INFO approval: what //:deploy shows before it runs\n    ╭─[sum · 1 line]\n  1 │ c6c678f9aca4\n    ╰────\n INFO approval: auto-approved //:deploy (--auto-approve)\ndeployed 1.0.0:\napp\napp.sha256",
       "terminal": "deployed 1.0.0:\napp\napp.sha256",
       "summary": "matched 1 / 1, done 7, err 0, running 0, cache 3 hit / 0 miss"
     },
     {
       "note": "Bump the version. Only what depends on it runs again.",
       "cmd": "echo 1.1.0 > VERSION\nheph run //:deploy --auto-approve --cat-out",
-      "output": " INFO notice sum:\n9a1d0082b499\n\n INFO approval: auto-approved //:deploy (--auto-approve)\ndeployed 1.1.0:\napp\napp.sha256",
+      "output": " INFO approval: what //:deploy shows before it runs\n    ╭─[sum · 1 line]\n  1 │ 9a1d0082b499\n    ╰────\n INFO approval: auto-approved //:deploy (--auto-approve)\ndeployed 1.1.0:\napp\napp.sha256",
       "terminal": "deployed 1.1.0:\napp\napp.sha256",
       "summary": "matched 1 / 1, done 7, err 0, running 0, cache 0 hit / 3 miss"
     }

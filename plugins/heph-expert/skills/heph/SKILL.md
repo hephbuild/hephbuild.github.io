@@ -67,6 +67,7 @@ is self-contained and mirrors the official docs.
 | `.hephconfig`: registering plugins, `version`, `homeDir`, `memCache`, `fuse`, `lock` | `references/configuration.md` |
 | Choosing between two fields or drivers that both seem to work (`deps` vs `tools`, `env` vs a credential, matrix vs params, copy vs in_place) | Fetch <https://hephbuild.github.io/docs/guides/choose-the-right-feature.md> |
 | Which plugin/driver/provider does what (exec, fs, group, relocate, hostbin, nix, textfile, go, buildfile, query) and addresses | `references/plugins.md` |
+| Writing a plugin: Starlark, native or on another plugin's host, in the repo or published | `references/plugin-authoring.md` |
 
 > **Go is its own plugin.** Setting up or debugging Go under heph — enabling the
 > `go` provider and its drivers, `gotool`/`skip`, and wiring generated code

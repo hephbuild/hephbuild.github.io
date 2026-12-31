@@ -258,7 +258,7 @@ export function Playground() {
           <div className="pg-plugins">
             <span>plugins</span>
             {release.plugins.length
-              ? release.plugins.map((p) => <code key={p.stem}>{p.stem.replace(/^heph-|-plugin$/g, '')}</code>)
+              ? release.plugins.map((p) => <code key={p.id}>{p.id}</code>)
               : <em>none</em>}
           </div>
         )}

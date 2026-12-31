@@ -37,7 +37,7 @@ plugins:
 List what is loaded, with every driver and function by its full name:
 
 ```bash title="terminal"
-heph tool plugins
+heph tool plugin list
 ```
 
 :::note
