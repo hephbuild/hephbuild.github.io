@@ -95,6 +95,12 @@ caches:
   credential, 3 targets waiting 8s`). Targets the credential itself needs skip
   the remote cache, as can targets a provider needs built while heph works out
   what the credential needs.
+- A credential that can't be acquired (its command fails, no session) turns the
+  cache off for the run with a warning; the build goes on. A target it needs (its
+  CLI, say) that fails to build is a failed target: whatever needed the cache
+  fails, exit 1. Fix that target, not the sign-in. To build without the cache
+  meanwhile, put `caches: {shared: {read: false, write: false}}` in
+  `nocache.hephconfig` and run with `HEPH_PROFILES=nocache`.
 - GCS: `heph.gcp.access_token(tools = "//@heph/bin:gcloud")` with
   `present = heph.gcp.token_env()`. On GitHub Actions,
   `google-github-actions/auth` is enough; no `gcloud auth login` step.

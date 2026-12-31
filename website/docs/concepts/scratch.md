@@ -148,7 +148,7 @@ base instead of from nothing.
 When a remote cache names a [credential](/docs/concepts/remote-cache#setting-up-a-cloud-cache),
 a build acquires it to restore a cold `remote = True` scratch, even for a
 target that doesn't use the remote cache itself (`cache = False`, `--force`).
-If that fails, the scratch starts cold and the build goes on.
+If the credential can't be acquired, the scratch starts cold and the build goes on.
 
 `heph tool scratch push`, `pull` and `head` acquire the credential themselves.
 When they can't, they name the cache, the credential, what went wrong and,
@@ -162,6 +162,11 @@ when signing in would help, the command to run:
 
 `pull` exits 0 because the next build only starts cold. In a script, check each
 row's `outcome` from `heph tool scratch pull --all --json`.
+
+A target the credential needs, such as its CLI, that fails to build is not a
+credential failure. It
+[stops the build](/docs/concepts/remote-cache#when-a-target-the-credential-needs-fails),
+and `push`, `pull` and `head` exit 1 with that target's error and log.
 
 ## Inspecting and reclaiming
 

@@ -91,8 +91,10 @@ tool plugins` lists each configured plugin and the schemes it serves.
 The credential is acquired only when a target misses locally and looks in the
 remote cache, or when a cold
 [scratch cache](/docs/concepts/scratch#caches-that-need-a-credential) is
-restored from it. If it can't be acquired, the cache is off for that run and the
-build goes on without it.
+restored from it. If it can't be acquired (its command fails, or there is no
+session), heph warns, the cache is off for that run and the build goes on without
+it. A target the credential needs that fails to build is different: see
+[When a target the credential needs fails](#when-a-target-the-credential-needs-fails).
 
 ### Waiting for the credential
 
@@ -115,6 +117,41 @@ build locally:
 - Targets a provider needs built while heph is still working out what the
   credential needs. Waiting there could hang the build. If another heph run is
   holding up one of those targets, the other waiting targets stop waiting too.
+
+### When a target the credential needs fails
+
+A credential can need targets of its own: the CLI it runs, and whatever that CLI
+is built from. When one of them fails to build, it is a failed target like any
+other. The targets that needed the cache fail with it, and `heph run` exits 1.
+The report shows the target that broke, its log, and which cache needed it:
+
+```
+✗ //tools:install · exit status 1
+  built for //auth:cache, the credential of the remote cache `shared`
+  to build without that cache, put `caches: {shared: {read: false, write: false}}` in nocache.hephconfig and run with HEPH_PROFILES=nocache
+```
+
+Fix that target, or build without the cache in the meantime with a
+[profile](/docs/reference/configuration#profiles--layered-config-overlays) that
+turns it off:
+
+```yaml title="nocache.hephconfig"
+caches:
+  shared:
+    read: false
+    write: false
+```
+
+```bash title="terminal"
+HEPH_PROFILES=nocache heph run build //...
+```
+
+- A target found in the local cache doesn't need the remote one, so it doesn't
+  fail.
+- An upload never fails a target that has run. heph logs an error, keeps the
+  result in the local cache and skips the upload.
+- When the target that fails is the `runner` of one of the credential's sources,
+  heph skips that source and tries the next one.
 
 ### A cache that writes needs a credential
 

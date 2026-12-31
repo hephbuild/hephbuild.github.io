@@ -214,11 +214,12 @@ with unchanged contents.
 
 `push`, `pull` and `head` acquire a remote cache's `credential:` themselves; a
 build acquires it for a cold `remote = True` scratch even when the target uses
-no remote cache (`cache = False`, `--force`), and starts cold if that fails.
+no remote cache (`cache = False`, `--force`), and starts cold if it can't.
 When a credential fails: `push` uploads to the other writable caches, then exits
 1; `pull` reports `failed` if no other cache has a snapshot but exits 0 (check
 `outcome` with `--json`); `head` lists the cache as `not consulted`
-(`caches_off` with `--json`).
+(`caches_off` with `--json`). A target the credential needs that fails to build
+is different: it fails the build, and all three commands exit 1 with its error.
 
 A mounted scratch (`path` set) must not sit under a broad output glob in the
 same package — `out = "**/*"` beside a mount fails at pack time, naming the
