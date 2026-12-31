@@ -1,0 +1,8 @@
+{
+  "name": "wrangler-cli",
+  "private": true,
+  "description": "Cloudflare's CLI for preview.yml. Apart from the site's dependencies, so only the deploy step installs it.",
+  "dependencies": {
+    "wrangler": "3.90.0"
+  }
+}
