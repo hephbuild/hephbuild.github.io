@@ -102,15 +102,6 @@ Build it with `cargo build`.
 library. Leave `host.requires` out: heph reads it from the library, and packing
 writes it into the published manifest.
 
-```console
-$ heph tool plugin check .
-plugin hello 0.1.0 (/home/me/hello/plugin.json)
-  code  target/debug/libhello.dylib  darwin/arm64 (this machine)  local (live)  also linux/amd64
-  runs on  core.native  requires {"protocol":[1,2]}
-  status  ok, protocol 2
-loads
-```
-
 ## Use it
 
 ```yaml title="hello/example/.hephconfig"
@@ -127,8 +118,15 @@ target(
 )
 ```
 
+Check the plugin and run the target from the workspace, `hello/example`:
+
 ```console
-$ cd example
+$ heph tool plugin check ..
+plugin hello 0.1.0 (/home/me/hello/plugin.json)
+  code  target/debug/libhello.dylib  darwin/arm64 (this machine)  local (live)  also linux/amd64
+  runs on  core.native  requires {"protocol":[1,2]}
+  status  ok, protocol 2
+loads
 $ heph run //app:hi --cat-out
 hello
 ```

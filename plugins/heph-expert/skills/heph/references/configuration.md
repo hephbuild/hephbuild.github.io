@@ -41,7 +41,8 @@ Each entry also accepts an optional `options` map. The allowed keys are defined
 by each plugin (see `plugins.md`).
 
 `heph tool plugin add <manifest-url>` writes a `url:` entry with its checksum,
-or replaces an older one and keeps its `options`. heph's own plugins moved from
+or replaces one that is too old for this heph, keeping its `options`. To upgrade
+any other, remove its entry first. heph's own plugins moved from
 `heph-<name>-plugin.json` to `plugin-<name>.json`: changing the version in an old
 URL is not enough.
 

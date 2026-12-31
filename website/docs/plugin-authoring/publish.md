@@ -19,6 +19,8 @@ tools/heph/acme/dist/plugin-acme.json.sha256
 upload these together with the manifest
 ```
 
+Run it in a heph workspace: any directory with a `.hephconfig` in it or above it.
+
 | Flag | Effect |
 | --- | --- |
 | `--out <dir>` | Where the files go. Default: `dist/` beside the manifest. |

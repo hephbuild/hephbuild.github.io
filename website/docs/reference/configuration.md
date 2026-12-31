@@ -187,6 +187,9 @@ It replaces the URL and the checksum of the plugin's entry, and keeps its
 `options`. If a [profile](#profiles--layered-config-overlays) has its own entry
 for the plugin, run it again with that profile in `HEPH_PROFILES`.
 
+This replaces only plugins that are too old for your heph. To move any other
+plugin to a new version, remove its entry and add the new URL.
+
 ## `fs` — workspace ignore patterns
 
 `fs.skip` is a list of workspace-root-relative patterns shared with every
