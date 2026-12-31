@@ -7,8 +7,9 @@
  * everything from this origin: no search backend, no CDN, no third party. The
  * matching client half lives in `theme/SearchBar`.
  *
- * Embeddings are cached against a digest of the corpus + settings, so a rebuild
- * that did not touch the docs skips the model entirely.
+ * Embeddings are cached twice: the index against a digest of the corpus +
+ * settings, so a rebuild that did not touch the docs skips the model entirely,
+ * and each vector against its own text, so an edit only re-embeds its chunks.
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -16,7 +17,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { LoadContext, Plugin } from '@docusaurus/types';
 import { chunkMarkdown } from './markdown';
-import { quantize } from './shared/quantize';
+import { quantize, type QuantizedVector } from './shared/quantize';
 import { SEARCH_INDEX_VERSION, type SearchChunk, type SearchIndexFile } from './shared/types';
 
 export interface OramaSearchOptions {
@@ -27,8 +28,6 @@ export interface OramaSearchOptions {
   model?: string;
   /** Embedding width of `model`. */
   dim?: number;
-  /** How many chunks to embed per forward pass. */
-  batchSize?: number;
 }
 
 const DEFAULTS = {
@@ -37,7 +36,6 @@ const DEFAULTS = {
   // stronger model like Xenova/gte-small costs 34 MB for a modest gain.
   model: 'Xenova/all-MiniLM-L6-v2',
   dim: 384,
-  batchSize: 16,
 } satisfies Required<OramaSearchOptions>;
 
 /** Everything transformers.js needs to run a text model offline. */
@@ -122,8 +120,7 @@ async function embedAll(
   texts: string[],
   model: string,
   cacheDir: string,
-  batchSize: number,
-): Promise<number[][]> {
+): Promise<QuantizedVector[]> {
   const { env, pipeline } = await import('@huggingface/transformers');
 
   // Same weights the browser loads, so a query embeds into the same space as
@@ -133,25 +130,68 @@ async function embedAll(
 
   const extract = await pipeline('feature-extraction', model, { dtype: 'q8' });
 
-  const vectors: number[][] = [];
-  for (let i = 0; i < texts.length; i += batchSize) {
-    const batch = texts.slice(i, i + batchSize);
-    // Sequential on purpose — batches share one session; racing them only
+  const vectors: QuantizedVector[] = [];
+  // One text per pass: in a batch, a quantised model's output for a text depends
+  // on its neighbours, so a cached vector would not match a fresh one. It is no
+  // slower, and it is how the browser embeds a query.
+  for (let i = 0; i < texts.length; i += 1) {
+    // Sequential on purpose — passes share one session; racing them only
     // multiplies memory.
     // eslint-disable-next-line no-await-in-loop
-    const output = await extract(batch, { pooling: 'mean', normalize: true });
-    vectors.push(...(output.tolist() as number[][]));
+    const output = await extract(texts[i] ?? '', { pooling: 'mean', normalize: true });
+    vectors.push(quantize((output.tolist() as number[][])[0] ?? []));
   }
 
   await extract.dispose();
   return vectors;
 }
 
+/** Embeds the texts the last build didn't, and remembers exactly this corpus. */
+async function embedCached(
+  texts: string[],
+  model: string,
+  dim: number,
+  cacheDir: string,
+): Promise<{ vectors: QuantizedVector[]; embedded: number }> {
+  const file = path.join(cacheDir, 'vectors.json');
+  const keys = texts.map((text) => createHash('sha256')
+    .update(JSON.stringify([model, dim, SEARCH_INDEX_VERSION, text]))
+    .digest('hex'));
+
+  const known = new Map<string, QuantizedVector>(
+    existsSync(file) ? Object.entries(JSON.parse(await fs.readFile(file, 'utf8'))) : [],
+  );
+  const missing = new Map(
+    keys.flatMap((key, i) => (known.has(key) ? [] : [[key, texts[i] ?? ''] as const])),
+  );
+
+  if (missing.size > 0) {
+    const fresh = await embedAll([...missing.values()], model, cacheDir);
+    [...missing.keys()].forEach((key, i) => {
+      const vector = fresh[i];
+      if (vector) known.set(key, vector);
+    });
+  }
+
+  const vectors = keys.map((key) => {
+    const vector = known.get(key);
+    if (!vector) throw new Error('orama-search: a chunk was not embedded');
+    return vector;
+  });
+
+  // Renamed in, so an interrupted build never leaves half a cache.
+  await fs.writeFile(`${file}.tmp`, JSON.stringify(
+    Object.fromEntries(keys.map((key, i) => [key, vectors[i]])),
+  ));
+  await fs.rename(`${file}.tmp`, file);
+  return { vectors, embedded: missing.size };
+}
+
 export default function oramaSearchPlugin(
   context: LoadContext,
   options: OramaSearchOptions = {},
 ): Plugin<void> {
-  const { model, dim, batchSize } = { ...DEFAULTS, ...options };
+  const { model, dim } = { ...DEFAULTS, ...options };
   const { siteDir } = context;
   const outDir = path.join(siteDir, 'static', OUT_DIR);
   const cacheDir = path.join(siteDir, '.search-cache');
@@ -220,24 +260,19 @@ export default function oramaSearchPlugin(
       await copyModelAssets(model, cacheDir, outDir);
       await copyRuntimeAssets(siteDir, outDir);
 
-      const vectors = await embedAll(texts, model, cacheDir, batchSize);
-      if (vectors.length !== chunks.length) {
-        throw new Error(
-          `orama-search: embedded ${vectors.length} vectors for ${chunks.length} chunks`,
-        );
-      }
+      const { vectors, embedded } = await embedCached(texts, model, dim, cacheDir);
 
       const index: SearchIndexFile = {
         version: SEARCH_INDEX_VERSION,
         hash,
         model,
         dim,
-        chunks: chunks.map((chunk, i) => ({ ...chunk, e: quantize(vectors[i] ?? []) })),
+        chunks: chunks.map((chunk, i) => ({ ...chunk, e: vectors[i] ?? quantize([]) })),
       };
 
       await fs.writeFile(indexPath, JSON.stringify(index));
       // eslint-disable-next-line no-console -- build-step progress, like every other plugin
-      console.log(`[orama-search] indexed ${chunks.length} chunks from ${docs.length} docs`);
+      console.log(`[orama-search] indexed ${chunks.length} chunks from ${docs.length} docs (${embedded} embedded)`);
     },
   };
 }

@@ -20,7 +20,7 @@ export interface SearchChunk {
 }
 
 export interface SearchIndexFile {
-  /** Index format; bumped when the chunk shape changes. */
+  /** Index format; bumped when the chunk shape or the way it is embedded changes. */
   version: number;
   /** Corpus + settings digest — lets the build skip re-embedding unchanged docs. */
   hash: string;
@@ -31,4 +31,4 @@ export interface SearchIndexFile {
   chunks: SearchChunk[];
 }
 
-export const SEARCH_INDEX_VERSION = 1;
+export const SEARCH_INDEX_VERSION = 2;

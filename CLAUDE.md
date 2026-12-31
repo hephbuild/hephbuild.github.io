@@ -24,8 +24,11 @@ website/static/search/ort/…               # ~31 MB — the ONNX WebAssembly ru
 
 All three are **generated and gitignored** — never commit or hand-edit them.
 Embeddings are cached against a digest of the corpus, so a build that didn't
-touch the docs skips the model entirely; downloaded weights live in
-`website/.search-cache/` (also gitignored). A first build on a cold cache needs
+touch the docs skips the model entirely. Otherwise only the chunks whose text
+changed are embedded: the other vectors, and the downloaded weights, come from
+`website/.search-cache/` (also gitignored, and cached in CI). Chunks are embedded
+one at a time because a batch changes the vectors; keep it that way, or cached and
+fresh ones stop matching. A first build on a cold cache needs
 network access to huggingface.co.
 
 The browser loads none of this up front: the index comes down on idle and the
@@ -141,6 +144,15 @@ grep -oE '"node_modules/@rolldown/binding-[a-z0-9-]+"' package-lock.json | sort 
 Do **not** hand-edit binding nodes into the lockfile — npm won't pick the change up
 consistently and `npm install` will revert it. Adding a new build platform (e.g. linux-arm64
 CI runner) needs nothing extra: a clean regen records every platform npm knows about.
+
+## TypeScript 7 (and why TypeScript 6 is still installed)
+
+`tsc` is TypeScript 7, the native compiler, installed as `@typescript/native`. It has
+no equivalent of the old compiler API, which typescript-eslint and `vite-plugin-dts`
+import from `typescript`, so that name is an alias for TypeScript 6
+(`@typescript/typescript6`, whose own command is `tsc6`). Drop the alias once both
+support 7. Don't add a plain `typescript` dependency to a workspace: it brings a second
+`tsc`. Check with `npx tsc -v`.
 
 ## Screenshots (Playwright)
 

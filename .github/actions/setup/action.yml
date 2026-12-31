@@ -1,8 +1,13 @@
 name: Setup
 description: >-
   Install Nix + devenv and install project dependencies, with caching for the
-  Nix store, devenv binaries, and the npm download cache. Shared by ci.yml and
-  deploy.yml so both run the identical environment (see devenv.nix).
+  Nix store, devenv binaries, and node_modules. Shared by ci.yml, deploy.yml and
+  preview.yml so all run the identical environment (see devenv.nix).
+
+inputs:
+  install-dependencies:
+    description: Install the npm dependencies. "false" for a job that only needs Node.
+    default: "true"
 
 runs:
   using: composite
@@ -22,20 +27,37 @@ runs:
     - name: Cache Nix store
       uses: nix-community/cache-nix-action@v7
       with:
-        primary-key: nix-${{ runner.os }}-${{ hashFiles('devenv.lock', 'devenv.nix', 'devenv.yaml') }}
-        restore-prefixes-first-match: nix-${{ runner.os }}-
+        primary-key: nix-ci-${{ runner.os }}-${{ hashFiles('devenv.lock', 'devenv.nix', 'devenv.yaml') }}
+        restore-prefixes-first-match: nix-ci-${{ runner.os }}-
         gc-max-store-size-linux: 1G
 
-    # Runs before devenv exists, so it can't use the devenv shell yet. Pinned to
-    # a nixpkgs revision with a prebuilt devenv: `nixpkgs#devenv` follows the
-    # nixpkgs-unstable channel, and compiles devenv from source (or fails to)
-    # whenever the channel has no build of it.
+    # Runs before devenv exists, so it can't use the devenv shell yet. A store path
+    # rather than `nixpkgs#devenv`, which unpacks all of nixpkgs only to find this
+    # same path. It comes prebuilt from cache.nixos.org. To change version, take the
+    # path of a nixpkgs revision that has a build:
+    #   nix eval --raw github:NixOS/nixpkgs/<rev>#legacyPackages.x86_64-linux.devenv.outPath
+    # This one is from b3da656039dc7a6240f27b2ef8cc6a3ef3bccae7.
     - name: Install devenv.sh
       shell: bash
-      run: nix profile add github:NixOS/nixpkgs/b3da656039dc7a6240f27b2ef8cc6a3ef3bccae7#devenv
+      run: nix profile add /nix/store/vlg12p52phsix4kmvijliy58njix7q2d-devenv-2.1.0
+
+    # The installed tree itself, so an unchanged lockfile skips `npm ci`. Exact
+    # matches only: anything else must be a clean install. Keyed on devenv.lock and
+    # devenv.nix too, for the Node version.
+    - name: Restore node_modules
+      id: node-modules
+      if: inputs.install-dependencies == 'true'
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          node_modules
+          uikit/node_modules
+          website/node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'package.json', 'uikit/package.json', 'website/package.json', 'patches/**', 'devenv.lock', 'devenv.nix') }}
 
     # Cache the npm download cache so `npm ci` installs offline.
     - name: Cache npm
+      if: inputs.install-dependencies == 'true' && steps.node-modules.outputs.cache-hit != 'true'
       uses: actions/cache@v5
       with:
         path: ~/.npm
@@ -43,5 +65,18 @@ runs:
         restore-keys: npm-${{ runner.os }}-
 
     - name: Install dependencies
-      shell: devenv shell bash -- -e {0}
+      if: inputs.install-dependencies == 'true' && steps.node-modules.outputs.cache-hit != 'true'
+      shell: devenv --profile=ci shell bash -- -e {0}
       run: install
+
+    # Saved here and not at the end of the job, when the build has added its own
+    # caches to node_modules.
+    - name: Save node_modules
+      if: inputs.install-dependencies == 'true' && steps.node-modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          node_modules
+          uikit/node_modules
+          website/node_modules
+        key: ${{ steps.node-modules.outputs.cache-primary-key }}

@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 {
   languages.javascript = {
@@ -14,8 +14,7 @@
   #
   # util-linux has `script`, which check-by-example runs heph under to capture
   # what a terminal shows. macOS comes with its own.
-  packages = [ pkgs.playwright-driver.browsers ]
-    ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.util-linux ];
+  packages = lib.optionals pkgs.stdenv.isLinux [ pkgs.util-linux ];
   env = {
     PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
     PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
@@ -26,6 +25,14 @@
     # during `npm ci`. We only run on CPU, and that asset 404s — skip it. The
     # CPU binaries ship inside the npm package.
     ONNXRUNTIME_NODE_INSTALL_CUDA = "skip";
+  };
+
+  # CI enters the shell with `devenv --profile=ci shell`. Same tools and scripts,
+  # without the browsers: nothing there takes screenshots, and they are 1 GB for
+  # every job to restore.
+  # Keep the `=`: devenv 2.1, which CI runs, rejects `--profile ci shell`.
+  profiles.ci.module = {
+    env.PLAYWRIGHT_BROWSERS_PATH = lib.mkForce "";
   };
 
   # Scripts mirrored by CI (see .github/workflows/deploy.yml) so local and CI

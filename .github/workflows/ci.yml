@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        shell: devenv shell bash -- -e {0}
+        shell: devenv --profile=ci shell bash -- -e {0}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -44,13 +44,16 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        shell: devenv shell bash -- -e {0}
+        shell: devenv --profile=ci shell bash -- -e {0}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          # The check only needs Node itself.
+          install-dependencies: "false"
 
       - name: Install heph
         run: sh website/static/install.sh

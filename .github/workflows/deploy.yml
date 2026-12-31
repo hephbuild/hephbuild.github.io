@@ -33,7 +33,7 @@ jobs:
     # script; `-e` makes bash fail fast.
     defaults:
       run:
-        shell: devenv shell bash -- -e {0}
+        shell: devenv --profile=ci shell bash -- -e {0}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -48,6 +48,10 @@ jobs:
         env:
           HEPH_NO_SELF_UPDATE: "1"
         run: node scripts/gen-cli-reference.mjs
+
+      # After the CLI reference, which is part of the docs the cache is keyed on.
+      - name: Cache site assets
+        uses: ./.github/actions/site-cache
 
       - name: Build
         run: build
