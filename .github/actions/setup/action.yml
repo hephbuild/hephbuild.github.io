@@ -12,6 +12,15 @@ inputs:
 runs:
   using: composite
   steps:
+    # The hostname is one of the inputs of the devenv shell, and GitHub's changes with
+    # the runner image, so the shell cached below would only fit some of the runners.
+    - name: Set a fixed hostname
+      shell: bash
+      run: |
+        echo "127.0.0.1 heph-ci" | sudo tee -a /etc/hosts > /dev/null
+        echo "was $(hostname)"
+        sudo hostname heph-ci
+
     - name: Install Nix
       uses: cachix/install-nix-action@v31
       with:
