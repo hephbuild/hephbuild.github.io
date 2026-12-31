@@ -27,13 +27,15 @@ runs:
     # the evaluated shell: without it, the first `devenv shell` of every job
     # downloads and unpacks nixpkgs again. They go in one entry because `.devenv`
     # points into the store.
+    # The limit has to leave room for the unpacked nixpkgs (the whole store is about
+    # 2 GB): collected before the save, it makes `.devenv` useless.
     - name: Cache Nix store
       uses: nix-community/cache-nix-action@v7
       with:
-        primary-key: nix-devenv-${{ runner.os }}-${{ hashFiles('devenv.lock', 'devenv.nix', 'devenv.yaml') }}
+        primary-key: nix-devenv-${{ runner.os }}-${{ hashFiles('devenv.lock', 'devenv.nix', 'devenv.yaml', '.github/actions/setup/action.yml') }}
         restore-prefixes-first-match: nix-devenv-${{ runner.os }}-
         paths: .devenv
-        gc-max-store-size-linux: 1G
+        gc-max-store-size-linux: 3G
 
     # Runs before devenv exists, so it can't use the devenv shell yet. A store path
     # rather than `nixpkgs#devenv`, which unpacks all of nixpkgs only to find this
