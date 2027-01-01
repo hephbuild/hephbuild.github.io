@@ -78,6 +78,11 @@ option of [`oci.push`](/docs/plugins/oci#ocipush), [`oci.exists`](/docs/plugins/
 and [`oci.tag`](/docs/plugins/oci#ocitag), and each entry of `oci.tag`'s
 `tags` (`${read://…}` only).
 
+The Go plugin's `provider_state` takes one in `test`'s
+[`env`, `runtime_env` and `pre_run`](/docs/plugins/go#test-environment), in
+[`link.flags`](/docs/plugins/go#link-flags), and in a
+[build variant](/docs/plugins/go#build-variants)'s `ldflags`.
+
 In `env` and `runtime_env`, only a variable's **value** may hold a reference,
 not its name. A `runtime_env` value stays out of the cache key as usual, but
 the target it references does not: the consumer reruns when that target's

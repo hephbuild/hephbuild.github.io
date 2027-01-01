@@ -822,6 +822,11 @@ on top of it. List fields (`tags`, `goexperiment`, `gcflags`, `ldflags`) are
 `goarch` can be omitted when inheriting from a variant that already sets them.
 Inheritance cycles are rejected with an error.
 
+Only `ldflags` may hold a [deferred value](/docs/concepts/deferred-values) such
+as `${read://pkg:name}`. A reference in any other field is an error, and one
+mistake in a `variants` map fails every variant in that map, not just the one
+that has it.
+
 ### Buildmode: static vs PIE
 
 `buildmode` controls the binary's link mode for a `package main` target's
@@ -1137,6 +1142,18 @@ provider_state(
 | `resources`        | `map[string]`  | no     | [Resources](/docs/concepts/resources) each generated test run reserves, e.g. `{"cpu": 4, "memory": "2G"}`. Not part of the cache key. Compile, link and `build_test` targets are unaffected. Per pool, the deepest declaration wins. |
 | `runner`           | `string` (target address) | yes | Exec [runner](/docs/concepts/runners) the test runs under, overriding the plugin's own `runner` option for this package's tests. See [Running Go tools under a runner](#running-go-tools-under-a-runner). |
 
+The values of `env` and `runtime_env`, and the lines of `pre_run`, may hold a
+[deferred value](/docs/concepts/deferred-values) such as `${read://pkg:name}`:
+
+```python title="BUILD"
+provider_state(
+    provider = "go",
+    test = {"env": {"APP_VERSION": "${read://release:version}"}},
+)
+```
+
+`pass_env`, `runtime_pass_env` and `runner` refuse one.
+
 ### Link configuration
 
 The `link` struct configures the `build` (binary) target generated for a
@@ -1161,7 +1178,7 @@ provider_state(
 | Field   | Type                                                            | Hashed | Description |
 |---------|-----------------------------------------------------------------|--------|-------------|
 | `flags` | `list[string]`                                                  | yes    | Extra flags passed to `go tool link` after the variant's `ldflags`. Each entry is exactly one argument — see [Link flags](#link-flags). |
-| `deps`  | `string \| list[string] \| map[string, string \| list[string]]` | yes    | Target addresses staged into the link sandbox as hashed inputs. |
+| `deps`  | `string \| list[string] \| map[string, string \| list[string]]` | yes    | Target addresses staged into the link sandbox as hashed inputs. Takes no [deferred value](/docs/concepts/deferred-values). |
 
 Unknown keys in the `link` map are rejected with a clear error naming the unrecognized field.
 
