@@ -208,8 +208,11 @@ export default function oramaSearchPlugin(
       // The embedding runtime is browser-only. Left alone, the server bundle
       // would resolve transformers.js to its Node build and drag in native ONNX
       // binaries it can never use during pre-rendering.
-      if (!isServer) return {};
-      return { resolve: { alias: { '@huggingface/transformers': false } } };
+      if (isServer) return { resolve: { alias: { '@huggingface/transformers': false } } };
+      // Its own comment calls this one safe to ignore: a branch for CommonJS.
+      return {
+        ignoreWarnings: [{ module: /@huggingface\/transformers\//, message: /import\.meta/ }],
+      };
     },
 
     async allContentLoaded({ allContent }) {

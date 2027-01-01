@@ -12,6 +12,15 @@ inputs:
 runs:
   using: composite
   steps:
+    # The hostname is one of the inputs of the devenv shell, and GitHub's changes with
+    # the runner image, so the shell cached below would only fit some of the runners.
+    - name: Set a fixed hostname
+      shell: bash
+      run: |
+        echo "127.0.0.1 heph-ci" | sudo tee -a /etc/hosts > /dev/null
+        echo "was $(hostname)"
+        sudo hostname heph-ci
+
     - name: Install Nix
       uses: cachix/install-nix-action@v31
       with:
@@ -23,13 +32,19 @@ runs:
           extra-trusted-public-keys = devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
 
     # Cache /nix/store across runs, keyed on the devenv lock/config. Restores the
-    # devenv eval + Node toolchain so they don't rebuild from scratch.
+    # Node toolchain so it isn't rebuilt from scratch, and `.devenv`, which holds
+    # the evaluated shell: without it, the first `devenv shell` of every job
+    # downloads and unpacks nixpkgs again. They go in one entry because `.devenv`
+    # points into the store.
+    # The limit has to leave room for the unpacked nixpkgs (the whole store is about
+    # 2 GB): collected before the save, it makes `.devenv` useless.
     - name: Cache Nix store
       uses: nix-community/cache-nix-action@v7
       with:
-        primary-key: nix-ci-${{ runner.os }}-${{ hashFiles('devenv.lock', 'devenv.nix', 'devenv.yaml') }}
-        restore-prefixes-first-match: nix-ci-${{ runner.os }}-
-        gc-max-store-size-linux: 1G
+        primary-key: nix-devenv-${{ runner.os }}-${{ hashFiles('devenv.lock', 'devenv.nix', 'devenv.yaml', '.github/actions/setup/action.yml') }}
+        restore-prefixes-first-match: nix-devenv-${{ runner.os }}-
+        paths: .devenv
+        gc-max-store-size-linux: 3G
 
     # Runs before devenv exists, so it can't use the devenv shell yet. A store path
     # rather than `nixpkgs#devenv`, which unpacks all of nixpkgs only to find this
