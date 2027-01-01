@@ -476,6 +476,9 @@ No `cgo` field — every heph-built Go target has `CGO_ENABLED=0` unconditionall
 merged**; `goos`/`goarch` may be omitted when the base sets them; inheritance
 cycles error.
 
+Only `ldflags` may hold a `${read://pkg:name}` reference; in any other field it
+is an error. One mistake in a `variants` map fails every variant in that map.
+
 ### Buildmode
 
 `buildmode` picks the link mode for a `package main` target's `:build`:
@@ -686,6 +689,10 @@ provider_state(
 | `pre_run`          | `list[string]` | yes    | Shell lines run before the test binary. When non-empty, the target switches from the `exec` driver to the `bash` driver so the lines execute as shell. |
 | `runner`           | `string` (target addr) | yes | Exec runner the test runs under, overriding the plugin's own `runner` option for this package's tests. See "Running under a runner" above. |
 
+`env` and `runtime_env` values and `pre_run` lines may hold a
+`${read://pkg:name}` reference; `pass_env`, `runtime_pass_env` and `runner`
+refuse one.
+
 ### `lint` — skipping
 
 Same scoping rules as `test`: applies to the exact declaring package by
@@ -753,6 +760,8 @@ stamp another target's output:
 - `"main.version=${read://pkg:name}"` — hashed: a new value relinks.
 - `"main.version=${runtime_read://pkg:name}"` — read at link time, not hashed:
   a new value alone is a cache hit, and the cached binary keeps its old stamp.
+
+`link.deps` takes addresses only: a reference there is refused.
 
 `link.runtime_deps` is refused, with an error showing the rewrite
 `flags = ["-X", "main.version=${runtime_read://pkg:version}"]`. An old
